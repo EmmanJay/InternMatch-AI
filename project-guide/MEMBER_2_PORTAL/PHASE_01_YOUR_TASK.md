@@ -9,7 +9,7 @@ Your assignment: Student profile and document upload portal.
 
 # PHASE 1 — Student Portal: Profile Submission
 
-**Assigned workstream(s):** Member 1 + Member 2; Member 4 ACL gate
+**Assigned workstream(s):** Member 1 + Member 2; Member 3 ACL gate
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -32,7 +32,7 @@ If validation succeeds, the profile is saved and marked as Ready for Review. Oth
 
 1. Member 1: create Student Profile table, sys_user reference, required fields and uniqueness/ownership validation.
 2. Member 2: create authenticated student profile and resume upload portal with client validation.
-3. Member 1: establish minimum server-side ownership ACLs before backend gate; Member 4: complete and audit ACLs after schema is stable.
+3. Member 1: establish minimum server-side ownership ACLs before backend gate; Member 3: complete and audit ACLs after schema is stable.
 4. Test create/edit own profile; deny cross-student access; validate required fields and file constraints.
 
 ## Agent instructions

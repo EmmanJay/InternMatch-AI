@@ -1,0 +1,82 @@
+import '@servicenow/sdk/global'
+import {
+    BooleanColumn,
+    DateColumn,
+    IntegerColumn,
+    StringColumn,
+    Table,
+} from '@servicenow/sdk/core'
+
+export const x_2320703_internma_placement = Table({
+    name: 'x_2320703_internma_placement',
+    label: 'Internship Placement',
+    display: 'title',
+    audit: true,
+    allowWebServiceAccess: false,
+    accessibleFrom: 'package_private',
+    actions: {
+        read: true,
+        create: true,
+        update: true,
+        delete: false,
+    },
+    schema: {
+        organization: StringColumn({
+            label: 'Host Organization',
+            maxLength: 160,
+            mandatory: true,
+        }),
+        title: StringColumn({
+            label: 'Position Title',
+            maxLength: 160,
+            mandatory: true,
+        }),
+        description: StringColumn({
+            label: 'Description',
+            maxLength: 4000,
+        }),
+        skills_required: StringColumn({
+            label: 'Required Skills',
+            maxLength: 4000,
+            mandatory: true,
+        }),
+        program_required: StringColumn({
+            label: 'Required Academic Program',
+            maxLength: 120,
+        }),
+        min_year_level: IntegerColumn({
+            label: 'Minimum Year Level',
+            min: 1,
+            max: 6,
+            default: 1,
+        }),
+        location: StringColumn({
+            label: 'Location',
+            maxLength: 120,
+        }),
+        deadline: DateColumn({
+            label: 'Application Deadline',
+            mandatory: true,
+        }),
+        capacity: IntegerColumn({
+            label: 'Capacity',
+            min: 1,
+            default: 1,
+        }),
+        approval_status: StringColumn({
+            label: 'Approval Status',
+            maxLength: 40,
+            default: 'draft',
+            dropdown: 'dropdown_without_none',
+            choices: {
+                draft: { label: 'Draft', sequence: 10 },
+                approved: { label: 'Approved', sequence: 20 },
+                closed: { label: 'Closed', sequence: 30 },
+            },
+        }),
+        active: BooleanColumn({
+            label: 'Active',
+            default: true,
+        }),
+    },
+})

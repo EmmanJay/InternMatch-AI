@@ -9,7 +9,7 @@ Your assignment: Withdrawal UI and outcome history.
 
 # PHASE 8 — Withdrawal and Placement Outcome
 
-**Assigned workstream(s):** Member 1 + Member 4 + Member 2
+**Assigned workstream(s):** Member 1 + Member 3 + Member 2
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -27,7 +27,7 @@ The final outcome becomes available for administrative reporting.
 
 ## Implementation tasks, in dependency order
 
-1. Member 4: implement Withdraw UI Action and authorized outcome recording.
+1. Member 3: implement Withdraw UI Action and authorized outcome recording.
 2. Member 1: enforce withdrawal only from Submitted, Under Adviser Review, Awaiting Information; reject from Approved and terminal states.
 3. Member 2: show withdrawal confirmation and outcome history.
 4. Test all three allowed withdrawal origins, disallowed states, audit trail and separate Not Placed/Completed outcomes.

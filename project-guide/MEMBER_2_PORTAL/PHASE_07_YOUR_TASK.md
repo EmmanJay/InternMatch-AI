@@ -9,7 +9,7 @@ Your assignment: Resubmission portal.
 
 # PHASE 7 — Student Updates and Inbound Email
 
-**Assigned workstream(s):** Member 2 + Member 4 + Member 1
+**Assigned workstream(s):** Member 2 + Member 3 + Member 1
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -31,7 +31,7 @@ The adviser reviews the updated requirements and proceeds with approval, rejecti
 
 1. Member 2: build authenticated student resubmission interface.
 2. Member 1: validate required new information and safe state return.
-3. Member 4: implement Awaiting Information→Under Adviser Review transition; investigate inbound email only if PDI supports it.
+3. Member 3: implement Awaiting Information→Under Adviser Review transition; investigate inbound email only if PDI supports it.
 4. Test correct return state, unauthorized submissions, attachment replacement and email fallback.
 
 ## Agent instructions

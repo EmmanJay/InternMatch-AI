@@ -1,6 +1,6 @@
-# Acceptance tests — human verification required
+# Acceptance tests — automated + mandatory human verification
 
-For each case record actual PDI URL/record ID, test user, date, expected vs actual, screenshot, and PASS/FAIL/BLOCKED. Agent output alone is not evidence.
+Follow `project-guide/SHARED/AUTOMATED_TESTING_PROTOCOL.md`: execute automated invariants, impersonated ATF tests, and persistence/binary integrity checks first, then complete mandatory human UI and functionality verification on the PDI. Record actual PDI URL/record ID, test user, date, expected vs. actual, screenshot (external to Git), and `PASS`/`FAIL`/`BLOCKED` in `project-guide/HANDOFFS/NN_MEMBER_N_TECHNICAL_REPORT.md`. Agent output alone is never sufficient for UI PASS.
 
 | ID | Area | Test action | Expected result | Phase |
 |---|---|---|---|---|

@@ -1,0 +1,428 @@
+import { GlideRecord } from '@servicenow/glide'
+import {
+    APP_STATE,
+    buildActivePairKey,
+    isActiveApplication,
+    PLACEMENT_OUTCOME,
+    TABLES,
+    TERMINAL_OUTCOMES,
+    WITHDRAWABLE_STATES,
+} from '../lib/constants.ts'
+import {
+    abortWithError,
+    getCurrentUserId,
+    getProfileOwnerUserId,
+    isBoolFieldChanged,
+    isFieldChanged,
+    isInternMatchAdmin,
+    isPlatformAdmin,
+    isTruthy,
+    nowUtcString,
+} from '../lib/auth.ts'
+import { evaluateEligibility } from '../lib/eligibility.ts'
+
+const SYSTEM_MANAGED_APP_FIELDS = [
+    'number',
+    'submitted_at',
+    'decision_at',
+    'resubmitted_at',
+    'confirmed_by',
+    'confirmed_at',
+    'outcome_at',
+    'last_reminder_at',
+    'reminder_count',
+    'active_pair_key',
+] as const
+
+const STUDENT_FORBIDDEN_FIELDS = [
+    'adviser',
+    'placement_outcome',
+    'reason',
+    'adviser_request_notes',
+    'host_accepted',
+    'host_acceptance_ref',
+    'institutional_verified',
+] as const
+
+const ALLOWED_TRANSITIONS: Record<string, ReadonlySet<string>> = {
+    [APP_STATE.DRAFT]: new Set([APP_STATE.SUBMITTED]),
+    [APP_STATE.SUBMITTED]: new Set([APP_STATE.UNDER_ADVISER_REVIEW, APP_STATE.WITHDRAWN]),
+    [APP_STATE.UNDER_ADVISER_REVIEW]: new Set([
+        APP_STATE.AWAITING_INFORMATION,
+        APP_STATE.APPROVED,
+        APP_STATE.REJECTED,
+        APP_STATE.WITHDRAWN,
+    ]),
+    [APP_STATE.AWAITING_INFORMATION]: new Set([
+        APP_STATE.UNDER_ADVISER_REVIEW,
+        APP_STATE.WITHDRAWN,
+    ]),
+    [APP_STATE.APPROVED]: new Set([APP_STATE.PLACEMENT_CONFIRMED]),
+    [APP_STATE.REJECTED]: new Set([]),
+    [APP_STATE.PLACEMENT_CONFIRMED]: new Set([]),
+    [APP_STATE.WITHDRAWN]: new Set([]),
+}
+
+const NOT_PLACED_ELIGIBLE_STATES: ReadonlySet<string> = new Set([
+    APP_STATE.UNDER_ADVISER_REVIEW,
+    APP_STATE.APPROVED,
+    APP_STATE.REJECTED,
+    APP_STATE.PLACEMENT_CONFIRMED,
+])
+
+function hasAllMandatoryEvidenceVerified(appSysId: string, placementSysId: string): { ok: boolean; missing: string[] } {
+    const missing: string[] = []
+    const reqGr = new GlideRecord(TABLES.REQUIREMENT)
+    reqGr.addQuery('placement', placementSysId)
+    reqGr.addQuery('mandatory', true)
+    reqGr.addQuery('requirement_type', 'IN', 'document,other')
+    reqGr.query()
+
+    while (reqGr.next()) {
+        const reqId = reqGr.getUniqueValue()
+        const reqName = String(reqGr.getValue('name') || reqId)
+        const evGr = new GlideRecord(TABLES.EVIDENCE)
+        evGr.addQuery('application', appSysId)
+        evGr.addQuery('requirement', reqId)
+        evGr.addQuery('verified', true)
+        evGr.setLimit(1)
+        evGr.query()
+        if (!evGr.next()) {
+            missing.push(reqName)
+        }
+    }
+    return { ok: missing.length === 0, missing }
+}
+
+export function validateApplicationBeforeSave(current: GlideRecord, previous: GlideRecord): void {
+    try {
+        _validateApplicationBeforeSaveImpl(current, previous)
+    } catch (err) {
+        abortWithError(current, `Placement Application validation failed closed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+}
+
+function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: GlideRecord): void {
+    const currentUser = getCurrentUserId()
+    const isAdmin = isInternMatchAdmin()
+    const isSysAdmin = isPlatformAdmin()
+    const isNew = current.isNewRecord()
+
+    const studentProfileId = String(current.getValue('student') || '')
+    const placementId = String(current.getValue('placement') || '')
+    const studentOwnerUserId = getProfileOwnerUserId(studentProfileId)
+    const assignedAdviserId = String(current.getValue('adviser') || '')
+    const prevAdviserId = !isNew ? String(previous.getValue('adviser') || '') : ''
+
+    const currState = String(current.getValue('state') || APP_STATE.DRAFT)
+    const prevState = !isNew ? String(previous.getValue('state') || APP_STATE.DRAFT) : APP_STATE.DRAFT
+    const currOutcome = String(current.getValue('placement_outcome') || PLACEMENT_OUTCOME.NONE)
+    const prevOutcome = !isNew ? String(previous.getValue('placement_outcome') || PLACEMENT_OUTCOME.NONE) : PLACEMENT_OUTCOME.NONE
+
+    const isOwnerStudent = Boolean(studentOwnerUserId && studentOwnerUserId === currentUser)
+    const isAssignedAdviser = Boolean(assignedAdviserId && assignedAdviserId === currentUser)
+    const isPrevAssignedAdviser = Boolean(prevAdviserId && prevAdviserId === currentUser)
+
+    // 1. Validate core references exist
+    if (!studentProfileId || !studentOwnerUserId) {
+        abortWithError(current, 'A valid Student Profile is required.')
+        return
+    }
+    if (!placementId) {
+        abortWithError(current, 'A valid Internship Placement is required.')
+        return
+    }
+
+    // 2. Keep state and placement_outcome strictly separate
+    if (currState === PLACEMENT_OUTCOME.NOT_PLACED || currState === PLACEMENT_OUTCOME.COMPLETED) {
+        abortWithError(current, 'Not Placed and Completed are placement outcomes and cannot be set as application states.')
+        return
+    }
+
+    // 3. Enforce actor access on update even when GlideRecord bypasses ACLs
+    if (!isNew && !isAdmin && !isOwnerStudent && !isPrevAssignedAdviser) {
+        abortWithError(current, 'Access denied: you are not authorized to modify this Placement Application.')
+        return
+    }
+
+    // 4. Protect system-managed fields on create & update for all non-admin callers (students & advisers)
+    if (!isAdmin) {
+        for (const field of SYSTEM_MANAGED_APP_FIELDS) {
+            if (isNew) {
+                const val = String(current.getValue(field) || '')
+                const allowedDefault =
+                    (field === 'number' && (!val || /^IMA\d{5,}$/.test(val))) ||
+                    (field === 'reminder_count' && (!val || val === '0'))
+                if (val && !allowedDefault) {
+                    abortWithError(current, `Field '${field}' is system-managed and cannot be set directly.`)
+                    return
+                }
+            } else if (isFieldChanged(current, previous, field)) {
+                abortWithError(current, `Field '${field}' is system-managed and cannot be modified directly.`)
+                return
+            }
+        }
+
+        if (!isNew) {
+            if (isFieldChanged(current, previous, 'student') || isFieldChanged(current, previous, 'placement')) {
+                abortWithError(current, 'Application student and placement references cannot be changed after creation.')
+                return
+            }
+            if (isFieldChanged(current, previous, 'adviser')) {
+                abortWithError(current, 'Only InternMatch administrators may assign or reassign an adviser.')
+                return
+            }
+        }
+
+        if (isOwnerStudent && !isPrevAssignedAdviser) {
+            for (const field of STUDENT_FORBIDDEN_FIELDS) {
+                if (isNew) {
+                    const val = String(current.getValue(field) || '')
+                    const isAllowedDefault =
+                        (field === 'placement_outcome' && (!val || val === PLACEMENT_OUTCOME.NONE)) ||
+                        ((field === 'host_accepted' || field === 'institutional_verified') &&
+                            (!val || val === '0' || val === 'false'))
+                    if (val && !isAllowedDefault) {
+                        abortWithError(current, `Students cannot set privileged field '${field}'.`)
+                        return
+                    }
+                } else {
+                    const changed =
+                        field === 'host_accepted' || field === 'institutional_verified'
+                            ? isBoolFieldChanged(current, previous, field)
+                            : isFieldChanged(current, previous, field)
+                    if (changed) {
+                        abortWithError(current, `Students cannot modify privileged field '${field}'.`)
+                        return
+                    }
+                }
+            }
+        }
+    }
+
+    // 5. Insert rules (student-initiated creation; no unjustified admin shortcut)
+    if (isNew) {
+        if (!isOwnerStudent && !isSysAdmin) {
+            abortWithError(current, 'Access denied: only the owning student may create a Placement Application.')
+            return
+        }
+        if (currState !== APP_STATE.DRAFT && currState !== APP_STATE.SUBMITTED) {
+            abortWithError(current, `New applications must start in Draft or Submitted state (attempted: ${currState}).`)
+            return
+        }
+        if (currOutcome !== PLACEMENT_OUTCOME.NONE) {
+            abortWithError(current, 'New applications cannot be created with a finalized placement outcome.')
+            return
+        }
+
+        const eligibility = evaluateEligibility(studentProfileId, placementId)
+        if (!eligibility.eligible) {
+            abortWithError(
+                current,
+                `Application blocked by eligibility rules: ${eligibility.missingRequirements.join(' ')}`
+            )
+            return
+        }
+    }
+
+    // 6. Block any state transition once a terminal placement_outcome has been recorded
+    if (!isNew && TERMINAL_OUTCOMES.has(prevOutcome) && currState !== prevState) {
+        abortWithError(current, `Application state cannot change after terminal outcome '${prevOutcome}' has been recorded.`)
+        return
+    }
+
+    // 7. State transition & actor authorization matrix (on update)
+    if (!isNew && currState !== prevState) {
+        const allowedTargets = ALLOWED_TRANSITIONS[prevState]
+        if (!allowedTargets || !allowedTargets.has(currState)) {
+            abortWithError(current, `Illegal application state transition: ${prevState} -> ${currState}.`)
+            return
+        }
+
+        // Draft -> Submitted (owning student only per approved Gate 0 matrix)
+        if (prevState === APP_STATE.DRAFT && currState === APP_STATE.SUBMITTED) {
+            if (!isOwnerStudent) {
+                abortWithError(current, 'Only the owning student may submit a Draft application.')
+                return
+            }
+            const eligibility = evaluateEligibility(studentProfileId, placementId, current.getUniqueValue())
+            if (!eligibility.eligible) {
+                abortWithError(
+                    current,
+                    `Submission blocked by eligibility rules: ${eligibility.missingRequirements.join(' ')}`
+                )
+                return
+            }
+        }
+
+        // Submitted -> Under Adviser Review (explicit adviser assignment by InternMatch Admin)
+        if (prevState === APP_STATE.SUBMITTED && currState === APP_STATE.UNDER_ADVISER_REVIEW) {
+            if (!isAdmin) {
+                abortWithError(current, 'Only an InternMatch administrator may assign an adviser and move an application to Under Adviser Review.')
+                return
+            }
+            if (!assignedAdviserId) {
+                abortWithError(current, 'An Assigned Adviser must be specified before moving to Under Adviser Review.')
+                return
+            }
+        }
+
+        // Under Adviser Review -> Awaiting Information (Request Information — assigned adviser only)
+        if (prevState === APP_STATE.UNDER_ADVISER_REVIEW && currState === APP_STATE.AWAITING_INFORMATION) {
+            if (!isPrevAssignedAdviser) {
+                abortWithError(current, 'Only the explicitly assigned adviser may request additional information.')
+                return
+            }
+            if (!String(current.getValue('adviser_request_notes') || '').trim()) {
+                abortWithError(current, 'Adviser Information Request notes are required when requesting missing information.')
+                return
+            }
+        }
+
+        // Awaiting Information -> Under Adviser Review (Student Resubmission — owning student only, distinct operation)
+        if (prevState === APP_STATE.AWAITING_INFORMATION && currState === APP_STATE.UNDER_ADVISER_REVIEW) {
+            if (!isOwnerStudent) {
+                abortWithError(current, 'Only the owning student may resubmit missing information to resume adviser review.')
+                return
+            }
+            if (!String(current.getValue('student_resubmission_notes') || '').trim()) {
+                abortWithError(current, 'Student Resubmission Response is required when returning from Awaiting Information.')
+                return
+            }
+            current.setValue('resubmitted_at', nowUtcString())
+        }
+
+        // Under Adviser Review -> Approved or Rejected (assigned adviser only)
+        if (
+            prevState === APP_STATE.UNDER_ADVISER_REVIEW &&
+            (currState === APP_STATE.APPROVED || currState === APP_STATE.REJECTED)
+        ) {
+            if (!isPrevAssignedAdviser) {
+                abortWithError(current, 'Only the explicitly assigned adviser may approve or reject this application.')
+                return
+            }
+            if (currState === APP_STATE.REJECTED && !String(current.getValue('reason') || '').trim()) {
+                abortWithError(current, 'A rejection reason is required when rejecting an application.')
+                return
+            }
+            current.setValue('decision_at', nowUtcString())
+        }
+
+        // Approved -> Placement Confirmed (Phase 5 confirmation guard)
+        if (prevState === APP_STATE.APPROVED && currState === APP_STATE.PLACEMENT_CONFIRMED) {
+            if (!isAdmin && !isPrevAssignedAdviser) {
+                abortWithError(current, 'Only authorized placement staff (admin or assigned adviser) may confirm placement.')
+                return
+            }
+            if (!isTruthy(current.getValue('host_accepted'))) {
+                abortWithError(current, 'Placement cannot be confirmed without documented host acceptance.')
+                return
+            }
+            if (!String(current.getValue('host_acceptance_ref') || '').trim()) {
+                abortWithError(current, 'Host Acceptance Reference is required before confirming placement.')
+                return
+            }
+            if (!isTruthy(current.getValue('institutional_verified'))) {
+                abortWithError(current, 'Institutional placement requirements must be verified before confirming placement.')
+                return
+            }
+            const evCheck = hasAllMandatoryEvidenceVerified(current.getUniqueValue(), placementId)
+            if (!evCheck.ok) {
+                abortWithError(
+                    current,
+                    `Placement confirmation blocked: unverified mandatory requirement(s): ${evCheck.missing.join(', ')}.`
+                )
+                return
+            }
+            // Re-verify deterministic eligibility and best-effort capacity (non-atomic; see report)
+            const eligibility = evaluateEligibility(studentProfileId, placementId, current.getUniqueValue())
+            if (!eligibility.eligible) {
+                abortWithError(
+                    current,
+                    `Placement confirmation blocked by eligibility/capacity checks: ${eligibility.missingRequirements.join(' ')}`
+                )
+                return
+            }
+            current.setValue('confirmed_by', currentUser)
+            current.setValue('confirmed_at', nowUtcString())
+            current.setValue('placement_outcome', PLACEMENT_OUTCOME.PLACEMENT_CONFIRMED)
+            current.setValue('outcome_at', nowUtcString())
+        }
+
+        // Student-initiated withdrawal (Phase 8 Step 19 — owning student only, allowed states only)
+        if (currState === APP_STATE.WITHDRAWN) {
+            if (!WITHDRAWABLE_STATES.has(prevState)) {
+                abortWithError(current, `Applications in '${prevState}' state cannot be withdrawn.`)
+                return
+            }
+            if (!isOwnerStudent) {
+                abortWithError(current, 'Withdrawal is a student-initiated action restricted to the owning student.')
+                return
+            }
+            if (!String(current.getValue('withdrawal_reason') || '').trim()) {
+                abortWithError(current, 'A withdrawal reason is required when withdrawing an application.')
+                return
+            }
+        }
+    }
+
+    // 8. Placement Outcome transition & reversal protection (separate from state; Phase 8 Step 20)
+    const effectiveOutcome = String(current.getValue('placement_outcome') || PLACEMENT_OUTCOME.NONE)
+    const isConfirmingNow = !isNew && prevState === APP_STATE.APPROVED && currState === APP_STATE.PLACEMENT_CONFIRMED
+    if (!isNew && effectiveOutcome !== prevOutcome && !isConfirmingNow) {
+        if (!isAdmin && !isPrevAssignedAdviser) {
+            abortWithError(current, 'Only authorized advisers or InternMatch administrators may record placement outcomes.')
+            return
+        }
+        if (TERMINAL_OUTCOMES.has(prevOutcome) && !isSysAdmin) {
+            abortWithError(current, `Finalized placement outcome '${prevOutcome}' cannot be reversed or modified.`)
+            return
+        }
+        if (effectiveOutcome === PLACEMENT_OUTCOME.NONE && !isSysAdmin) {
+            abortWithError(current, 'Placement outcome cannot be cleared back to None once recorded.')
+            return
+        }
+        if (effectiveOutcome === PLACEMENT_OUTCOME.PLACEMENT_CONFIRMED) {
+            abortWithError(current, 'Placement Confirmed outcome can only be set through the Approved -> Placement Confirmed transition.')
+            return
+        }
+        if (effectiveOutcome === PLACEMENT_OUTCOME.COMPLETED && currState !== APP_STATE.PLACEMENT_CONFIRMED) {
+            abortWithError(current, 'Completed outcome can only be recorded for a Placement Confirmed application.')
+            return
+        }
+        if (effectiveOutcome === PLACEMENT_OUTCOME.NOT_PLACED && !NOT_PLACED_ELIGIBLE_STATES.has(currState)) {
+            abortWithError(current, `Not Placed outcome cannot be recorded while application is in '${currState}' state.`)
+            return
+        }
+        current.setValue('outcome_at', nowUtcString())
+    }
+
+    // 9. Duplicate active application check + active_pair_key maintenance
+    // Cleared consistently on ALL terminal states and outcomes (Withdrawn, Rejected, Not Placed, Completed)
+    const finalOutcome = String(current.getValue('placement_outcome') || PLACEMENT_OUTCOME.NONE)
+    const active = isActiveApplication(currState, finalOutcome)
+    if (active) {
+        const dupGr = new GlideRecord(TABLES.APPLICATION)
+        dupGr.addQuery('student', studentProfileId)
+        dupGr.addQuery('placement', placementId)
+        dupGr.addQuery('state', 'NOT IN', `${APP_STATE.REJECTED},${APP_STATE.WITHDRAWN}`)
+        dupGr.addQuery('placement_outcome', 'NOT IN', `${PLACEMENT_OUTCOME.NOT_PLACED},${PLACEMENT_OUTCOME.COMPLETED}`)
+        if (!isNew) {
+            dupGr.addQuery('sys_id', '!=', current.getUniqueValue())
+        }
+        dupGr.setLimit(1)
+        dupGr.query()
+        if (dupGr.next()) {
+            abortWithError(current, 'Duplicate active application blocked: an active application already exists for this student and placement.')
+            return
+        }
+        current.setValue('active_pair_key', buildActivePairKey(studentProfileId, placementId, currState, finalOutcome))
+    } else {
+        current.setValue('active_pair_key', '')
+    }
+
+    // 10. Stamp submitted_at on first entry into Submitted
+    if (currState === APP_STATE.SUBMITTED && !String(current.getValue('submitted_at') || '')) {
+        current.setValue('submitted_at', nowUtcString())
+    }
+}

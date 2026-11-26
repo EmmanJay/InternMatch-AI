@@ -1,13 +1,13 @@
 # MEMBER 2 — STEP-BY-STEP PDI VERIFICATION GUIDE
 
-**Purpose:** human verifies actual deployed behavior before Member 3. Do not mark PASS from an AI response.
+**Purpose:** Combine automated verification (`project-guide/SHARED/AUTOMATED_TESTING_PROTOCOL.md`) with mandatory human UI and functionality verification before handing off to Member 3. Do not mark PASS from an AI response alone. Record all results in `project-guide/HANDOFFS/02_MEMBER_2_TECHNICAL_REPORT.md` and summarize in `02_MEMBER_2_HANDOFF.md`.
 
-## Preflight (do before every test)
-1. Confirm PDI instance URL and application scope, installed commit SHA, date/time, and exclusive deployment window in the handoff report.
-2. Sign in with the **test role specified** for each test, not the shared developer account for student/adviser security assertions.
-3. Use sanitized test data only. Keep actual record `sys_id` or record number, screenshot filename and expected/actual result.
-4. If a menu label differs, use **All** to search for the corresponding module; record actual navigation. Do not invent table names.
-5. If a feature is blocked by an SDK/PDI limitation, mark **BLOCKED** with reason; never silently skip or count as PASS.
+## Preflight & Automation-First Gate
+1. Confirm PDI URL (`https://dev488399.service-now.com`), scope (`x_2320703_internma`), candidate commit SHA, and automated verification PASS (builds, portal metadata, widget server-side authorization, isolation, and Member 1 regression suites).
+2. Group related manual UI checks into 4–6 meaningful browser scenarios without dropping required `P01`–`P08` coverage. Do not manually repeat low-level metadata checks already verified by automation.
+3. Impersonate the specified synthetic test identity (`im_student_a`, `im_student_b`, `im_adviser_1`, `im_adviser_2`, `im_admin`) — never use shared developer `admin` as proof of student/adviser ACLs.
+4. Store raw screenshots outside Git (`<USER_DOCUMENTS>\InternMatch-AI-Evidence\member_2_portal\`). Clearly label mock/dependency-blocked workflow (Member 3) and AI (Member 4) features — never claim unimplemented workflows or real AI are functional.
+5. Optional: Use `project-guide/03_OPTIONAL_AI_VERIFICATION_PROMPT.md` (`MEMBER_NUMBER = 2`) for step-by-step manual guidance.
 
 ## Manual verification steps
 
@@ -36,7 +36,7 @@
 4. **Result:** [ ] PASS  [ ] FAIL  [ ] BLOCKED. Record actual behavior, test identity, record ID, and any error.
 
 ### P05 — Placements and recommendations UI
-1. Open placement browse and recommendation views. Use clearly marked sample data until Member 3 connects AI.
+1. Open placement browse and recommendation views. Use clearly marked sample data until Member 4 connects AI.
 2. **Expected:** Approved placement cards render; mock recommendations are labeled as mock and do not claim real AI.
 3. **Screenshot:** `P05_placements_and_recommendations_ui.png` (include visible state or record, redact personal data).
 4. **Result:** [ ] PASS  [ ] FAIL  [ ] BLOCKED. Record actual behavior, test identity, record ID, and any error.

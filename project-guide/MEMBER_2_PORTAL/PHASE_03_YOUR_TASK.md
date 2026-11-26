@@ -9,7 +9,7 @@ Your assignment: Recommendations and missing-requirements display.
 
 # PHASE 3 — AI Matching and Requirement Checks
 
-**Assigned workstream(s):** Member 1 + Member 3 + Member 2
+**Assigned workstream(s):** Member 1 + Member 4 + Member 2
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -38,7 +38,7 @@ AI recommendations remain advisory. The system does not automatically submit app
 ## Implementation tasks, in dependency order
 
 1. Member 1: create approved Placement, Requirement and Recommendation schemas; deterministic eligibility filter.
-2. Member 3: build REST matching request, structured response schema, scoring explanation, missing requirements and error handling.
+2. Member 4: build REST matching request, structured response schema, scoring explanation, missing requirements and error handling.
 3. Member 2: render ranked recommendations and missing requirements; no auto-approval.
 4. Test eligible/ineligible placements, empty results, malformed AI JSON, fallback and role isolation.
 
