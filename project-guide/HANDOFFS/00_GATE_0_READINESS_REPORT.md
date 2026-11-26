@@ -252,3 +252,26 @@ Scope strictly limited to **Member 1 (Backend)**: tables, relationships, validat
 | 8 | **Service Portal User Criteria vs. `roles` & `sys_report`** | `SPPage`/`SPWidget` expose `roles` directly (`SPPage.d.ts`), not `userCriteria`; SDK supports `Dashboard` (`par_dashboard`) and `SPWidget`, not classic `sys_report`. | Flag for Member 2/4. |
 | 9 | **PDI Email Limitations** | Outbound SMTP delivery and inbound email actions (`T26`, Phase 7) depend on PDI settings. | Verify `sys_email` logs; keep inbound email conditional. |
 | 10 | **PDI `active_pair_key` Multi-`NULL` Index & Node `26.13.1`** | Multi-`NULL` unique index behavior on PDI DB must be verified in `B07`; Node `26.13.1` is non-LTS (`engines.node >=20.18.0`). | Verify `active_pair_key` in `B07`; switch to Node 20/22 LTS if CLI issues arise. |
+
+---
+
+## 10. Gate 0 Closure Results (Local Repository)
+
+- **Original baseline SHA:** `55ed8e310d0a345469e87eb3969f0f17e5b16b9a`
+- **Gate 0 approval commit on `main`:** `c315dee354a4bf2922d9554fbfaaa08101752414` (`docs(gate-0): record conditional Gate 0 approval and readiness report`)
+- **Files updated under `project-guide/HANDOFFS/`:**
+  - `project-guide/HANDOFFS/00_GATE_0.md`
+  - `project-guide/HANDOFFS/00_GATE_0_READINESS_REPORT.md`
+- **Source & PDI state:** `servicenow-app/` untouched; no backend code implemented; no dependency versions modified; no test users created; no PDI modifications; no GitHub pushes performed.
+- **Commands executed for Gate 0 inspection & closure:**
+  1. `git status --short; git branch -a; git rev-parse main; git rev-parse feature/backend` (verified clean baseline `55ed8e310d0a345469e87eb3969f0f17e5b16b9a`)
+  2. `git switch main; if ($?) { git status --short; git branch --show-current }`
+  3. `git add project-guide/HANDOFFS/00_GATE_0.md project-guide/HANDOFFS/00_GATE_0_READINESS_REPORT.md; if ($?) { git diff --cached --stat; git commit -m "docs(gate-0): record conditional Gate 0 approval and readiness report"; if ($?) { git rev-parse HEAD; git log -n 2 --oneline } }` → created `c315dee354a4bf2922d9554fbfaaa08101752414`
+  4. Closure record append & fast-forward synchronization (`main` → `feature/backend`):
+     `git add project-guide/HANDOFFS/00_GATE_0_READINESS_REPORT.md`, `git commit -m "docs(gate-0): append Gate 0 closure log"`, `git switch feature/backend`, `git merge --ff-only main`, `git status --short`
+- **Target branch & status after closure:** `feature/backend` fast-forwarded to `main` with a clean working tree (`servicenow-app/` unmodified).
+- **Remaining blockers before PDI deployment & downstream phases:**
+  1. Off-device secure backup on the borrowed laptop must be completed before the first backend PDI deployment.
+  2. Explicit human deployment authorization is required before running `now-sdk install` or creating test users on the PDI.
+  3. GitHub authentication and pushing remain temporarily deferred.
+  4. External AI endpoint/credentials (Member 3/lead), PDI outbound/inbound email verification (Member 4), and PDI verification of multi-`NULL` unique index behavior on `active_pair_key` (`B07`) remain open.
