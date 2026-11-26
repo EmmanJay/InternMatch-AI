@@ -66,7 +66,7 @@ Every controlled PDI deployment must map 1-to-1 to a recorded Git commit SHA:
 6. Obtain authorization from the assigned human member and deploy via `npx now-sdk install -a internmatch-pdi` (no `--reinstall`).
 7. Record the deployed SHA and `sys_rollback_context` in your Technical Report.
 
-**History Preservation Rule:** Never rewrite, squash, amend, rebase, or delete commits referenced by actual PDI deployments, rollback contexts, or verification reports. All existing Member 1 deployment checkpoint commits (`57128e6`, `03b01de`, `4ecdf99`, `43be85c`, `b5727ef`, `376e3c5`) are preserved permanently.
+**History Preservation Rule:** Never rewrite, squash, amend, rebase, or delete commits referenced by actual PDI deployments, rollback contexts, or verification reports. *(Note: A single operator-authorized pre-merge author attribution correction on `2026-11-27` rewrote borrowed-laptop author metadata on commits 1–6 while preserving 100% identical trees, timestamps, and messages; the complete old-to-new SHA mapping from original deployed SHAs `57128e6`..`376e3c5` to tree-identical SHAs `0c5346b`..`536d51d` is permanently recorded in `01_MEMBER_1_TECHNICAL_REPORT.md` Section 11. No further history rewrites are permitted.)*
 
 ---
 

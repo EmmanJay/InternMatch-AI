@@ -14,7 +14,7 @@
 | **Target PDI** | `https://dev488399.service-now.com` (alias `internmatch-pdi`) |
 | **ServiceNow SDK** | `4.14.3` (`@servicenow/glide@27.0.5`) |
 | **Implementation Branch** | `feature/backend` *(not yet merged into `main` as of consolidation)* |
-| **Final Deployed Backend Source Commit** | `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` (`fix(backend): render multiline field labels and fail closed on empty verified flag`) |
+| **Final Deployed Backend Source Commit** | `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` *(historical pre-rewrite SHA actually deployed to PDI; tree-identical rewritten SHA `536d51d49722ee265b65c22979c8f9e68bc6d0e2`, tree `94d45cd302f9078299a1cff56df6e37846c47ba9` — see Section 11)* |
 | **Final Deployment Rollback Context** | `cf90ce65833c13103bd6c7b6feaad340` (standard `now-sdk install`, no `--reinstall`) |
 | **Verification Results** | `B01`–`B08` **PASS**; Manual `S01a`, `S01b`, `S01c`, `S02` **PASS** (on `43be85c`), Manual `S03` **PASS** (on `b5727ef`), Final multiline-label visual spot-check **6/6 PASS** (on `376e3c5`); Run 5 automated invariants **11/11 PASS**, impersonated ATF **8/8 PASS**, cross-scope **PASS** (`4/4` SIs blocked); `sn_atf.runner.enabled` restored to `"false"` |
 | **Human Gate Decision** | **APPROVED FOR MEMBER 2 HANDOFF** — `2026-11-27` *(conditional approval; NOT final production release approval)* |
@@ -180,7 +180,25 @@ Reusable non-deployable utilities live outside `servicenow-app/` in `testing/mem
 | 5 | `b5727ef729c9d7d3081e7500a34d2391592eece7` | Remediate `DEFECT-05` (scoped evidence attachment ACLs + deactivate broken BR) | `907af9e1833c13103bd6c7b6feaad33e` |
 | 6 | `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` | Final multiline `StringColumn` label fix, fail-closed `verified` ACL, isolated `03_test_invariants_scoped.js` | `cf90ce65833c13103bd6c7b6feaad340` |
 
-All deployments used standard `npx now-sdk install -a internmatch-pdi` (never `--reinstall`). Existing deployment checkpoint commit history has never been rewritten or squashed.
+All deployments used standard `npx now-sdk install -a internmatch-pdi` (never `--reinstall`).
+
+### One-Time Pre-Merge Git Author Attribution Correction (`2026-11-27`)
+The first six commits (`55ed8e3` through `4ecdf99`) were created on a borrowed laptop configured with an incorrect Git author/committer identity (`veinP <veincarmell.pangilinan@cit.edu>`), although all work was performed by the repository owner (`EmmanJay <emmanjayuy@gmail.com>`). Before merging the Member 1 PR into `main`, the operator authorized a **one-time** local history rewrite (`git filter-branch --env-filter`) after creating and verifying a complete external backup bundle (`C:\Users\emman\Documents\InternMatch-AI-Evidence\member_1_backend\pre_author_rewrite_20261127.bundle`).
+
+- **Historical truthfulness:** The original pre-rewrite SHAs (`57128e6`, `03b01de`, `43be85c`, `b5727ef`, `376e3c5`) are the exact commits deployed to `internmatch-pdi` with their recorded `sys_rollback_context` values. The rewritten SHAs below have **100% identical Git tree SHAs, file contents, commit messages, timestamps, and ancestry** (`main` remains an ancestor of `feature/backend`), but were **not** redeployed to the PDI.
+
+| # | Branch | Original Pre-Rewrite SHA | Rewritten SHA (Tree-Identical) | Verified Tree SHA | Original Timestamp | Identity Change |
+|---|---|---|---|---|---|---|
+| 1 | `main` | `55ed8e310d0a345469e87eb3969f0f17e5b16b9a` | `4205ab1ff61dc60c40171d5aff0aa4e76e0a42fe` | `8cb11af25a306e59b1ac9b283626d8f5ca9e9c43` | `2026-11-26T19:22:15+08:00` | Corrected (`veinP` -> `EmmanJay`) |
+| 2 | `main` | `c315dee354a4bf2922d9554fbfaaa08101752414` | `6bc46f1e4b1d14aa58d56b070526e0f6d4e8b63e` | `b6338c99c0e5eebde0b8d37d928495feecbb074c` | `2026-11-26T19:38:37+08:00` | Corrected (`veinP` -> `EmmanJay`) |
+| 3 | `main` (tip) | `f5b1e15a8523a4581219813e7f2300eee0b898bc` | `40ccc0d817bbafa95b9957d0f7b35443fc6d7406` | `8fc259040363905f7b8adea643ad09971e5429e9` | `2026-11-26T19:39:04+08:00` | Corrected (`veinP` -> `EmmanJay`) |
+| 4 | `feature/backend` | `57128e62248e25876c77955aa4a0180074256918` | `0c5346b068ce7452ff2c117925e3d6adae9305d6` | `9a8cc5858b01ee6dd13841d52ae3d74b722d25e9` | `2026-11-26T20:27:10+08:00` | Corrected (`veinP` -> `EmmanJay`) |
+| 5 | `feature/backend` | `03b01deb696ca2409e9fd50d23bce7a9a0064a84` | `508db11f75af1e17a85dff276a28412c27fe3b95` | `edd076962b5744d68c07ff6036e96b361b32fb14` | `2026-11-26T21:49:22+08:00` | Corrected (`veinP` -> `EmmanJay`) |
+| 6 | `feature/backend` | `4ecdf9928cf07ce6afcc1176ad5486c26e078605` | `09be7233578fb4370365ec200d4f20c1f14248a9` | `218875c8e9b909e97f04aa1c1174e7a084ca2558` | `2026-11-26T22:05:33+08:00` | Corrected (`veinP` -> `EmmanJay`) |
+| 7 | `feature/backend` | `43be85c3816457a05aac74c24804ed3f387cb3d8` | `453a4365745bfa73cb0471998142446ef6a91c44` | `dcc0047aaa8259be02a7c709f08a8944e9c65a01` | `2026-11-26T23:45:27+08:00` | Retained (`EmmanJay`; parent SHA updated) |
+| 8 | `feature/backend` | `b5727ef729c9d7d3081e7500a34d2391592eece7` | `ad89787ca7e1d1bdac2796f2372178de8a6201e7` | `7cbe9a4bb369bd4c04c58e6a2afbda04890cfeef` | `2026-11-27T00:56:15+08:00` | Retained (`EmmanJay`; parent SHA updated) |
+| 9 | `feature/backend` | `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` | `536d51d49722ee265b65c22979c8f9e68bc6d0e2` | `94d45cd302f9078299a1cff56df6e37846c47ba9` | `2026-11-27T01:23:11+08:00` | Retained (`EmmanJay`; parent SHA updated) |
+| 10 | `feature/backend` | `736b3a2452a824a3f0df464eaac1bb45500ac8df` | `5218f1f36da8fc38eb548ee1a9a65aa1580aea03` | `0f0756c91794300d383be7a0b106b7bd31102336` | `2026-11-27T03:15:36+08:00` | Retained (`EmmanJay`; parent SHA updated) |
 
 ---
 

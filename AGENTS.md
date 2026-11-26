@@ -10,7 +10,7 @@ This file is the authoritative entry point for AI coding agents working in the *
 - **Target PDI:** `https://dev488399.service-now.com` (local auth alias: `internmatch-pdi`)
 - **Application Scope:** `x_2320703_internma` (`sys_id: d9a1a8db960f45ce9069ceacb22ba990`)
 - **ServiceNow SDK:** `4.14.3` (SDK root: `servicenow-app/` — **never** run `now-sdk init` again or create a second application)
-- **Approved Member 1 Backend Baseline:** Commit `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` (rollback `cf90ce65833c13103bd6c7b6feaad340`), **APPROVED FOR MEMBER 2 HANDOFF** (`2026-11-27`)
+- **Approved Member 1 Backend Baseline:** Deployed pre-rewrite commit `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` (tree-identical rewritten SHA `536d51d49722ee265b65c22979c8f9e68bc6d0e2`, rollback `cf90ce65833c13103bd6c7b6feaad340`), **APPROVED FOR MEMBER 2 HANDOFF** (`2026-11-27`)
 
 ---
 

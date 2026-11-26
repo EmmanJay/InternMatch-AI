@@ -2,7 +2,8 @@
 
 - **Member:** 1 (BACKEND)
 - **Git branch:** `feature/backend`
-- **Final Source / Deployed Commit SHA:** `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` (`fix(backend): render multiline field labels and fail closed on empty verified flag`)
+- **Final Deployed Backend Commit SHA (Pre-Rewrite):** `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` (`fix(backend): render multiline field labels and fail closed on empty verified flag`)
+- **Tree-Identical Rewritten SHA (Post One-Time Author Correction):** `536d51d49722ee265b65c22979c8f9e68bc6d0e2` (identical tree `94d45cd302f9078299a1cff56df6e37846c47ba9`; rewritten solely to fix borrowed-laptop author attribution on commits 1–6 — **not** redeployed to PDI; full 10-commit SHA mapping in `01_MEMBER_1_TECHNICAL_REPORT.md` Section 11)
 - **PDI application scope (actual):** `x_2320703_internma` (`sys_id: d9a1a8db960f45ce9069ceacb22ba990`)
 - **PDI installed build/commit:** `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` (SDK 4.14.3, `npx now-sdk install -a internmatch-pdi`, rollback context `cf90ce65833c13103bd6c7b6feaad340`)
 - **Date/time:** `2026-11-27`
