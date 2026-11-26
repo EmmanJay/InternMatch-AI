@@ -1,6 +1,6 @@
-# Member 4 / Phase 4: Adviser routing, review actions and notifications
+# Member 3 / Phase 4: Adviser routing, review actions and notifications
 
-This phase file includes the full shared phase for context. **Implement ONLY the Member 4 tasks**. Treat other member tasks as dependencies, not authorization to edit them.
+This phase file includes the full shared phase for context. **Implement ONLY the Member 3 tasks**. Treat other member tasks as dependencies, not authorization to edit them.
 
 ## Scope boundary
 Your assignment: Adviser routing, review actions and notifications.
@@ -9,7 +9,7 @@ Your assignment: Adviser routing, review actions and notifications.
 
 # PHASE 4 — Application Submission and Adviser Approval
 
-**Assigned workstream(s):** Member 1 + Member 2 + Member 4
+**Assigned workstream(s):** Member 1 + Member 2 + Member 3
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -41,7 +41,7 @@ Both decisions are recorded in the application's activity history.
 
 1. Member 1: create Application and Evidence schema; enforce duplicate/ownership/valid state transitions.
 2. Member 2: create Apply and adviser review interfaces.
-3. Member 4: adviser assignment, request information, approve/reject UI Actions, Flow Designer routing, ACLs, audit and notifications.
+3. Member 3: adviser assignment, request information, approve/reject UI Actions, Flow Designer routing, ACLs, audit and notifications.
 4. Test complete and incomplete applications, unauthorized approvals, no Approved→Withdrawn, rejection and information loop.
 
 ## Agent instructions

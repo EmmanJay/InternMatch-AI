@@ -9,7 +9,7 @@ Your assignment: Pending-state query and reminder audit support.
 
 # PHASE 6 — Scheduled Follow-ups
 
-**Assigned workstream(s):** Member 4
+**Assigned workstream(s):** Member 3
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -22,7 +22,7 @@ Administrators may review pending applications and notification history through 
 
 ## Implementation tasks, in dependency order
 
-1. Member 4: create scheduled follow-up checks for pending adviser reviews and missing-information requests, deduplicate reminders.
+1. Member 3: create scheduled follow-up checks for pending adviser reviews and missing-information requests, deduplicate reminders.
 2. Member 1: expose safe pending-state filters and reminder audit fields as needed.
 3. Test due/not-due cases, duplicate suppression and outbound notification record; no assumption of real email delivery.
 

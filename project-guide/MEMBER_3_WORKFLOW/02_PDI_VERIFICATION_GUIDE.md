@@ -1,13 +1,12 @@
-# MEMBER 4 — STEP-BY-STEP PDI VERIFICATION GUIDE
+# MEMBER 3 — STEP-BY-STEP PDI VERIFICATION GUIDE
 
-**Purpose:** human verifies actual deployed behavior before Member final integration. Do not mark PASS from an AI response.
+**Purpose:** Combine automated verification (`project-guide/SHARED/AUTOMATED_TESTING_PROTOCOL.md`) with mandatory human UI and functionality verification before handing off to **Member 4 (AI Integration)**. Record all results in `project-guide/HANDOFFS/03_MEMBER_3_TECHNICAL_REPORT.md` and `03_MEMBER_3_HANDOFF.md`.
 
-## Preflight (do before every test)
-1. Confirm PDI instance URL and application scope, installed commit SHA, date/time, and exclusive deployment window in the handoff report.
-2. Sign in with the **test role specified** for each test, not the shared developer account for student/adviser security assertions.
-3. Use sanitized test data only. Keep actual record `sys_id` or record number, screenshot filename and expected/actual result.
-4. If a menu label differs, use **All** to search for the corresponding module; record actual navigation. Do not invent table names.
-5. If a feature is blocked by an SDK/PDI limitation, mark **BLOCKED** with reason; never silently skip or count as PASS.
+## Preflight & Automation-First Gate
+1. Confirm PDI URL (`https://dev488399.service-now.com`), scope (`x_2320703_internma`), candidate commit SHA, and automated test PASS (workflows, notifications, scheduled reminders, strict verified attachment guard, cross-role security, AI workflow contract tests with synthetic/mock fixtures, and Member 1–2 regressions).
+2. Verify Member 1's deferred mandatory pre-release requirement: strict verified attachment protection for advisers, scoped admins, and ACL-bypassing server scripts (with separate approval and `project-guide/NATIVE_EXCEPTIONS/` Update Set export if global scope is used).
+3. Impersonate the specified synthetic test identity (`im_student_a`, `im_student_b`, `im_adviser_1`, `im_adviser_2`, `im_admin`). Do not claim external email delivery from outbound logs alone, and never claim live AI functionality before Member 4 completes integration.
+4. Store raw screenshots outside Git (`<USER_DOCUMENTS>\InternMatch-AI-Evidence\member_3_workflow\`). Optional: use `project-guide/03_OPTIONAL_AI_VERIFICATION_PROMPT.md` (`MEMBER_NUMBER = 3`).
 
 ## Manual verification steps
 
@@ -66,7 +65,7 @@
 4. **Result:** [ ] PASS  [ ] FAIL  [ ] BLOCKED. Record actual behavior, test identity, record ID, and any error.
 
 ## Regression gate
-After completing your member tests, rerun the critical checks of all preceding members: valid profile save, isolation, portal profile submission, extraction/matching where already implemented. Any regression FAIL blocks handoff.
+After completing your member tests, rerun the critical checks of all preceding members (Member 1 Backend and Member 2 Portal): valid profile save, isolation, portal profile submission, application submission, and role routing. Any regression FAIL blocks handoff.
 
 ## Handoff rule
-Do not proceed to the next member until all critical tests pass, noncritical exceptions are explicitly approved and recorded, screenshots are saved, and the signed handoff is committed or linked in the repository.
+Do not proceed to Member 4 (AI Integration) until all critical tests pass, AI workflow trigger contracts and downstream dependencies are documented, noncritical exceptions are explicitly approved and recorded, screenshots are saved externally, and the signed handoff is committed and merged into `main`.

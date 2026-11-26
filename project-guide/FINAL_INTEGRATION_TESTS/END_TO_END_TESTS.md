@@ -1,6 +1,6 @@
 # Final integration: step-by-step PDI acceptance
 
-Run after Member 4 gate. Use sanitized student A/B, assigned adviser, unassigned adviser and admin identities. Record actual record IDs and screenshots; no agent-only PASS.
+Run after Member 4 (AI Integration — final member implementation stage) gate, as a coordinated team verification (following `project-guide/SHARED/AUTOMATED_TESTING_PROTOCOL.md` and `04_GIT_WORKFLOW.md`). Use retained synthetic `im_student_a`, `im_student_b`, `im_adviser_1`, `im_adviser_2`, and `im_admin` identities. Combine automated regression checks with mandatory human browser verification; record actual record IDs, external screenshots, and PASS/FAIL/BLOCKED in `04_MEMBER_4_TECHNICAL_REPORT.md`. Verify Member 3's strict verified attachment protection (for students, advisers, admins, and server scripts), live Member 4 AI integration across Portal and Workflow, and record final disposition of non-atomic capacity enforcement.
 
 1. **Profile:** Student A signs in to portal, completes valid profile, saves; refresh. Expected persisted Student Profile record. Screenshot `E01_profile.png`.
 2. **Ownership:** Student B tries to open Student A profile by direct URL. Expected server-side denial. Screenshot `E02_ownership.png`.

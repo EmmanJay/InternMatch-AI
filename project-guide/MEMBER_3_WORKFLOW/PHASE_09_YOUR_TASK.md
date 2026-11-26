@@ -1,15 +1,15 @@
-# Member 3 / Phase 9: AI integration diagnostics and verification
+# Member 3 / Phase 9: Reports, ACL audit and release verification
 
 This phase file includes the full shared phase for context. **Implement ONLY the Member 3 tasks**. Treat other member tasks as dependencies, not authorization to edit them.
 
 ## Scope boundary
-Your assignment: AI integration diagnostics and verification.
+Your assignment: Reports, ACL audit and release verification.
 
 ## Original phase specification (reference; cross-member tasks are read-only)
 
 # PHASE 9 — Admin Supervision
 
-**Assigned workstream(s):** Member 2 + Member 4; all verify
+**Assigned workstream(s):** Member 2 + Member 3; all verify
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -34,7 +34,7 @@ The team also verifies that AI credentials are protected, access restrictions ar
 ## Implementation tasks, in dependency order
 
 1. Member 2: admin dashboard/widgets and status views.
-2. Member 4: reporting, audit/ACL review, flow health and deployment evidence.
+2. Member 3: reporting, audit/ACL review, flow health and deployment evidence.
 3. All: run end-to-end regression, inspect Git history and any native exception Update Sets, export backups and verify uncaptured artifacts.
 4. Test full student→AI→adviser→company confirmation path, failure paths, permissions and release checklist.
 

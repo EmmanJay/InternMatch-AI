@@ -1,14 +1,18 @@
 # MEMBER 1 — STEP-BY-STEP PDI VERIFICATION GUIDE
 
 **Purpose:** Human verifies actual deployed behavior before Member 2. Do not mark PASS from an AI response.  
-**Deployed Commit Audited:** `03b01deb696ca2409e9fd50d23bce7a9a0064a84` (`feature/backend`, scope `x_2320703_internma`, `sys_id=d9a1a8db960f45ce9069ceacb22ba990`)  
-**Current Execution Status (Updated 2026-11-26 — Post-Remediation Regression Run 2):**
-- `DEFECT-01`, `DEFECT-02`, and `DEFECT-03` remediated in commit `03b01deb696ca2409e9fd50d23bce7a9a0064a84` and redeployed to PDI (`sys_rollback_context: 52af052183b413103bd6c7b6feaad3bc`).
-- **Automated Regression Suite (`B01`–`B08`):** **5/5 impersonated ATF tests PASS** (30/30 steps, 0 `ModuleResolutionException` errors) + `02_test_cross_scope_global.js` & `03_test_invariants_scoped.js` verified.
-- **Remaining Human UI Sign-Off:** Reduced to **3 screenshots (`S01`–`S03`)** — UI form rendering for Profile/Application (`S01`), Adviser Evidence Verification (`S02`), and `sys_attachment` paperclip upload/delete block on verified evidence (`S03`). See Addendum in [`01_MEMBER_1_TEST_EXECUTION_REPORT.md`](../HANDOFFS/01_MEMBER_1_TEST_EXECUTION_REPORT.md).
+**Deployed Commit Audited:** `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` (`feature/backend`, scope `x_2320703_internma`, `sys_id=d9a1a8db960f45ce9069ceacb22ba990`)
+**Current Execution Status (Updated 2026-11-27 — Final Pre-Handoff Regression Run 5):**
+- `DEFECT-01`–`DEFECT-03` remediated in `03b01de` (rollback `52af052183b413103bd6c7b6feaad3bc`).
+- `DEFECT-04` remediated in `43be85c` (rollback `f54aa5ed837813103bd6c7b6feaad3cd`); manual UI checks **`S01a`, `S01b`, `S01c`, and `S02` PASSED**.
+- `DEFECT-05` remediated in `b5727ef` (rollback `907af9e1833c13103bd6c7b6feaad33e`); manual UI check **`S03` PASSED** (student-side read-only fields, attachment controls unavailable, `IM_S03_Synthetic_Evidence.pdf` preserved and opens in Document Viewer).
+- Final multiline label & ACL fail-closed polish deployed in **`376e3c590af07b35e6e37fb8738bd1a18d5cb3a6`** (rollback `cf90ce65833c13103bd6c7b6feaad340`, no `--reinstall`).
+- **Automated Regression Suite (Run 5):** `02_test_cross_scope_global.js` **PASS**, `03_test_invariants_scoped.js` **11/11 PASS**, **8/8 impersonated ATF tests PASS** (`01`–`08`). `sn_atf.runner.enabled` restored to `"false"`.
+- **Final Visual Spot-Check (`376e3c590af07b35e6e37fb8738bd1a18d5cb3a6`):** **PASS** — Human operator confirmed all 6 multiline field labels render visibly (`Technical Skills`, `Interests`, `Extracted Data (JSON)`, `Extraction Error`, `Student Evidence Notes`, `Reviewer Notes`).
+- **Human Gate Decision (`2026-11-27`):** **APPROVED FOR MEMBER 2 HANDOFF** (with strict adviser/admin/ACL-bypass verified attachment protection assigned to **Member 4** as a mandatory pre-release security requirement, non-atomic capacity limitation retained for final integration review, and synthetic fixtures retained for downstream verification). See [`01_MEMBER_1_HANDOFF.md`](../HANDOFFS/01_MEMBER_1_HANDOFF.md) & [`01_MEMBER_1_TECHNICAL_REPORT.md`](../HANDOFFS/01_MEMBER_1_TECHNICAL_REPORT.md).
 
 ## Preflight (do before every test)
-1. Confirm PDI instance URL (`https://dev488399.service-now.com`), application scope (`x_2320703_internma`), installed commit SHA (`57128e62248e25876c77955aa4a0180074256918`), date/time, and exclusive deployment window.
+1. Confirm PDI instance URL (`https://dev488399.service-now.com`), application scope (`x_2320703_internma`), installed commit SHA (`376e3c590af07b35e6e37fb8738bd1a18d5cb3a6`), date/time, and exclusive deployment window.
 2. Provision lead-authorized synthetic test identities and assign scoped roles before running `B03`–`B08`:
    - `im_student_a` → `x_2320703_internma.student`
    - `im_student_b` → `x_2320703_internma.student`
@@ -17,7 +21,7 @@
    - `im_admin` → `x_2320703_internma.admin`
    - Do **not** use shared platform `admin` as proof of student/adviser ACLs.
 3. Use sanitized synthetic test data only. Record actual `sys_id` / `IMA...` numbers, screenshot filenames, and expected vs. actual results.
-4. Store raw screenshots outside the repository at `C:\Users\User\Documents\InternMatch-AI-Evidence\member_1_backend\` (and mirror to the private off-device team backup). Never commit raw screenshots to Git.
+4. Store raw screenshots outside the repository at `C:\Users\emman\Documents\InternMatch-AI-Evidence\member_1_backend\` (and mirror to the private off-device team backup). Never commit raw screenshots to Git.
 5. Mark any blocked check **BLOCKED** with reason; never silently skip or count metadata inspection as a runtime PASS.
 
 ---
@@ -89,7 +93,7 @@ Execute in order to minimize impersonation switches while covering 100% of `B01`
 | **B05** | Cross-student isolation, unassigned adviser denial, privileged fields | **PASS (Automated)** *(Verified under impersonated `im_student_a`, `im_student_b`, `im_adviser_1`, `im_adviser_2` in ATF Tests 02 & 03)* | *(Covered by ATF `1df0dded...`, `8001d121...`)* |
 | **B06** | State transitions, adviser auth, confirmation guard, `Approved → Withdrawn` block | **PASS (Automated)** *(Full lifecycle verified in ATF Test 05 `0d11dd2183f413103bd6c7b6feaad306`)* | `S02_adviser_confirm_ui.png` |
 | **B07** | Duplicate active app guard, `active_pair_key` release & multi-`NULL` check | **PASS (Automated)** *(Dup guard, withdrawal key release, multi-`NULL` x2, capacity `2→1` verified in ATF Tests 02 & 05; non-atomic limitation documented)* | *(Covered by ATF `1df0dded...`, `0d11dd21...`)* |
-| **B08** | Verified evidence/attachment lock, outcome reversal lock, rec direct-write block, Script Include isolation | **PASS (Automated; 1 UI check remaining)** *(Verified evidence edit/delete, outcome lock, direct rec & stale marker block, `saveValidatedRecommendation`, SI isolation PASS; UI paperclip `sys_attachment` check remaining)* | `S03_evidence_attachment_lock.png` |
+| **B08** | Verified evidence/attachment lock, outcome reversal lock, rec direct-write block, Script Include isolation | **PASS (Automated + Manual S03 PASS)** *(Run 5 ATF Tests 02, 03, 05, 08 PASS including actual `GlideRecordSecure` attachment mutation blocks + binary integrity; Manual S03 browser verification PASS on `b5727ef`)* | `S03_evidence_attachment_lock.png` |
 
 ## Handoff rule
 Do not proceed to Member 2 until `B01`–`B08` PASS on the PDI, screenshots are saved externally, and the signed handoff is recorded in `project-guide/HANDOFFS/`.

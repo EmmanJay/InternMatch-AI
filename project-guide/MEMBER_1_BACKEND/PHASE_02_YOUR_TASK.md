@@ -9,7 +9,7 @@ Your assignment: Extraction fields and audit.
 
 # PHASE 2 — Back-End: Document Extraction
 
-**Assigned workstream(s):** Member 1 + Member 3; Member 4 flow
+**Assigned workstream(s):** Member 1 + Member 4; Member 3 flow
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -34,8 +34,8 @@ Failed extraction attempts are recorded in an integration log for administrator 
 ## Implementation tasks, in dependency order
 
 1. Member 1: define extraction status and error fields/records with consent audit.
-2. Member 3: create server-side document extraction request, attachment retrieval, safe content transfer and structured parsing.
-3. Member 4: trigger processing from consented upload with flow; avoid duplicate triggers.
+2. Member 4: create server-side document extraction request, attachment retrieval, safe content transfer and structured parsing.
+3. Member 3: trigger processing from consented upload with flow; avoid duplicate triggers.
 4. Test valid PDF, missing attachment, invalid type, extraction failure, retry and privacy controls.
 
 ## Agent instructions

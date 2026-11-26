@@ -1,13 +1,12 @@
-# MEMBER 3 — STEP-BY-STEP PDI VERIFICATION GUIDE
+# MEMBER 4 — STEP-BY-STEP PDI VERIFICATION GUIDE
 
-**Purpose:** human verifies actual deployed behavior before Member 4. Do not mark PASS from an AI response.
+**Purpose:** Combine automated verification (`project-guide/SHARED/AUTOMATED_TESTING_PROTOCOL.md`) with mandatory human UI and functionality verification for live AI Integration (the final member implementation stage) before coordinated team E2E release verification. Never treat mock responses as live AI PASS; record all results in `project-guide/HANDOFFS/04_MEMBER_4_TECHNICAL_REPORT.md` and `04_MEMBER_4_HANDOFF.md`.
 
-## Preflight (do before every test)
-1. Confirm PDI instance URL and application scope, installed commit SHA, date/time, and exclusive deployment window in the handoff report.
-2. Sign in with the **test role specified** for each test, not the shared developer account for student/adviser security assertions.
-3. Use sanitized test data only. Keep actual record `sys_id` or record number, screenshot filename and expected/actual result.
-4. If a menu label differs, use **All** to search for the corresponding module; record actual navigation. Do not invent table names.
-5. If a feature is blocked by an SDK/PDI limitation, mark **BLOCKED** with reason; never silently skip or count as PASS.
+## Preflight & Automation-First Gate
+1. Confirm PDI URL (`https://dev488399.service-now.com`), scope (`x_2320703_internma`), candidate commit SHA, and automated test PASS (live extraction, failure/timeout/malformed handling, deterministic eligibility, `saveValidatedRecommendation()`, prompt-injection safety, portal/workflow integration, and **Member 1–3 regressions**).
+2. Confirm temporary mock AI stubs from Members 2 and 3 have been connected to or replaced by live AI services where required.
+3. Impersonate the specified synthetic test identity (`im_student_a`, `im_student_b`, `im_admin`). Never expose API keys or real student resumes.
+4. Store raw screenshots outside Git (`<USER_DOCUMENTS>\InternMatch-AI-Evidence\member_4_ai\`). Optional: use `project-guide/03_OPTIONAL_AI_VERIFICATION_PROMPT.md` (`MEMBER_NUMBER = 4`).
 
 ## Manual verification steps
 
@@ -53,8 +52,8 @@
 3. **Screenshot:** `A07_privacy_and_audit.png` (include visible state or record, redact personal data).
 4. **Result:** [ ] PASS  [ ] FAIL  [ ] BLOCKED. Record actual behavior, test identity, record ID, and any error.
 
-## Regression gate
-After completing your member tests, rerun the critical checks of all preceding members: valid profile save, isolation, portal profile submission, extraction/matching where already implemented. Any regression FAIL blocks handoff.
+## Regression gate & Final E2E Participation
+After completing your member tests, rerun the critical checks of all preceding members (**Member 1 Backend, Member 2 Portal, and Member 3 Workflow & Security**). Any regression FAIL blocks handoff. Once merged into `main`, participate with the team in `project-guide/FINAL_INTEGRATION_TESTS/END_TO_END_TESTS.md` and `RELEASE_CHECKLIST.md`.
 
 ## Handoff rule
-Do not proceed to the next member until all critical tests pass, noncritical exceptions are explicitly approved and recorded, screenshots are saved, and the signed handoff is committed or linked in the repository.
+Do not proceed to final team release sign-off until all critical live AI tests and Member 1–3 regressions pass, noncritical exceptions are explicitly approved and recorded, screenshots are saved externally, and the signed handoff is committed and merged into `main`.

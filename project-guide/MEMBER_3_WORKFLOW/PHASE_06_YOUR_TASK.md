@@ -1,6 +1,6 @@
-# Member 4 / Phase 6: Scheduled reminders
+# Member 3 / Phase 6: Scheduled reminders
 
-This phase file includes the full shared phase for context. **Implement ONLY the Member 4 tasks**. Treat other member tasks as dependencies, not authorization to edit them.
+This phase file includes the full shared phase for context. **Implement ONLY the Member 3 tasks**. Treat other member tasks as dependencies, not authorization to edit them.
 
 ## Scope boundary
 Your assignment: Scheduled reminders.
@@ -9,7 +9,7 @@ Your assignment: Scheduled reminders.
 
 # PHASE 6 — Scheduled Follow-ups
 
-**Assigned workstream(s):** Member 4
+**Assigned workstream(s):** Member 3
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -22,7 +22,7 @@ Administrators may review pending applications and notification history through 
 
 ## Implementation tasks, in dependency order
 
-1. Member 4: create scheduled follow-up checks for pending adviser reviews and missing-information requests, deduplicate reminders.
+1. Member 3: create scheduled follow-up checks for pending adviser reviews and missing-information requests, deduplicate reminders.
 2. Member 1: expose safe pending-state filters and reminder audit fields as needed.
 3. Test due/not-due cases, duplicate suppression and outbound notification record; no assumption of real email delivery.
 

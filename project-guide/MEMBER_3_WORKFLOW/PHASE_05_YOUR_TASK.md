@@ -1,6 +1,6 @@
-# Member 4 / Phase 5: Confirmation flow and notifications
+# Member 3 / Phase 5: Confirmation flow and notifications
 
-This phase file includes the full shared phase for context. **Implement ONLY the Member 4 tasks**. Treat other member tasks as dependencies, not authorization to edit them.
+This phase file includes the full shared phase for context. **Implement ONLY the Member 3 tasks**. Treat other member tasks as dependencies, not authorization to edit them.
 
 ## Scope boundary
 Your assignment: Confirmation flow and notifications.
@@ -9,7 +9,7 @@ Your assignment: Confirmation flow and notifications.
 
 # PHASE 5 — Placement Confirmation and Communication
 
-**Assigned workstream(s):** Member 1 + Member 4 + Member 2
+**Assigned workstream(s):** Member 1 + Member 3 + Member 2
 
 ## Exact source requirements (from the approved DOCX)
 
@@ -27,7 +27,7 @@ Notification activity is recorded to support monitoring and prevent unintended d
 ## Implementation tasks, in dependency order
 
 1. Member 1: enforce host acceptance and institutional requirement checks before placement confirmation.
-2. Member 4: implement authorized confirmation and outcome notification; email log verification.
+2. Member 3: implement authorized confirmation and outcome notification; email log verification.
 3. Member 2: display distinct Approved vs Placement Confirmed states.
 4. Test adviser approval without company acceptance does not imply confirmed placement.
 
