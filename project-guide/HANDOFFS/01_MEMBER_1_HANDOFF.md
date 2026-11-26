@@ -9,7 +9,7 @@
 - **Date/time:** `2026-11-27`
 - **Tester / test identities:** Human operator (UI `S01a`–`S03`) + Impersonated ATF (`im_student_a`, `im_student_b`, `im_adviser_1`, `im_adviser_2`, `im_admin`)
 - **PDI-native exceptions + export/Update Set identifiers (if any):** None deployed *(Mandatory pre-release requirement assigned to **Member 3 — Workflow & Security**, formerly Member 4 prior to the role swap: implement and verify strict verified attachment protection for assigned advisers, scoped admins, and ACL-bypassing server scripts before final system release. The proposed `global`-scope Update Set Before BR in `01_MEMBER_1_TECHNICAL_REPORT.md` Section 14 is not yet implemented, approved as a final artifact, or verified, and requires separate coordination and approval.)*
-- **GitHub Integration & Merge Status:** `feature/backend` deployed on PDI at `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6`; documentation consolidation pending final commit, push, PR, and merge into `main`. *(Note: Local Git inspection shows `origin` configured, but no local remote-tracking branches `remotes/origin/*` yet; remote `main` existence, GitHub authentication, and merge permissions remain unverified until push/PR.)* Do not start Member 2 until merged and verified on `main`.
+- **GitHub Integration & Merge Status:** **MERGED INTO `main`** via PR #1 (`https://github.com/EmmanJay/InternMatch-AI/pull/1`, history-preserving merge commit `c3d0f246f6481be2d33cde7551eec1735d69f8b3`, 12 commits on `main`, contributor `EmmanJay` only). Includes documentation commits `5218f1f36da8fc38eb548ee1a9a65aa1580aea03` and `913e1fc5b005e59245c9c5bc8884cd3ee0d6b8f1`. Integrated `main` verified 100% source-equivalent to `536d51d49722ee265b65c22979c8f9e68bc6d0e2` (tree-identical equivalent of original deployed commit `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6`) with zero changes in `servicenow-app/`, `testing/`, or `project-guide/REFERENCE/`. Live read-only PDI baseline verification (`2026-11-27`) confirmed zero drift (`sys_app`, 6 `package_private`/`ws_access=false` tables, `sn_atf.runner.enabled=false`, `brEvidenceAttachmentGuard` inactive, `aclEvidenceWriteStudent` active). **Member 2 (Portal) is officially ready to begin** by branching `feature/portal` from `main`.
 - **Full Technical Audit Trail:** [`01_MEMBER_1_TECHNICAL_REPORT.md`](01_MEMBER_1_TECHNICAL_REPORT.md)
 - **Evidence directory:** `C:\Users\emman\Documents\InternMatch-AI-Evidence\member_1_backend\`
 
@@ -103,9 +103,9 @@
 - [x] Known limitations documented and pre-release security requirement assigned to Member 3 (Workflow & Security; formerly Member 4)
 - [x] Evidence/screenshots verified by human approver (`C:\Users\emman\Documents\InternMatch-AI-Evidence\member_1_backend\`)
 - [x] Synthetic test fixtures retained on `internmatch-pdi` for downstream member verification
-- [ ] Deployment operator verifies integrated installation from approved source
-- [ ] Changes merged into `main` only after final commit & merge authorization
-- [ ] Next member branch (`feature/portal`) created from new `main` only after merge
+- [x] Deployment operator verifies integrated installation from approved source (integrated `main` `c3d0f246f6481be2d33cde7551eec1735d69f8b3` verified 100% source-equivalent to `536d51d49722ee265b65c22979c8f9e68bc6d0e2` / original deployed `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6`; read-only PDI check confirmed zero drift)
+- [x] Changes merged into `main` only after final commit & merge authorization (PR #1 `https://github.com/EmmanJay/InternMatch-AI/pull/1`, merge commit `c3d0f246f6481be2d33cde7551eec1735d69f8b3`)
+- [ ] Next member branch (`feature/portal`) created from new `main` only after merge *(left for Member 2 to create upon starting)*
 
 **Current Readiness Verdict:** **APPROVED FOR MEMBER 2 HANDOFF (CONDITIONAL ON PRE-RELEASE SECURITY REQUIREMENTS)**
 
