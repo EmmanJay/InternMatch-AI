@@ -297,3 +297,20 @@ A line-by-line security and Gate 0 compliance audit was executed across all Memb
 ### 15.7 Readiness for Local Commit
 - **READY FOR LOCAL COMMIT ON `feature/backend`** upon human review and explicit commit approval.
 - **PDI DEPLOYMENT REMAINS ON HOLD** pending off-device backup completion and explicit deployment authorization.
+
+
+---
+
+## 16. Post-Deployment Runtime Defect Remediation & Regression Verification (2026-11-26)
+
+Following deployment of checkpoint `57128e62248e25876c77955aa4a0180074256918`, automated PDI functional testing identified 3 runtime defects (`DEFECT-01`, `DEFECT-02`, `DEFECT-03`), which were remediated under explicit authorization in local checkpoint commit **`03b01deb696ca2409e9fd50d23bce7a9a0064a84`** on `feature/backend` and redeployed via `now-sdk install -a internmatch-pdi` (rollback context `52af052183b413103bd6c7b6feaad3bc`).
+
+### 16.1 Remediations Applied (8 Files)
+1. **`DEFECT-01` (P0 — Module Resolution & Fail-Closed Guards):** Added explicit `.ts` extensions to all relative server imports (`../lib/constants.ts`, `../lib/auth.ts`, `../lib/eligibility.ts`, `./constants.ts`, `./auth.ts`) to match ServiceNow `sys_module.path`, and wrapped all 8 Before Business Rule entry points in fail-closed `try / catch` blocks calling `abortWithError()`.
+2. **`DEFECT-02` (P1 — Trusted Recommendation Writer Cleanup & Hardening):** Replaced unsupported `ScopedGlideSession.clearClientData()` with `putClientData(this.TRUSTED_REC_KEY, '')` in `InternMatchEligibilityService.saveValidatedRecommendation()`, bound the session marker to `authorized:<studentId>:<placementId>`, and immediately consumed/cleared it in `validateRecommendationBeforeSave()`.
+3. **`DEFECT-03` (P2 — Application Auto-Numbering):** Set `default: 'javascript:global.getNextObjNumberPadded();'` on `x_2320703_internma_app.number` in `application.now.ts` and added an `IMA\d{5,}` format check for non-admin inserts in `application-before.ts`.
+
+### 16.2 Regression Verification Status
+- **Builds:** `npx now-sdk build` and `npx now-sdk build --frozenKeys` both **PASS**.
+- **Automated PDI Regression:** **5/5 impersonated ATF tests PASS** (30/30 steps, 0 `ModuleResolutionException` errors) + `02_test_cross_scope_global.js` & `03_test_invariants_scoped.js` verified. `sn_atf.runner.enabled` restored to `"false"` and verified.
+- **Remaining Human Verification:** Only 3 concise UI screenshots (`S01`–`S03`, including paperclip `sys_attachment` protection on verified evidence) remain before final Member 1 → Member 2 handoff sign-off. Full details are recorded in `project-guide/HANDOFFS/01_MEMBER_1_TEST_EXECUTION_REPORT.md`.

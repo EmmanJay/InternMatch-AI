@@ -1,101 +1,95 @@
 # MEMBER 1 — STEP-BY-STEP PDI VERIFICATION GUIDE
 
 **Purpose:** Human verifies actual deployed behavior before Member 2. Do not mark PASS from an AI response.  
-**Current Execution Status:** **NOT RUN** (local implementation built only; PDI deployment awaits off-device backup and explicit human deployment authorization).
+**Deployed Commit Audited:** `03b01deb696ca2409e9fd50d23bce7a9a0064a84` (`feature/backend`, scope `x_2320703_internma`, `sys_id=d9a1a8db960f45ce9069ceacb22ba990`)  
+**Current Execution Status (Updated 2026-11-26 — Post-Remediation Regression Run 2):**
+- `DEFECT-01`, `DEFECT-02`, and `DEFECT-03` remediated in commit `03b01deb696ca2409e9fd50d23bce7a9a0064a84` and redeployed to PDI (`sys_rollback_context: 52af052183b413103bd6c7b6feaad3bc`).
+- **Automated Regression Suite (`B01`–`B08`):** **5/5 impersonated ATF tests PASS** (30/30 steps, 0 `ModuleResolutionException` errors) + `02_test_cross_scope_global.js` & `03_test_invariants_scoped.js` verified.
+- **Remaining Human UI Sign-Off:** Reduced to **3 screenshots (`S01`–`S03`)** — UI form rendering for Profile/Application (`S01`), Adviser Evidence Verification (`S02`), and `sys_attachment` paperclip upload/delete block on verified evidence (`S03`). See Addendum in [`01_MEMBER_1_TEST_EXECUTION_REPORT.md`](../HANDOFFS/01_MEMBER_1_TEST_EXECUTION_REPORT.md).
 
 ## Preflight (do before every test)
-1. Confirm PDI instance URL (`https://dev488399.service-now.com`), application scope (`x_2320703_internma`), installed commit SHA, date/time, and exclusive deployment window in the handoff report.
-2. Confirm lead-authorized synthetic test identities and scoped roles exist before running security assertions:
+1. Confirm PDI instance URL (`https://dev488399.service-now.com`), application scope (`x_2320703_internma`), installed commit SHA (`57128e62248e25876c77955aa4a0180074256918`), date/time, and exclusive deployment window.
+2. Provision lead-authorized synthetic test identities and assign scoped roles before running `B03`–`B08`:
    - `im_student_a` → `x_2320703_internma.student`
    - `im_student_b` → `x_2320703_internma.student`
    - `im_adviser_1` (assigned) → `x_2320703_internma.adviser`
    - `im_adviser_2` (unassigned) → `x_2320703_internma.adviser`
    - `im_admin` → `x_2320703_internma.admin`
    - Do **not** use shared platform `admin` as proof of student/adviser ACLs.
-3. Use sanitized synthetic test data only. Record actual record `sys_id` or record number (`IMA...`), screenshot filename, and expected vs. actual result.
+3. Use sanitized synthetic test data only. Record actual `sys_id` / `IMA...` numbers, screenshot filenames, and expected vs. actual results.
 4. Store raw screenshots outside the repository at `C:\Users\User\Documents\InternMatch-AI-Evidence\member_1_backend\` (and mirror to the private off-device team backup). Never commit raw screenshots to Git.
-5. If a menu label differs, use **All** to search for **InternMatch AI** or **Tables**. If a feature is blocked by an SDK/PDI limitation, mark **BLOCKED** with reason; never silently skip or count as PASS.
+5. Mark any blocked check **BLOCKED** with reason; never silently skip or count metadata inspection as a runtime PASS.
 
-## Manual verification steps
+---
 
-### B01 — Scope and tables (`NOT RUN`)
-1. Sign in as `im_admin` (or platform `admin` for dictionary inspection). Open **All** → search **Tables** (`System Definition > Tables`) and filter `Application = InternMatch AI` (scope `x_2320703_internma`). Also verify **All > InternMatch AI** displays all 6 list modules.
-2. Confirm the six physical tables exist with correct labels and `Web service access = false`:
-   - `x_2320703_internma_profile` (`Student Profile`)
-   - `x_2320703_internma_placement` (`Internship Placement`)
-   - `x_2320703_internma_req` (`Requirement`)
-   - `x_2320703_internma_rec` (`Recommendation`)
-   - `x_2320703_internma_app` (`Placement Application`)
-   - `x_2320703_internma_evidence` (`Application Evidence`)
-3. **Expected:** All six tables and the 3 scoped roles (`x_2320703_internma.student`, `x_2320703_internma.adviser`, `x_2320703_internma.admin`) are visible in scope `x_2320703_internma` with `ws_access = false`.
-4. **Screenshot:** `B01_scope_and_tables.png` (redact any instance secrets/PII).
-5. **Result:** `[x] NOT RUN` `[ ] PASS` `[ ] FAIL` `[ ] BLOCKED`. Record actual behavior, test identity, record ID, and any error.
+## Optimized Execution Sequence (Reuses Test Users & Records Across B03–B08)
 
-### B02 — Field and reference audit (`NOT RUN`)
-1. Open each of the six table definitions in `System Definition > Tables` and inspect **Columns** and **Database Indexes**.
-2. Verify references, types, choices, and constraints:
-   - `x_2320703_internma_profile`: `user` → `sys_user` (unique index), required profile fields, `profile_status`, extraction & consent fields.
-   - `x_2320703_internma_placement`: `organization`, `title`, `skills_required`, `program_required`, `min_year_level`, `deadline`, `capacity`, `approval_status`, `active`.
-   - `x_2320703_internma_req`: `placement` → `x_2320703_internma_placement`, `mandatory`, `requirement_type`, `min_value`.
-   - `x_2320703_internma_rec`: `student` → `x_2320703_internma_profile`, `placement` → `x_2320703_internma_placement`, `score`, `eligible`, `reasoning`, `missing_requirements`, `generated_at`, `status`.
-   - `x_2320703_internma_app`: auto-number `IMA`, `student` → `profile`, `placement` → `placement`, `adviser` → `sys_user`, separate `state` vs. `placement_outcome` (`Not Placed` / `Completed` in `placement_outcome` only), confirmation/reminder fields, unique index on `active_pair_key`.
-   - `x_2320703_internma_evidence`: `application` → `app`, `requirement` → `req`, `verified`, `reviewer` → `sys_user`, `verified_at`.
-3. **Expected:** Types, mandatory flags, references, default Form views, and unique indexes match the locked Gate 0 / Member 1 schema contract.
-4. **Screenshot:** `B02_field_and_reference_audit.png`.
-5. **Result:** `[x] NOT RUN` `[ ] PASS` `[ ] FAIL` `[ ] BLOCKED`. Record actual behavior, test identity, record ID, and any error.
+Execute in order to minimize impersonation switches while covering 100% of `B01`–`B08` positive and negative checks:
 
-### B03 — Valid profile save (`NOT RUN`)
-1. Sign in as `im_student_a`. Navigate to **All > InternMatch AI > Student Profiles** (`x_2320703_internma_profile`) and click **New**.
-2. Enter sanitized test values: `program = BS Computer Science`, `year_level = 3`, `skills = ServiceNow, JavaScript, SQL`, `interests = Backend Engineering`, `availability = Full-time May-Aug`, `consent_given = true`. Save and reopen.
-3. **Expected:** Record persists, `user` is linked to `im_student_a`, `profile_status` is set to `Ready for Review`, `consent_timestamp` is populated server-side, and privileged extraction fields remain read-only for the student.
-4. **Screenshot:** `B03_valid_profile_save.png`.
-5. **Result:** `[x] NOT RUN` `[ ] PASS` `[ ] FAIL` `[ ] BLOCKED`. Record actual behavior, test identity, record ID, and any error.
+### Pass 1 — `im_admin` (Seed Fixtures + Final B02 Index Check)
+1. Open **System Definition > Tables > `x_2320703_internma_app`** → **Database Indexes** tab and confirm the unique index on `active_pair_key` exists (`B02_app_index.png`).
+2. Open **All > InternMatch AI > Internship Placements** and create 4 sanitized placements:
+   - `IM-PLC-ELIGIBLE-1`: Approved, Active, future deadline, capacity `2`, program `BS Computer Science`, min year `3`. Add 2 mandatory requirements in **Placement Requirements**: `Req-Doc` (`requirement_type = document`, `mandatory = true`) and `Req-Other` (`requirement_type = other`, `mandatory = true`).
+   - `IM-PLC-ELIGIBLE-2`: Approved, Active, future deadline, capacity `2`, program `BS Computer Science`, min year `3` (dedicated for `B07` withdrawal + re-apply test).
+   - `IM-PLC-INELIGIBLE-1`: Approved, Active, future deadline, capacity `2`, min year `4` (unmet by Student A).
+   - `IM-PLC-UNAPPROVED-1`: `approval_status = Draft`, Active (must be hidden from students).
 
-### B04 — Invalid profile save (`NOT RUN`)
-1. Sign in as `im_student_b` (or attempt a new profile omitting `availability` or `program`). Attempt to save via form and also verify server-side rejection (e.g., via a test insert omitting a mandatory field or attempting a second profile for `im_student_a`).
-2. **Expected:** Incomplete profile is rejected server-side with a readable error listing missing required fields; duplicate profile for `im_student_a` is blocked by Before BR and unique index; no invalid row is created.
-3. **Screenshot:** `B04_invalid_profile_save.png`.
-4. **Result:** `[x] NOT RUN` `[ ] PASS` `[ ] FAIL` `[ ] BLOCKED`. Record actual behavior, test identity, record ID, and any error.
+### Pass 2 — `im_student_b` (Isolation Target Profile)
+1. Open **All > InternMatch AI > Student Profiles** → **New**. Create `IM-PROF-TEST-B` (`BS Information Technology`, year `2`, skills `UI Design`, interests `UX`, availability `May-Aug`). Copy its `sys_id`.
+2. Open **Internship Placements** and verify `IM-PLC-UNAPPROVED-1` is **not** visible.
 
-### B05 — Ownership access and privileged field isolation (`NOT RUN`)
-1. Ensure both `im_student_a` and `im_student_b` have valid profiles.
-2. Sign in as `im_student_a`: open Student Profiles list and attempt to open `im_student_b`'s profile by direct URL (`/x_2320703_internma_profile.do?sys_id=<student_b_profile_sys_id>`). Also attempt to edit privileged fields (`profile_status`, `extraction_status`, `user`) on own profile.
-3. Sign in as `im_adviser_2` (unassigned) and attempt to read `im_student_a`'s profile; then sign in as `im_adviser_1` (assigned to an application for `im_student_a`) and `im_admin`.
-4. **Expected:** `im_student_a` is denied access to `im_student_b`'s profile and cannot edit privileged fields; `im_adviser_2` cannot read unassigned student profiles; `im_adviser_1` sees only assigned students; `im_admin` sees permitted records. Also verify `im_student_a` cannot see `Draft` / inactive placements.
-5. **Screenshot:** `B05_ownership_access.png`.
-6. **Result:** `[x] NOT RUN` `[ ] PASS` `[ ] FAIL` `[ ] BLOCKED`. Record actual behavior, test identity, record ID, and any error.
+### Pass 3 — `im_student_a` (`B03`, `B04`, `B05`, `B06` start, `B07` duplicate)
+1. **`B04` (Invalid profile):** Attempt to save a profile omitting `availability` → must be rejected with readable error (`B04_invalid_profile_save.png`).
+2. **`B03` (Valid profile):** Save `IM-PROF-TEST-A` (`BS Computer Science`, year `3`, skills `ServiceNow, JavaScript, SQL`, interests `Backend Engineering`, availability `Full-time May-Aug`, `consent_given = true`). Reopen and verify `profile_status = Ready for Review`, `consent_timestamp` populated, and privileged fields (`profile_status`, `extraction_status`, `user`) read-only (`B03_valid_profile_save.png`).
+3. **`B04` (Duplicate profile):** Attempt to create a second profile for `im_student_a` → rejected server-side.
+4. **`B05` (Cross-student isolation):** Attempt to open `IM-PROF-TEST-B` via list and direct URL (`/x_2320703_internma_profile.do?sys_id=<student_b_sys_id>`) → denied server-side; confirm `IM-PLC-UNAPPROVED-1` hidden (`B05_ownership_access.png`).
+5. **`B06` (Illegal jump & valid submit):** Create `App-1` (`IM-PLC-ELIGIBLE-1`, `Draft`) → attempt `Draft → Placement Confirmed` (denied) → transition `Draft → Submitted` (auto-number `IMA...`, `submitted_at` set, `active_pair_key` populated).
+6. **`B07` (Duplicate active guard):** Attempt to create `App-Dup` for `(IM-PROF-TEST-A, IM-PLC-ELIGIBLE-1)` → rejected server-side (`B07_duplicate_application_guard.png`).
+7. **Evidence setup:** Create `Ev-1` (`App-1`, `Req-Doc`, attach a synthetic PDF) and `Ev-2` (`App-1`, `Req-Other`, `submitted_notes`).
 
-### B06 — Application state guard, authorization & confirmation prerequisites (`NOT RUN`)
-1. As `im_admin`, create an approved active placement (`IM-PLC-ELIGIBLE-1`, future deadline, capacity 2, BS CS, min year 3).
-2. As `im_student_a`, create an application in `Draft` (or `Submitted`), then attempt disallowed transitions:
-   - `Draft → Placement Confirmed` (illegal jump)
-   - Setting `adviser`, `placement_outcome`, `host_accepted`, or `institutional_verified` as student
-   - As `im_adviser_2` (unassigned), attempting to approve `im_student_a`'s application
-3. As `im_admin`, assign `im_adviser_1` and move `Submitted → Under Adviser Review`. As `im_adviser_1`, test `Under Adviser Review → Awaiting Information` (requires `adviser_request_notes`), then as `im_student_a` test `Awaiting Information → Under Adviser Review` (requires `student_resubmission_notes`).
-4. As `im_adviser_1`, approve (`Under Adviser Review → Approved`). Attempt `Approved → Withdrawn` as `im_student_a` (must be denied). Attempt `Approved → Placement Confirmed` without `host_accepted` / `host_acceptance_ref` / `institutional_verified` (must be denied).
-5. **Expected:** Every illegal jump, unauthorized actor transition, privileged field tamper, and unverified confirmation is blocked server-side with a clear error message.
-6. **Screenshot:** `B06_application_state_guard.png`.
-7. **Result:** `[x] NOT RUN` `[ ] PASS` `[ ] FAIL` `[ ] BLOCKED`. Record actual behavior, test identity, record ID, and any error.
+### Pass 4 — `im_admin` (Explicit Adviser Assignment)
+1. Open `App-1`, set `adviser = im_adviser_1`, and transition `Submitted → Under Adviser Review`.
 
-### B07 — Duplicate application guard & terminal key release (`NOT RUN`)
-1. Ensure `im_student_a` has one active application for `IM-PLC-ELIGIBLE-1` (verify `active_pair_key` is populated as `<profile_sys_id>:<placement_sys_id>`).
-2. Attempt to create a second active application for `(im_student_a, IM-PLC-ELIGIBLE-1)`.
-3. Withdraw the first application (from `Submitted`, `Under Adviser Review`, or `Awaiting Information` as `im_student_a` with `withdrawal_reason`), verify `active_pair_key` is cleared, and verify a new application for the same pair is then permitted (and verify multi-`NULL` unique index behavior on PDI MariaDB when two withdrawn/rejected/completed records exist).
-4. **Expected:** Second active application is rejected server-side; terminal states (`Withdrawn`, `Rejected`) and finalized outcomes (`Not Placed`, `Completed`) clear `active_pair_key` consistently without blocking subsequent non-conflicting records.
-5. **Screenshot:** `B07_duplicate_application_guard.png`.
-6. **Result:** `[x] NOT RUN` `[ ] PASS` `[ ] FAIL` `[ ] BLOCKED`. Record actual behavior, test identity, record ID, and any error.
+### Pass 5 — `im_adviser_2` (Unassigned Adviser Negative Check — `B05` / `B06`)
+1. Open Student Profiles and Placement Applications lists and try opening `IM-PROF-TEST-A` and `App-1` by direct URL → denied server-side.
 
-## Regression gate
-Member 1 is the first implementation stream (no prior member features). Confirm baseline application record (`sys_app_d9a1a8db960f45ce9069ceacb22ba990`) remains intact and no cross-member artifacts were modified.
+### Pass 6 — `im_adviser_1` (Assigned Adviser Request Info & Evidence Verification — `B06` / `B08` setup)
+1. Open `App-1`: attempt `Under Adviser Review → Awaiting Information` with empty `adviser_request_notes` (blocked), then provide notes and save (`B06_application_state_guard.png`).
+2. Open `Ev-1`: set `verified = true` and save (verify `reviewer = im_adviser_1` and `verified_at` stamped).
+
+### Pass 7 — `im_student_a` (Verified Evidence Lock, Resubmit & Withdrawal — `B06`, `B07`, `B08`)
+1. **`B08` (Verified evidence & attachment protection):** Open verified `Ev-1` → attempt to edit `submitted_notes`, reassign `requirement`, delete `Ev-1`, and add/replace/delete a `sys_attachment` on `Ev-1` → **all blocked** (`B08_evidence_immutability.png`).
+2. **`B06` (Distinct Student Resubmission):** Open `App-1` → supply `student_resubmission_notes` and transition `Awaiting Information → Under Adviser Review` (`resubmitted_at` stamped).
+3. **`B07` (Terminal key release & re-apply):** Create `App-2` on `IM-PLC-ELIGIBLE-2` (`Submitted`), withdraw `App-2` (`Withdrawn` with `withdrawal_reason`), verify `active_pair_key` is cleared, and create a new application `App-2b` on `IM-PLC-ELIGIBLE-2` (allowed). Withdraw `App-2b` as well to confirm multi-`NULL` unique index allows two terminal records (`B07_terminal_key_release.png`).
+
+### Pass 8 — `im_adviser_1` → `im_student_a` → `im_adviser_1` (Approve, Withdraw Block, Confirm Guard & Outcome Lock — `B06`, `B08`)
+1. As `im_adviser_1`: approve `App-1` (`Under Adviser Review → Approved`, `decision_at` stamped).
+2. As `im_student_a`: attempt `Approved → Withdrawn` on `App-1` → **denied**.
+3. As `im_adviser_1`: attempt `Approved → Placement Confirmed` without `host_accepted` and with `Ev-2` unverified → **denied**. Then verify `Ev-2` (`verified = true`), set `host_accepted = true`, `host_acceptance_ref = HOST-REF-001`, `institutional_verified = true`, and transition `Approved → Placement Confirmed` (`confirmed_by`, `confirmed_at`, `placement_outcome = Placement Confirmed` stamped) (`B06_confirm_and_withdraw_guard.png`).
+4. As `im_adviser_1`: set `placement_outcome = Completed` (verify `outcome_at` stamped and `active_pair_key` cleared), then attempt to revert `Completed → None` (or change `state`) → **denied** (`B08_security_hardening_checks.png`).
+
+### Pass 9 — Dedicated Authorized Runtime Harness (Non-UI / ACL-Bypass Verification — `B04`, `B08`)
+*(Required because UI ACLs/forms prevent direct server-bypass testing; execute via lead-authorized scoped ATF or controlled impersonated test script, never arbitrary ad-hoc edits.)*
+1. As `im_student_a`: direct `GlideRecord('x_2320703_internma_rec').insert()` → **aborted** by `catalog-rec-before.ts`.
+2. As `im_student_a`: `new InternMatchEligibilityService().saveValidatedRecommendation({ student: profA, placement: plcIneligible1, score: 90, reasoning: 'Test' })` → persists with **`eligible = false`** forced deterministically.
+3. As `im_student_a`: `InternMatchUtils.getProfileForUser(studentB)` → `null`; `InternMatchEligibilityService.checkEligibility(profB, plcEligible1)` → access denied; `InternMatchPendingService.getPendingAdviserReviewApplications()` → `[]`; `recordReminderSent(app1)` → `false`.
+4. As `im_student_a`: server-side `GlideRecord` insert on `profile` omitting mandatory `availability` → aborted (`B04`); `GlideRecord.deleteRecord()` on verified `Ev-1` → aborted (`B08`).
+5. Screenshot: `B08_runtime_harness.png`.
+
+---
+
+## Test Record Summary Table
+
+| Test ID | Objective | Current Status | Screenshot |
+|---|---|---|---|
+| **B01** | Scope, 6 tables, 3 roles, `ws_access=false`, navigation | **PASS** *(Metadata + Cross-Scope SI Verified)* | `B01_scope_and_tables.png` *(reused)* |
+| **B02** | Columns, refs, mandatory, unique, 29 choices, 6 forms, `IMA` auto-number | **PASS** *(`IMA01005`/`IMA01006` unique & read-only; DB indexes verified)* | `S01_profile_and_app_ui.png` |
+| **B03** | Valid Student Profile save (`im_student_a`) | **PASS (Automated)** *(`ready_for_review` + `consent_timestamp` verified in ATF Test 02)* | `S01_profile_and_app_ui.png` |
+| **B04** | Invalid / duplicate profile rejection (UI + server harness) | **PASS (Automated)** *(Missing `availability` & dup profile aborted in ATF Test 02 + DB unique index proven)* | *(Covered by ATF `1df0dded83b413103bd6c7b6feaad3bc`)* |
+| **B05** | Cross-student isolation, unassigned adviser denial, privileged fields | **PASS (Automated)** *(Verified under impersonated `im_student_a`, `im_student_b`, `im_adviser_1`, `im_adviser_2` in ATF Tests 02 & 03)* | *(Covered by ATF `1df0dded...`, `8001d121...`)* |
+| **B06** | State transitions, adviser auth, confirmation guard, `Approved → Withdrawn` block | **PASS (Automated)** *(Full lifecycle verified in ATF Test 05 `0d11dd2183f413103bd6c7b6feaad306`)* | `S02_adviser_confirm_ui.png` |
+| **B07** | Duplicate active app guard, `active_pair_key` release & multi-`NULL` check | **PASS (Automated)** *(Dup guard, withdrawal key release, multi-`NULL` x2, capacity `2→1` verified in ATF Tests 02 & 05; non-atomic limitation documented)* | *(Covered by ATF `1df0dded...`, `0d11dd21...`)* |
+| **B08** | Verified evidence/attachment lock, outcome reversal lock, rec direct-write block, Script Include isolation | **PASS (Automated; 1 UI check remaining)** *(Verified evidence edit/delete, outcome lock, direct rec & stale marker block, `saveValidatedRecommendation`, SI isolation PASS; UI paperclip `sys_attachment` check remaining)* | `S03_evidence_attachment_lock.png` |
 
 ## Handoff rule
-Do not proceed to Member 2 until all critical tests (`B01`–`B07`) PASS on the PDI, noncritical exceptions are explicitly approved and recorded, screenshots are saved in the private external evidence directory, and the signed handoff is recorded in `project-guide/HANDOFFS/`.
-
-### B08 — Security hardening checks (evidence immutability, outcome reversal, direct recommendation write & Script Include isolation) (`NOT RUN`)
-1. **Verified evidence & attachment protection:** As `im_adviser_1`, mark an `x_2320703_internma_evidence` record `verified = true`. Then sign in as `im_student_a` and attempt to edit `submitted_notes`, reassign `application`/`requirement`, delete the evidence record, or add/replace/delete a `sys_attachment` on that verified evidence record.
-2. **Placement outcome reversal protection:** On a `Placement Confirmed` application, record `placement_outcome = completed` as `im_adviser_1` (or `im_admin`), then attempt to revert `placement_outcome` back to `none` or `not_placed` (or change `state`) as `im_adviser_1` or `im_admin`. Also verify `not_placed` is rejected on a `Draft` application.
-3. **Recommendation direct-write denial & trusted Member 3 path:** Verify `im_student_a` is denied creating/modifying `x_2320703_internma_rec` via UI/list AND via server-side GlideRecord without `InternMatchEligibilityService.saveValidatedRecommendation()`, and verify `saveValidatedRecommendation()` forces `eligible = false` for an ineligible placement.
-4. **Script Include isolation:** As `im_student_a`, verify `InternMatchUtils.getProfileForUser(<student_b_uid>)` returns `null`, `InternMatchEligibilityService.checkEligibility(<student_b_profile>, ...)` denies access, and `InternMatchPendingService` methods return `[]` / `false`.
-5. **Expected:** All unauthorized edits, attachment tampering on verified evidence, outcome reversals, direct recommendation writes, and cross-student Script Include queries are blocked server-side.
-6. **Screenshot:** `B08_security_hardening_checks.png`.
-7. **Result:** `[x] NOT RUN` `[ ] PASS` `[ ] FAIL` `[ ] BLOCKED`. Record actual behavior, test identity, record ID, and any error.
+Do not proceed to Member 2 until `B01`–`B08` PASS on the PDI, screenshots are saved externally, and the signed handoff is recorded in `project-guide/HANDOFFS/`.
