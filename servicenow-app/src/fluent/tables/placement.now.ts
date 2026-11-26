@@ -3,7 +3,6 @@ import {
     BooleanColumn,
     DateColumn,
     IntegerColumn,
-    MultiLineTextColumn,
     StringColumn,
     Table,
 } from '@servicenow/sdk/core'
@@ -32,11 +31,11 @@ export const x_2320703_internma_placement = Table({
             maxLength: 160,
             mandatory: true,
         }),
-        description: MultiLineTextColumn({
+        description: StringColumn({
             label: 'Description',
             maxLength: 4000,
         }),
-        skills_required: MultiLineTextColumn({
+        skills_required: StringColumn({
             label: 'Required Skills',
             maxLength: 4000,
             mandatory: true,

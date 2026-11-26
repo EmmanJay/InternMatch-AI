@@ -2,8 +2,8 @@ import '@servicenow/sdk/global'
 import {
     BooleanColumn,
     DateTimeColumn,
-    MultiLineTextColumn,
     ReferenceColumn,
+    StringColumn,
     Table,
 } from '@servicenow/sdk/core'
 
@@ -31,7 +31,7 @@ export const x_2320703_internma_evidence = Table({
             referenceTable: 'x_2320703_internma_req',
             mandatory: true,
         }),
-        submitted_notes: MultiLineTextColumn({
+        submitted_notes: StringColumn({
             label: 'Student Evidence Notes',
             maxLength: 2000,
         }),
@@ -46,7 +46,7 @@ export const x_2320703_internma_evidence = Table({
         verified_at: DateTimeColumn({
             label: 'Verified At',
         }),
-        notes: MultiLineTextColumn({
+        notes: StringColumn({
             label: 'Reviewer Notes',
             maxLength: 2000,
         }),

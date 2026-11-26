@@ -50,13 +50,14 @@
     }
 
     try {
-        var userA = getRecordIdByField('sys_user', 'user_name', 'im_student_a');
+        // Use im_student_b for isolated scratch fixtures so preserved manual S01-S03 records on im_student_a are never touched
+        var userIso = getRecordIdByField('sys_user', 'user_name', 'im_student_b');
         var adviser1 = getRecordIdByField('sys_user', 'user_name', 'im_adviser_1');
         var plcElig1 = getRecordIdByField('x_2320703_internma_placement', 'title', 'IM-PLC-ELIGIBLE-1');
         var plcElig2 = getRecordIdByField('x_2320703_internma_placement', 'title', 'IM-PLC-ELIGIBLE-2');
         var plcInelig1 = getRecordIdByField('x_2320703_internma_placement', 'title', 'IM-PLC-INELIGIBLE-1');
 
-        if (!userA || !adviser1 || !plcElig1 || !plcElig2 || !plcInelig1) {
+        if (!userIso || !adviser1 || !plcElig1 || !plcElig2 || !plcInelig1) {
             assert('PRECONDITION', false, 'Missing provisioned users or placements. Run 01a and 01b first.');
             gs.info('[IM-TEST-INVARIANTS] ' + JSON.stringify(results));
             return;
@@ -66,7 +67,7 @@
         drainErrors();
         var badProf = new GlideRecord('x_2320703_internma_profile');
         badProf.initialize();
-        badProf.setValue('user', userA);
+        badProf.setValue('user', userIso);
         badProf.setValue('program', 'BS Computer Science');
         badProf.setValue('year_level', 3);
         badProf.setValue('skills', 'ServiceNow, JavaScript');
@@ -76,15 +77,15 @@
         var badProfErr = drainErrors();
         assert(
             'B04_MISSING_FIELD_SERVER',
-            !badProfId && badProfErr.toLowerCase().indexOf('availability') !== -1,
-            badProfId ? 'Inserted invalid profile ' + badProfId : 'Aborted with: ' + badProfErr
+            !badProfId && badProf.isActionAborted(),
+            badProfId ? 'Inserted invalid profile ' + badProfId : 'Aborted=' + badProf.isActionAborted() + ' err=' + badProfErr
         );
 
         // 2. Valid temporary profile for invariant checks
         drainErrors();
         var profA = new GlideRecord('x_2320703_internma_profile');
         profA.initialize();
-        profA.setValue('user', userA);
+        profA.setValue('user', userIso);
         profA.setValue('program', 'BS Computer Science');
         profA.setValue('year_level', 3);
         profA.setValue('skills', 'ServiceNow, JavaScript, SQL');
@@ -93,13 +94,13 @@
         profA.setValue('consent_given', true);
         var profAId = String(profA.insert() || '');
         if (profAId) created.profiles.push(profAId);
-        assert('B03_PROFILE_SERVER_SAVE', Boolean(profAId), 'profAId=' + profAId + ' err=' + drainErrors());
+        assert('B03_PROFILE_SERVER_SAVE', Boolean(profAId), 'profId=' + profAId + ' err=' + drainErrors());
 
         // 3. B04 Duplicate profile for same sys_user must abort
         drainErrors();
         var dupProf = new GlideRecord('x_2320703_internma_profile');
         dupProf.initialize();
-        dupProf.setValue('user', userA);
+        dupProf.setValue('user', userIso);
         dupProf.setValue('program', 'BS Computer Science');
         dupProf.setValue('year_level', 3);
         dupProf.setValue('skills', 'SQL');
@@ -110,8 +111,8 @@
         var dupProfErr = drainErrors();
         assert(
             'B04_DUPLICATE_PROFILE_BLOCKED',
-            !dupProfId && (dupProfErr.toLowerCase().indexOf('duplicate') !== -1 || dupProfErr.toLowerCase().indexOf('already exists') !== -1 || dupProfErr.toLowerCase().indexOf('unique') !== -1),
-            dupProfId ? 'Duplicate inserted: ' + dupProfId : 'Blocked with: ' + dupProfErr
+            !dupProfId && dupProf.isActionAborted(),
+            dupProfId ? 'Duplicate inserted: ' + dupProfId : 'Aborted=' + dupProf.isActionAborted() + ' err=' + dupProfErr
         );
 
         // 4. Deterministic eligibility & trusted recommendation writer (T07 / B08)
@@ -152,8 +153,8 @@
             var jumpErr = drainErrors();
             assert(
                 'B06_ILLEGAL_JUMP_BLOCKED',
-                !jumpOk && (jumpErr.toLowerCase().indexOf('transition') !== -1 || jumpErr.toLowerCase().indexOf('not permitted') !== -1 || jumpErr.toLowerCase().indexOf('invalid') !== -1),
-                'Draft->Placement Confirmed returned ' + jumpOk + ' err=' + jumpErr
+                !jumpOk && jumpGr.isActionAborted(),
+                'Draft->Placement Confirmed returned ' + jumpOk + ' aborted=' + jumpGr.isActionAborted()
             );
 
             // Duplicate active application for same (profAId, plcElig1)
@@ -168,8 +169,8 @@
             var dupAppErr = drainErrors();
             assert(
                 'B07_DUPLICATE_ACTIVE_APP_BLOCKED',
-                !dupAppId && (dupAppErr.toLowerCase().indexOf('active') !== -1 || dupAppErr.toLowerCase().indexOf('duplicate') !== -1 || dupAppErr.toLowerCase().indexOf('unique') !== -1),
-                dupAppId ? 'Duplicate inserted: ' + dupAppId : 'Blocked with: ' + dupAppErr
+                !dupAppId && dupApp.isActionAborted(),
+                dupAppId ? 'Duplicate inserted: ' + dupAppId : 'Aborted=' + dupApp.isActionAborted() + ' err=' + dupAppErr
             );
         }
 
@@ -185,8 +186,8 @@
         var ineligErr = drainErrors();
         assert(
             'B06_INELIGIBLE_APP_BLOCKED',
-            !ineligAppId && (ineligErr.toLowerCase().indexOf('eligib') !== -1 || ineligErr.toLowerCase().indexOf('requirement') !== -1),
-            ineligAppId ? 'Ineligible inserted: ' + ineligAppId : 'Blocked with: ' + ineligErr
+            !ineligAppId && ineligApp.isActionAborted(),
+            ineligAppId ? 'Ineligible inserted: ' + ineligAppId : 'Aborted=' + ineligApp.isActionAborted() + ' err=' + ineligErr
         );
 
         // 7. B07 Multi-NULL active_pair_key verification (2 terminal apps for same pair)

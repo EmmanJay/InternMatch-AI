@@ -3,7 +3,6 @@ import {
     BooleanColumn,
     DateTimeColumn,
     IntegerColumn,
-    MultiLineTextColumn,
     ReferenceColumn,
     StringColumn,
     Table,
@@ -83,19 +82,19 @@ export const x_2320703_internma_app = Table({
                 completed: { label: 'Completed', sequence: 40 },
             },
         }),
-        reason: MultiLineTextColumn({
+        reason: StringColumn({
             label: 'Decision / Status Reason',
             maxLength: 2000,
         }),
-        adviser_request_notes: MultiLineTextColumn({
+        adviser_request_notes: StringColumn({
             label: 'Adviser Information Request',
             maxLength: 2000,
         }),
-        student_resubmission_notes: MultiLineTextColumn({
+        student_resubmission_notes: StringColumn({
             label: 'Student Resubmission Response',
             maxLength: 2000,
         }),
-        withdrawal_reason: MultiLineTextColumn({
+        withdrawal_reason: StringColumn({
             label: 'Withdrawal Reason',
             maxLength: 2000,
         }),

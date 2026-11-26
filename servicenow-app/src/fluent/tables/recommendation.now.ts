@@ -3,7 +3,6 @@ import {
     BooleanColumn,
     DateTimeColumn,
     DecimalColumn,
-    MultiLineTextColumn,
     ReferenceColumn,
     StringColumn,
     Table,
@@ -41,15 +40,15 @@ export const x_2320703_internma_rec = Table({
             label: 'Meets Mandatory Eligibility',
             default: false,
         }),
-        reasoning: MultiLineTextColumn({
+        reasoning: StringColumn({
             label: 'Match Reasoning',
             maxLength: 4000,
         }),
-        matching_skills: MultiLineTextColumn({
+        matching_skills: StringColumn({
             label: 'Matching Skills',
             maxLength: 2000,
         }),
-        missing_requirements: MultiLineTextColumn({
+        missing_requirements: StringColumn({
             label: 'Missing Requirements',
             maxLength: 2000,
         }),
@@ -66,7 +65,7 @@ export const x_2320703_internma_rec = Table({
                 failed: { label: 'Failed', sequence: 20 },
             },
         }),
-        error_message: MultiLineTextColumn({
+        error_message: StringColumn({
             label: 'Error Message',
             maxLength: 2000,
         }),

@@ -505,7 +505,7 @@ export const aclEvidenceWriteStudent = Acl({
     description:
         'Students may write evidence only on an unowned new-record buffer, or on their own unverified evidence while the parent application is in draft, submitted, or awaiting_information.',
     script:
-        "var appId = String(current.getValue('application') || ''); if (current.isNewRecord() && !appId) { answer = true; } else { var owner = String(current.application.student.user || ''); var state = String(current.application.state || ''); var ver = String(current.getValue('verified') || ''); var isUnverified = (ver === '0' || ver === 'false' || ver === ''); var isEditableState = (state === 'draft' || state === 'submitted' || state === 'awaiting_information'); answer = Boolean(owner && owner === String(gs.getUserID()) && isUnverified && isEditableState); }",
+        "var appId = String(current.getValue('application') || ''); if (current.isNewRecord() && !appId) { answer = true; } else { var owner = String(current.application.student.user || ''); var state = String(current.application.state || ''); var ver = String(current.getValue('verified') || ''); var isUnverified = (ver === '0' || ver === 'false') || (current.isNewRecord() && ver === ''); var isEditableState = (state === 'draft' || state === 'submitted' || state === 'awaiting_information'); answer = Boolean(owner && owner === String(gs.getUserID()) && isUnverified && isEditableState); }",
 })
 
 export const aclEvidenceWriteAdviser = Acl({

@@ -1,7 +1,6 @@
 import '@servicenow/sdk/global'
 import {
     BooleanColumn,
-    MultiLineTextColumn,
     ReferenceColumn,
     StringColumn,
     Table,
@@ -35,7 +34,7 @@ export const x_2320703_internma_req = Table({
             label: 'Mandatory',
             default: true,
         }),
-        description: MultiLineTextColumn({
+        description: StringColumn({
             label: 'Description',
             maxLength: 2000,
         }),

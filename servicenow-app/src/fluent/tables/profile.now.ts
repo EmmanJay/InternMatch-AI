@@ -3,7 +3,6 @@ import {
     BooleanColumn,
     DateTimeColumn,
     IntegerColumn,
-    MultiLineTextColumn,
     ReferenceColumn,
     StringColumn,
     Table,
@@ -48,12 +47,12 @@ export const x_2320703_internma_profile = Table({
             max: 6,
             mandatory: true,
         }),
-        skills: MultiLineTextColumn({
+        skills: StringColumn({
             label: 'Technical Skills',
             maxLength: 4000,
             mandatory: true,
         }),
-        interests: MultiLineTextColumn({
+        interests: StringColumn({
             label: 'Interests',
             maxLength: 2000,
             mandatory: true,
@@ -101,11 +100,11 @@ export const x_2320703_internma_profile = Table({
                 failed: { label: 'Failed', sequence: 50 },
             },
         }),
-        extraction_error: MultiLineTextColumn({
+        extraction_error: StringColumn({
             label: 'Extraction Error',
             maxLength: 2000,
         }),
-        extracted_data_json: MultiLineTextColumn({
+        extracted_data_json: StringColumn({
             label: 'Extracted Data (JSON)',
             maxLength: 16000,
         }),
