@@ -12,8 +12,8 @@ export const aclAppReadStudent = Acl({
     roles: [ROLES.STUDENT],
     adminOverrides: true,
     active: true,
-    description: 'Students may read only their own Placement Applications.',
-    script: 'answer = current.student.user == gs.getUserID();',
+    description: 'Students may read only their own Placement Applications (or an unowned new-record buffer).',
+    script: "answer = current.student.user == gs.getUserID() || (current.isNewRecord() && !current.getValue('student'));",
 })
 
 export const aclAppReadAdviser = Acl({
@@ -58,8 +58,8 @@ export const aclAppWriteStudent = Acl({
     roles: [ROLES.STUDENT],
     adminOverrides: true,
     active: true,
-    description: 'Students may update permitted fields on their own Placement Applications.',
-    script: 'answer = current.student.user == gs.getUserID();',
+    description: 'Students may update permitted fields on their own Placement Applications (or an unowned new-record buffer).',
+    script: "answer = current.student.user == gs.getUserID() || (current.isNewRecord() && !current.getValue('student'));",
 })
 
 export const aclAppWriteAdviser = Acl({
@@ -97,7 +97,7 @@ export const aclAppWriteStudentRefNew = Acl({
     adminOverrides: true,
     active: true,
     description: 'Students may set their own profile reference on insert only.',
-    script: 'answer = current.isNewRecord() && current.student.user == gs.getUserID();',
+    script: "answer = current.isNewRecord() && (!current.getValue('student') || current.student.user == gs.getUserID());",
 })
 
 export const aclAppWriteStudentRefAdmin = Acl({
@@ -456,8 +456,8 @@ export const aclEvidenceReadStudent = Acl({
     roles: [ROLES.STUDENT],
     adminOverrides: true,
     active: true,
-    description: 'Students may read evidence linked to their own applications only.',
-    script: 'answer = current.application.student.user == gs.getUserID();',
+    description: 'Students may read evidence linked to their own applications only (or an unowned new-record buffer).',
+    script: "answer = current.application.student.user == gs.getUserID() || (current.isNewRecord() && !current.getValue('application'));",
 })
 
 export const aclEvidenceReadAdviser = Acl({
@@ -502,8 +502,8 @@ export const aclEvidenceWriteStudent = Acl({
     roles: [ROLES.STUDENT],
     adminOverrides: true,
     active: true,
-    description: 'Students may update permitted submission fields on their own application evidence.',
-    script: 'answer = current.application.student.user == gs.getUserID();',
+    description: 'Students may update permitted submission fields on their own application evidence (or an unowned new-record buffer).',
+    script: "answer = current.application.student.user == gs.getUserID() || (current.isNewRecord() && !current.getValue('application'));",
 })
 
 export const aclEvidenceWriteAdviser = Acl({

@@ -12,8 +12,8 @@ export const aclProfileReadStudent = Acl({
     roles: [ROLES.STUDENT],
     adminOverrides: true,
     active: true,
-    description: 'Students may read only their own Student Profile record.',
-    script: "answer = current.getValue('user') == gs.getUserID();",
+    description: 'Students may read only their own Student Profile record (or an unowned new-record buffer).',
+    script: "answer = current.getValue('user') == gs.getUserID() || (current.isNewRecord() && !current.getValue('user'));",
 })
 
 export const aclProfileReadAdviser = Acl({
@@ -59,8 +59,8 @@ export const aclProfileWriteStudent = Acl({
     roles: [ROLES.STUDENT],
     adminOverrides: true,
     active: true,
-    description: 'Students may update only their own Student Profile record.',
-    script: "answer = current.getValue('user') == gs.getUserID();",
+    description: 'Students may update only their own Student Profile record (or an unowned new-record buffer).',
+    script: "answer = current.getValue('user') == gs.getUserID() || (current.isNewRecord() && !current.getValue('user'));",
 })
 
 // --- Field-level write ACLs protecting ownership & system-managed profile fields ---

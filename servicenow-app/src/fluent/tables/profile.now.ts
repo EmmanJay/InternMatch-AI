@@ -35,6 +35,7 @@ export const x_2320703_internma_profile = Table({
             referenceTable: 'sys_user',
             mandatory: true,
             unique: true,
+            default: 'javascript:gs.getUserID();',
         }),
         program: StringColumn({
             label: 'Academic Program',
