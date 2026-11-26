@@ -502,8 +502,10 @@ export const aclEvidenceWriteStudent = Acl({
     roles: [ROLES.STUDENT],
     adminOverrides: true,
     active: true,
-    description: 'Students may update permitted submission fields on their own application evidence (or an unowned new-record buffer).',
-    script: "answer = current.application.student.user == gs.getUserID() || (current.isNewRecord() && !current.getValue('application'));",
+    description:
+        'Students may write evidence only on an unowned new-record buffer, or on their own unverified evidence while the parent application is in draft, submitted, or awaiting_information.',
+    script:
+        "var appId = String(current.getValue('application') || ''); if (current.isNewRecord() && !appId) { answer = true; } else { var owner = String(current.application.student.user || ''); var state = String(current.application.state || ''); var ver = String(current.getValue('verified') || ''); var isUnverified = (ver === '0' || ver === 'false' || ver === ''); var isEditableState = (state === 'draft' || state === 'submitted' || state === 'awaiting_information'); answer = Boolean(owner && owner === String(gs.getUserID()) && isUnverified && isEditableState); }",
 })
 
 export const aclEvidenceWriteAdviser = Acl({
@@ -527,6 +529,57 @@ export const aclEvidenceWriteAdmin = Acl({
     adminOverrides: true,
     active: true,
     description: 'InternMatch administrators may update evidence records.',
+})
+
+export const aclEvidenceWriteAppStudentNew = Acl({
+    $id: Now.ID['im_acl_ev_w_app_student'],
+    type: 'record',
+    table: TABLES.EVIDENCE,
+    field: 'application',
+    operation: 'write',
+    roles: [ROLES.STUDENT],
+    adminOverrides: true,
+    active: true,
+    description: 'Students may set application reference on insert only for their own application; reassignment is blocked.',
+    script:
+        "var appId = String(current.getValue('application') || ''); answer = current.isNewRecord() && (!appId || String(current.application.student.user || '') === String(gs.getUserID()));",
+})
+
+export const aclEvidenceWriteAppAdmin = Acl({
+    $id: Now.ID['im_acl_ev_w_app_admin'],
+    type: 'record',
+    table: TABLES.EVIDENCE,
+    field: 'application',
+    operation: 'write',
+    roles: [ROLES.ADMIN],
+    adminOverrides: true,
+    active: true,
+    description: 'Administrators may set evidence application reference.',
+})
+
+export const aclEvidenceWriteReqStudentNew = Acl({
+    $id: Now.ID['im_acl_ev_w_req_student'],
+    type: 'record',
+    table: TABLES.EVIDENCE,
+    field: 'requirement',
+    operation: 'write',
+    roles: [ROLES.STUDENT],
+    adminOverrides: true,
+    active: true,
+    description: 'Students may select requirement reference on insert only; reassignment is blocked.',
+    script: 'answer = current.isNewRecord();',
+})
+
+export const aclEvidenceWriteReqAdmin = Acl({
+    $id: Now.ID['im_acl_ev_w_req_admin'],
+    type: 'record',
+    table: TABLES.EVIDENCE,
+    field: 'requirement',
+    operation: 'write',
+    roles: [ROLES.ADMIN],
+    adminOverrides: true,
+    active: true,
+    description: 'Administrators may set evidence requirement reference.',
 })
 
 export const aclEvidenceWriteVerifiedAdv = Acl({

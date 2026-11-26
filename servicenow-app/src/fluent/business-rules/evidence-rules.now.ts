@@ -2,7 +2,6 @@ import '@servicenow/sdk/global'
 import { BusinessRule } from '@servicenow/sdk/core'
 import { TABLES } from '../constants'
 import {
-    validateEvidenceAttachmentBeforeOp,
     validateEvidenceBeforeDelete,
     validateEvidenceBeforeSave,
 } from '../../server/business-rules/evidence-before'
@@ -39,9 +38,9 @@ export const brEvidenceAttachmentGuard = BusinessRule({
     when: 'before',
     action: ['insert', 'update', 'delete'],
     order: 100,
-    active: true,
+    active: false,
     condition: "current.getValue('table_name') == 'x_2320703_internma_evidence'",
     description:
-        'Prevents students or unauthorized users from adding, replacing, or deleting attachments on verified Application Evidence records.',
-    script: validateEvidenceAttachmentBeforeOp,
+        'DEACTIVATED (DEFECT-05): Scoped BRs cannot call setAbortAction(true) on global sys_attachment. Student attachment protection is natively enforced via aclEvidenceWriteStudent + ServiceNow sys_attachment ACL delegation to parentRecord.canWrite(). Kept inactive in source so normal SDK install guarantees deactivation on the PDI.',
+    script: '// Intentionally deactivated (DEFECT-05); enforced via aclEvidenceWriteStudent.',
 })

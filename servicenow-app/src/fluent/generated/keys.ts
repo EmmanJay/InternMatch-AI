@@ -179,6 +179,14 @@ declare global {
                         table: 'sys_security_acl'
                         id: 'a489f7a33d574d828fad2aebfc011879'
                     }
+                    im_acl_ev_w_app_admin: {
+                        table: 'sys_security_acl'
+                        id: 'caba9325fa8c44139635b5908d6983e4'
+                    }
+                    im_acl_ev_w_app_student: {
+                        table: 'sys_security_acl'
+                        id: '6ef96c0a6b404dda810160e9e847bcd3'
+                    }
                     im_acl_ev_w_notes_adm: {
                         table: 'sys_security_acl'
                         id: '4262131e8b03428da6ee5463d434dcff'
@@ -186,6 +194,14 @@ declare global {
                     im_acl_ev_w_notes_adv: {
                         table: 'sys_security_acl'
                         id: '100279ec451e496191bb002ee42fc076'
+                    }
+                    im_acl_ev_w_req_admin: {
+                        table: 'sys_security_acl'
+                        id: '659255b8c0784614ad796b11127ae506'
+                    }
+                    im_acl_ev_w_req_student: {
+                        table: 'sys_security_acl'
+                        id: 'cda27feffb3d4f6da5135d97517ec69f'
                     }
                     im_acl_ev_w_reviewer: {
                         table: 'sys_security_acl'
@@ -1136,6 +1152,19 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_profile'
                             element: 'profile_status'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '1e7857bd413a487592a5b54898598774'
+                        key: {
+                            sys_security_acl: '659255b8c0784614ad796b11127ae506'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
                         }
                     },
                     {
@@ -3500,6 +3529,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '91bcb0bd4a07448c8f64a967ab3b84aa'
+                        key: {
+                            sys_security_acl: 'caba9325fa8c44139635b5908d6983e4'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_choice_set'
                         id: '926af0da743b4dc59646c17b303f8cdb'
                         key: {
@@ -3854,6 +3896,19 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_app'
                             element: 'placement_outcome'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '9d8230e44f3744e2a7c4c38900dd4a43'
+                        key: {
+                            sys_security_acl: 'cda27feffb3d4f6da5135d97517ec69f'
+                            sys_user_role: {
+                                id: 'ac0e0af4a7f54c9b88af1c7cff0e22bf'
+                                key: {
+                                    name: 'x_2320703_internma.student'
+                                }
+                            }
                         }
                     },
                     {
@@ -4690,6 +4745,19 @@ declare global {
                             name: 'x_2320703_internma_profile'
                             element: 'extracted_data_json'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'c619373bdc6e4daca6fa1638f3cc5354'
+                        key: {
+                            sys_security_acl: '6ef96c0a6b404dda810160e9e847bcd3'
+                            sys_user_role: {
+                                id: 'ac0e0af4a7f54c9b88af1c7cff0e22bf'
+                                key: {
+                                    name: 'x_2320703_internma.student'
+                                }
+                            }
                         }
                     },
                     {
