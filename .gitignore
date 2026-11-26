@@ -1,0 +1,37 @@
+
+# Dependencies
+node_modules/
+
+# ServiceNow SDK generated files
+.now/
+dist/
+target/
+*.tsbuildinfo
+.jest_cache
+
+# IDE-specific settings
+.vscode/
+.idea/
+.cursor/
+.windsurf/
+.antigravity/
+*.code-workspace
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+credentials.json
+secrets.json
+*.pem
+*.key
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary Office files
+~$*

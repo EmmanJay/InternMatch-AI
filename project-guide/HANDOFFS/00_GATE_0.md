@@ -1,0 +1,11 @@
+# Gate 0 — pending human approval
+- Baseline SHA: pending
+- PDI application record: verified by Member 1; scope x_2320703_internma
+- SDK: 4.14.3
+- Node/npm: 26.13.1 / 11.20.0 (initial build only)
+- Capability matrix (artifact / classification / evidence / fallback): pending
+- Test identity and fixture plan: pending
+- Backup/recovery plan: pending
+- Dependency audit disposition: pending
+- Private evidence location: pending
+- Lead approval/date: pending
