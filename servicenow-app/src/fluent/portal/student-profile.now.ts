@@ -123,7 +123,11 @@ export const imStudentProfileWidget = SPWidget({
             <h5>Uploaded Attachments ({{data.attachments.length}})</h5>
             <p class="text-muted small" ng-if="data.attachments.length === 0">No resume attachments uploaded yet.</p>
             <ul class="list-group" ng-if="data.attachments.length > 0">
-              <li class="list-group-item" ng-repeat="att in data.attachments track by att.sys_id">
+              <li class="list-group-item clearfix" ng-repeat="att in data.attachments track by att.sys_id">
+                <button type="button" class="btn btn-danger btn-xs pull-right"
+                        ng-click="c.removeAttachment(att)" ng-disabled="c.removingId === att.sys_id">
+                  {{c.removingId === att.sys_id ? 'Removing...' : 'Remove'}}
+                </button>
                 <span class="fa fa-file-pdf-o text-danger" aria-hidden="true"></span>
                 <strong>{{::att.file_name}}</strong>
                 <div class="small text-muted">{{::att.size_bytes}} bytes &middot; {{::att.sys_created_on}}</div>
@@ -154,6 +158,7 @@ export const imStudentProfileWidget = SPWidget({
   var c = this;
   c.saving = false;
   c.uploading = false;
+  c.removingId = '';
   c.validationError = '';
   c.successMsg = '';
   c.selectedFile = null;
@@ -289,6 +294,27 @@ export const imStudentProfileWidget = SPWidget({
       });
     };
     reader.readAsDataURL(c.selectedFile);
+  };
+
+  c.removeAttachment = function(att) {
+    if (!att || !att.sys_id) return;
+    c.validationError = '';
+    c.successMsg = '';
+    c.removingId = att.sys_id;
+    c.server.get({
+      action: 'removeAttachment',
+      attachmentId: att.sys_id
+    }).then(function(resp) {
+      c.removingId = '';
+      if (resp && resp.data) {
+        c.data = resp.data;
+        if (c.data.errorMsg) {
+          c.validationError = c.data.errorMsg;
+        } else {
+          c.successMsg = c.data.successMsg || 'Attachment removed.';
+        }
+      }
+    });
   };
 };`,
     serverScript: `(function() {
@@ -435,6 +461,28 @@ export const imStudentProfileWidget = SPWidget({
       data.successMsg = 'PDF resume uploaded and linked to your profile.';
     }
     populateResponse(profGr);
+    return;
+  }
+
+  if (input && input.action === 'removeAttachment' && input.attachmentId) {
+    var ownerProf = loadOwnProfile();
+    if (!ownerProf || !ownerProf.canWrite() || String(ownerProf.getValue('user') || '') !== String(uid)) {
+      data.errorMsg = 'Profile not found or you do not have permission to remove attachments.';
+      populateResponse(ownerProf);
+      return;
+    }
+    var targetAttId = String(input.attachmentId || '').trim();
+    var targetAtt = new GlideRecord('sys_attachment');
+    if (!targetAtt.get(targetAttId) ||
+        String(targetAtt.getValue('table_name') || '') !== '${TABLES.PROFILE}' ||
+        String(targetAtt.getValue('table_sys_id') || '') !== String(ownerProf.getUniqueValue())) {
+      data.errorMsg = 'Attachment not found on your profile or access denied.';
+      populateResponse(ownerProf);
+      return;
+    }
+    new GlideSysAttachment().deleteAttachment(targetAttId);
+    data.successMsg = 'Attachment removed from your profile.';
+    populateResponse(ownerProf);
     return;
   }
 
