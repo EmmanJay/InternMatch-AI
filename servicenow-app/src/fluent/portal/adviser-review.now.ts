@@ -1,0 +1,160 @@
+import '@servicenow/sdk/global'
+import { SPPage, SPWidget } from '@servicenow/sdk/core'
+import { ROLES, TABLES } from '../constants'
+
+export const imAdviserReviewWidget = SPWidget({
+    $id: Now.ID['im_widget_adviser_review'],
+    name: 'InternMatch Adviser Review Queue',
+    id: 'im-adviser-review',
+    category: 'custom',
+    description: 'Assigned adviser application review queue showing student qualifications, evidence, and confirmation readiness.',
+    htmlTemplate: `
+<div class="im-adviser-wrap">
+  <div class="im-page-header">
+    <h2>Adviser Review Queue</h2>
+    <p class="text-muted">Only applications explicitly assigned to you (or all applications for Scoped Admin) are displayed via server-side ACLs.</p>
+  </div>
+
+  <div class="alert alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
+
+  <div class="alert alert-info" ng-if="data.authorized">
+    <strong>Downstream Workflow Notice (Member 3):</strong> Adviser approval, rejection, information-request, and placement confirmation UI Actions/Flows will be wired in Member 3. This view surfaces assigned applications, student qualifications, and evidence status.
+  </div>
+
+  <div class="alert alert-default" ng-if="data.authorized && data.applications.length === 0">
+    No applications are currently assigned to your review queue.
+  </div>
+
+  <div class="panel panel-default" ng-if="data.authorized" ng-repeat="app in data.applications track by app.sys_id">
+    <div class="panel-heading clearfix">
+      <strong>{{::app.number}} &mdash; {{::app.student_name}}</strong> ({{::app.placement_title}})
+      <span class="pull-right">
+        <span class="label label-primary">State: {{::app.state_display}}</span>
+        <span class="label label-default">Outcome: {{::app.outcome_display}}</span>
+      </span>
+    </div>
+    <div class="panel-body">
+      <div class="row">
+        <div class="col-md-6">
+          <p><strong>Academic Program:</strong> {{::app.student_program}} (Year {{::app.student_year}})</p>
+          <p><strong>Skills:</strong> {{::app.student_skills}}</p>
+          <p><strong>Availability:</strong> {{::app.student_availability}}</p>
+          <p ng-if="app.student_resubmission_notes"><strong>Student Resubmission Notes:</strong> {{::app.student_resubmission_notes}}</p>
+        </div>
+        <div class="col-md-6">
+          <p><strong>Host Accepted:</strong> {{app.host_accepted ? 'Yes' : 'No'}}</p>
+          <p><strong>Institutional Verified:</strong> {{app.institutional_verified ? 'Yes' : 'No'}}</p>
+          <p><strong>Evidence Items ({{app.evidence.length}}):</strong></p>
+          <ul class="list-unstyled small" ng-if="app.evidence.length > 0">
+            <li ng-repeat="ev in app.evidence track by ev.sys_id">
+              &bull; {{::ev.requirement}} &mdash;
+              <span class="label" ng-class="ev.verified ? 'label-success' : 'label-warning'">
+                {{ev.verified ? 'Verified' : 'Unverified'}}
+              </span>
+            </li>
+          </ul>
+          <p class="small text-muted" ng-if="app.evidence.length === 0">No evidence records linked yet.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`,
+    customCss: `.im-adviser-wrap { padding: 16px 0; }`,
+    serverScript: `(function() {
+  var isAdviser = gs.hasRole('${ROLES.ADVISER}');
+  var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
+  data.authorized = isAdviser || isAdmin;
+  data.applications = [];
+  data.errorMsg = '';
+
+  if (!data.authorized) {
+    data.errorMsg = 'Access denied. Adviser or Admin role is required.';
+    return;
+  }
+
+  var uid = gs.getUserID();
+  var appGr = new GlideRecordSecure('${TABLES.APPLICATION}');
+  if (!isAdmin) {
+    appGr.addQuery('adviser', uid);
+  }
+  appGr.orderByDesc('sys_updated_on');
+  appGr.query();
+
+  while (appGr.next()) {
+    var appId = appGr.getUniqueValue();
+    var profId = String(appGr.getValue('student') || '');
+    var profGr = new GlideRecordSecure('${TABLES.PROFILE}');
+    var sName = '';
+    var sProg = '';
+    var sYear = '';
+    var sSkills = '';
+    var sAvail = '';
+    if (profId && profGr.get(profId)) {
+      sName = String(profGr.getDisplayValue('user') || '');
+      sProg = String(profGr.getValue('program') || '');
+      sYear = String(profGr.getValue('year_level') || '');
+      sSkills = String(profGr.getValue('skills') || '');
+      sAvail = String(profGr.getValue('availability') || '');
+    }
+
+    var evList = [];
+    var evGr = new GlideRecordSecure('${TABLES.EVIDENCE}');
+    evGr.addQuery('application', appId);
+    evGr.query();
+    while (evGr.next()) {
+      evList.push({
+        sys_id: evGr.getUniqueValue(),
+        requirement: String(evGr.getDisplayValue('requirement') || 'Evidence'),
+        verified: evGr.getValue('verified') == '1' || evGr.getValue('verified') === 'true'
+      });
+    }
+
+    data.applications.push({
+      sys_id: appId,
+      number: String(appGr.getValue('number') || ''),
+      placement_title: String(appGr.getDisplayValue('placement') || ''),
+      state_display: String(appGr.getDisplayValue('state') || ''),
+      outcome_display: String(appGr.getDisplayValue('placement_outcome') || ''),
+      student_name: sName,
+      student_program: sProg,
+      student_year: sYear,
+      student_skills: sSkills,
+      student_availability: sAvail,
+      student_resubmission_notes: String(appGr.getValue('student_resubmission_notes') || ''),
+      host_accepted: appGr.getValue('host_accepted') == '1' || appGr.getValue('host_accepted') === 'true',
+      institutional_verified: appGr.getValue('institutional_verified') == '1' || appGr.getValue('institutional_verified') === 'true',
+      evidence: evList
+    });
+  }
+})();`,
+})
+
+export const imAdviserPage = SPPage({
+    pageId: 'im_adviser',
+    title: 'InternMatch AI — Adviser Review',
+    category: 'custom',
+    roles: [ROLES.ADVISER, ROLES.ADMIN],
+    containers: [
+        {
+            $id: Now.ID['im_adviser_container'],
+            width: 'container',
+            rows: [
+                {
+                    $id: Now.ID['im_adviser_row'],
+                    columns: [
+                        {
+                            $id: Now.ID['im_adviser_col'],
+                            size: 12,
+                            instances: [
+                                {
+                                    $id: Now.ID['im_adviser_inst'],
+                                    widget: imAdviserReviewWidget,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+})

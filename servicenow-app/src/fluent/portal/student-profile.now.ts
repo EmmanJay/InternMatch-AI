@@ -1,0 +1,473 @@
+import '@servicenow/sdk/global'
+import { SPPage, SPWidget } from '@servicenow/sdk/core'
+import { ROLES, TABLES } from '../constants'
+
+export const imStudentProfileWidget = SPWidget({
+    $id: Now.ID['im_widget_student_profile'],
+    name: 'InternMatch Student Profile',
+    id: 'im-student-profile',
+    category: 'custom',
+    description: 'Authenticated student profile form, client/server validation, and PDF resume upload surface.',
+    htmlTemplate: `
+<div class="im-profile-wrap">
+  <div class="im-page-header">
+    <h2>My Student Profile &amp; Resume</h2>
+    <p class="text-muted">Complete all required academic and skills fields so your profile is ready for review and placement matching.</p>
+  </div>
+
+  <div class="alert alert-danger" ng-if="data.errorMsg" role="alert">
+    <strong>Error:</strong> {{data.errorMsg}}
+  </div>
+  <div class="alert alert-danger" ng-if="c.validationError" role="alert">
+    <strong>Validation Error:</strong> {{c.validationError}}
+  </div>
+  <div class="alert alert-success" ng-if="c.successMsg" role="status">
+    {{c.successMsg}}
+  </div>
+
+  <div class="row" ng-if="data.authorized">
+    <div class="col-md-8">
+      <div class="panel panel-default">
+        <div class="panel-heading">
+          <strong>Profile Details</strong>
+          <span class="label label-info pull-right" ng-if="data.profile.sys_id">Status: {{data.profile.profile_status_display || data.profile.profile_status}}</span>
+          <span class="label label-default pull-right" ng-if="!data.profile.sys_id">New Profile</span>
+        </div>
+        <div class="panel-body">
+          <form name="profileForm" ng-submit="c.saveProfile()" novalidate>
+            <div class="form-group">
+              <label for="im-program">Academic Program <span class="text-danger">*</span></label>
+              <input id="im-program" type="text" class="form-control" ng-model="c.form.program"
+                     placeholder="e.g. BS Computer Science, BS Information Technology" required />
+              <small class="help-block text-info" ng-if="c.programHint">{{c.programHint}}</small>
+            </div>
+
+            <div class="row">
+              <div class="col-sm-4">
+                <div class="form-group">
+                  <label for="im-year">Year Level (1&ndash;6) <span class="text-danger">*</span></label>
+                  <input id="im-year" type="number" min="1" max="6" class="form-control" ng-model="c.form.year_level" required />
+                </div>
+              </div>
+              <div class="col-sm-8">
+                <div class="form-group">
+                  <label for="im-availability">Availability <span class="text-danger">*</span></label>
+                  <input id="im-availability" type="text" class="form-control" ng-model="c.form.availability"
+                         placeholder="e.g. Full-time May-Aug" required />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="im-skills">Technical Skills <span class="text-danger">*</span></label>
+              <textarea id="im-skills" rows="3" class="form-control" ng-model="c.form.skills"
+                        placeholder="Comma-separated skills, e.g. ServiceNow, JavaScript, SQL" required></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="im-interests">Interests <span class="text-danger">*</span></label>
+              <textarea id="im-interests" rows="2" class="form-control" ng-model="c.form.interests"
+                        placeholder="e.g. Backend Engineering, Cloud Automation" required></textarea>
+            </div>
+
+            <div class="row">
+              <div class="col-sm-6">
+                <div class="form-group">
+                  <label for="im-industry">Preferred Internship Field / Industry</label>
+                  <input id="im-industry" type="text" class="form-control" ng-model="c.form.preferred_industry"
+                         placeholder="e.g. Enterprise Software" />
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-group">
+                  <label for="im-location">Preferred Location</label>
+                  <input id="im-location" type="text" class="form-control" ng-model="c.form.preferred_location"
+                         placeholder="e.g. Cebu / Remote" />
+                </div>
+              </div>
+            </div>
+
+            <div class="checkbox">
+              <label>
+                <input type="checkbox" ng-model="c.form.consent_given" />
+                I consent to automated resume parsing and skill extraction (when AI extraction is enabled).
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" ng-disabled="c.saving">
+              <span ng-if="!c.saving">Save Profile</span>
+              <span ng-if="c.saving">Saving...</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="panel panel-default">
+        <div class="panel-heading"><strong>Resume Upload (PDF)</strong></div>
+        <div class="panel-body">
+          <p class="text-muted small" ng-if="!data.profile.sys_id">Save your profile first before uploading your PDF resume.</p>
+          <div ng-if="data.profile.sys_id">
+            <div class="form-group">
+              <label for="im-resume-file">Select PDF Resume (max 5 MB)</label>
+              <input id="im-resume-file" type="file" accept=".pdf,application/pdf" class="form-control"
+                     onchange="angular.element(this).scope().c.onFileSelected(this)" />
+            </div>
+            <button type="button" class="btn btn-default btn-sm" ng-click="c.uploadResume()" ng-disabled="!c.selectedFile || c.uploading">
+              <span class="fa fa-upload" aria-hidden="true"></span>
+              {{c.uploading ? 'Uploading...' : 'Upload PDF Resume'}}
+            </button>
+
+            <hr />
+            <h5>Uploaded Attachments ({{data.attachments.length}})</h5>
+            <p class="text-muted small" ng-if="data.attachments.length === 0">No resume attachments uploaded yet.</p>
+            <ul class="list-group" ng-if="data.attachments.length > 0">
+              <li class="list-group-item" ng-repeat="att in data.attachments track by att.sys_id">
+                <span class="fa fa-file-pdf-o text-danger" aria-hidden="true"></span>
+                <strong>{{::att.file_name}}</strong>
+                <div class="small text-muted">{{::att.size_bytes}} bytes &middot; {{::att.sys_created_on}}</div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel panel-info">
+        <div class="panel-heading"><strong>AI Extraction Status</strong></div>
+        <div class="panel-body">
+          <p><strong>Status:</strong> {{data.profile.extraction_status_display || data.profile.extraction_status || 'Not Started'}}</p>
+          <p class="small text-muted" ng-if="data.profile.consent_timestamp">Consent recorded: {{::data.profile.consent_timestamp}}</p>
+          <div class="alert alert-warning small" style="margin-bottom:0;">
+            <strong>Downstream Dependency (Member 4):</strong> Automated AI resume extraction is not yet connected. Uploaded PDFs are securely linked to your profile record.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`,
+    customCss: `
+.im-profile-wrap { padding: 16px 0; }
+.im-page-header { margin-bottom: 18px; }
+.im-page-header h2 { margin-top: 0; color: #1e3a5f; }`,
+    clientScript: `api.controller = function($scope) {
+  var c = this;
+  c.saving = false;
+  c.uploading = false;
+  c.validationError = '';
+  c.successMsg = '';
+  c.selectedFile = null;
+
+  function syncForm() {
+    var p = c.data.profile || {};
+    c.form = {
+      program: p.program || '',
+      year_level: p.year_level ? parseInt(p.year_level, 10) : '',
+      skills: p.skills || '',
+      interests: p.interests || '',
+      preferred_industry: p.preferred_industry || '',
+      preferred_location: p.preferred_location || '',
+      availability: p.availability || '',
+      consent_given: p.consent_given === true || p.consent_given === 'true' || p.consent_given === '1'
+    };
+  }
+  syncForm();
+
+  $scope.$watch(function() { return c.form && c.form.program; }, function(val) {
+    var v = String(val || '').toLowerCase();
+    if (v.indexOf('computer science') !== -1) {
+      c.programHint = 'Suggested CS skills: Data Structures, JavaScript, Python, SQL, ServiceNow.';
+    } else if (v.indexOf('information technology') !== -1 || v.indexOf('it') !== -1) {
+      c.programHint = 'Suggested IT skills: Networking, Systems Admin, Cloud, SQL, ServiceNow.';
+    } else if (v.trim()) {
+      c.programHint = 'Include technical tools, languages, and coursework relevant to your program.';
+    } else {
+      c.programHint = '';
+    }
+  });
+
+  c.saveProfile = function() {
+    c.validationError = '';
+    c.successMsg = '';
+    c.data.errorMsg = '';
+
+    var f = c.form || {};
+    if (!f.program || !String(f.program).trim()) {
+      c.validationError = 'Academic Program is required.';
+      return;
+    }
+    var yr = parseInt(f.year_level, 10);
+    if (isNaN(yr) || yr < 1 || yr > 6) {
+      c.validationError = 'Year Level must be a number between 1 and 6.';
+      return;
+    }
+    if (!f.availability || !String(f.availability).trim()) {
+      c.validationError = 'Availability is required.';
+      return;
+    }
+    if (!f.skills || !String(f.skills).trim()) {
+      c.validationError = 'Technical Skills are required.';
+      return;
+    }
+    if (!f.interests || !String(f.interests).trim()) {
+      c.validationError = 'Interests are required.';
+      return;
+    }
+
+    c.saving = true;
+    c.server.get({
+      action: 'saveProfile',
+      form: f
+    }).then(function(resp) {
+      c.saving = false;
+      if (resp && resp.data) {
+        c.data = resp.data;
+        if (c.data.errorMsg) {
+          c.validationError = c.data.errorMsg;
+        } else {
+          syncForm();
+          c.successMsg = c.data.successMsg || 'Profile saved successfully.';
+        }
+      }
+    });
+  };
+
+  c.onFileSelected = function(inputEl) {
+    c.validationError = '';
+    c.successMsg = '';
+    var file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) {
+      c.selectedFile = null;
+      $scope.$applyAsync();
+      return;
+    }
+    if (file.name.toLowerCase().slice(-4) !== '.pdf') {
+      c.validationError = 'Only PDF (.pdf) resume files are allowed.';
+      c.selectedFile = null;
+      inputEl.value = '';
+      $scope.$applyAsync();
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      c.validationError = 'Resume file must be 5 MB or smaller.';
+      c.selectedFile = null;
+      inputEl.value = '';
+      $scope.$applyAsync();
+      return;
+    }
+    c.selectedFile = file;
+    $scope.$applyAsync();
+  };
+
+  c.uploadResume = function() {
+    if (!c.selectedFile) return;
+    c.validationError = '';
+    c.successMsg = '';
+    c.uploading = true;
+
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+      var dataUrl = String(evt.target.result || '');
+      var idx = dataUrl.indexOf('base64,');
+      var b64 = idx !== -1 ? dataUrl.substring(idx + 7) : dataUrl;
+      c.server.get({
+        action: 'uploadResume',
+        fileName: c.selectedFile.name,
+        contentType: 'application/pdf',
+        base64Data: b64
+      }).then(function(resp) {
+        c.uploading = false;
+        if (resp && resp.data) {
+          c.data = resp.data;
+          if (c.data.errorMsg) {
+            c.validationError = c.data.errorMsg;
+          } else {
+            c.selectedFile = null;
+            c.successMsg = c.data.successMsg || 'Resume PDF uploaded and linked to your profile.';
+          }
+        }
+      });
+    };
+    reader.readAsDataURL(c.selectedFile);
+  };
+};`,
+    serverScript: `(function() {
+  var isStudent = gs.hasRole('${ROLES.STUDENT}');
+  var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
+  data.authorized = isStudent || isAdmin;
+  data.profile = {};
+  data.attachments = [];
+  data.errorMsg = '';
+  data.successMsg = '';
+
+  if (!data.authorized) {
+    data.errorMsg = 'Access denied. Student or Admin role is required.';
+    return;
+  }
+
+  var uid = gs.getUserID();
+
+  function loadOwnProfile() {
+    var gr = new GlideRecordSecure('${TABLES.PROFILE}');
+    gr.addQuery('user', uid);
+    gr.setLimit(1);
+    gr.query();
+    if (!gr.next()) {
+      return null;
+    }
+    return gr;
+  }
+
+  function populateResponse(gr) {
+    if (!gr) {
+      data.profile = {};
+      data.attachments = [];
+      return;
+    }
+    data.profile = {
+      sys_id: gr.getUniqueValue(),
+      program: String(gr.getValue('program') || ''),
+      year_level: String(gr.getValue('year_level') || ''),
+      skills: String(gr.getValue('skills') || ''),
+      interests: String(gr.getValue('interests') || ''),
+      preferred_industry: String(gr.getValue('preferred_industry') || ''),
+      preferred_location: String(gr.getValue('preferred_location') || ''),
+      availability: String(gr.getValue('availability') || ''),
+      profile_status: String(gr.getValue('profile_status') || ''),
+      profile_status_display: String(gr.getDisplayValue('profile_status') || ''),
+      consent_given: gr.getValue('consent_given') == '1' || gr.getValue('consent_given') === 'true',
+      consent_timestamp: String(gr.getDisplayValue('consent_timestamp') || ''),
+      extraction_status: String(gr.getValue('extraction_status') || ''),
+      extraction_status_display: String(gr.getDisplayValue('extraction_status') || '')
+    };
+
+    var attGr = new GlideRecord('sys_attachment');
+    attGr.addQuery('table_name', '${TABLES.PROFILE}');
+    attGr.addQuery('table_sys_id', gr.getUniqueValue());
+    attGr.orderByDesc('sys_created_on');
+    attGr.query();
+    var list = [];
+    while (attGr.next()) {
+      list.push({
+        sys_id: attGr.getUniqueValue(),
+        file_name: String(attGr.getValue('file_name') || ''),
+        size_bytes: String(attGr.getValue('size_bytes') || '0'),
+        sys_created_on: String(attGr.getDisplayValue('sys_created_on') || '')
+      });
+    }
+    data.attachments = list;
+  }
+
+  if (input && input.action === 'saveProfile' && input.form) {
+    var f = input.form;
+    var program = String(f.program || '').trim();
+    var yearLevel = parseInt(f.year_level, 10);
+    var skills = String(f.skills || '').trim();
+    var interests = String(f.interests || '').trim();
+    var availability = String(f.availability || '').trim();
+
+    if (!program || isNaN(yearLevel) || yearLevel < 1 || yearLevel > 6 || !skills || !interests || !availability) {
+      data.errorMsg = 'All required fields (Program, Year Level 1-6, Skills, Interests, Availability) must be valid.';
+      populateResponse(loadOwnProfile());
+      return;
+    }
+
+    var gr = loadOwnProfile();
+    var isNew = false;
+    if (!gr) {
+      gr = new GlideRecordSecure('${TABLES.PROFILE}');
+      gr.initialize();
+      gr.setValue('user', uid);
+      isNew = true;
+    }
+
+    if (isNew ? !gr.canCreate() : !gr.canWrite()) {
+      data.errorMsg = 'You are not authorized to modify this profile.';
+      populateResponse(loadOwnProfile());
+      return;
+    }
+
+    gr.setValue('program', program);
+    gr.setValue('year_level', yearLevel);
+    gr.setValue('skills', skills);
+    gr.setValue('interests', interests);
+    gr.setValue('preferred_industry', String(f.preferred_industry || '').trim());
+    gr.setValue('preferred_location', String(f.preferred_location || '').trim());
+    gr.setValue('availability', availability);
+    gr.setValue('consent_given', f.consent_given ? true : false);
+
+    var savedId = isNew ? gr.insert() : gr.update();
+    if (!savedId) {
+      data.errorMsg = 'Profile save was rejected by server validation.';
+    } else {
+      data.successMsg = 'Profile saved and validated.';
+    }
+    populateResponse(loadOwnProfile());
+    return;
+  }
+
+  if (input && input.action === 'uploadResume') {
+    var profGr = loadOwnProfile();
+    if (!profGr || !profGr.canWrite() || String(profGr.getValue('user') || '') !== String(uid)) {
+      data.errorMsg = 'Profile not found or you do not have permission to attach a resume.';
+      populateResponse(profGr);
+      return;
+    }
+    var fileName = String(input.fileName || '').trim();
+    var b64 = String(input.base64Data || '').trim();
+    if (!fileName || fileName.toLowerCase().slice(-4) !== '.pdf' || !b64) {
+      data.errorMsg = 'Invalid PDF resume upload payload.';
+      populateResponse(profGr);
+      return;
+    }
+
+    var gsa = new GlideSysAttachment();
+    var attId = '';
+    if (typeof gsa.writeBase64 === 'function') {
+      attId = gsa.writeBase64(profGr, fileName, 'application/pdf', b64);
+    } else {
+      var bytes = GlideStringUtil.base64DecodeAsBytes(b64);
+      attId = gsa.write(profGr, fileName, 'application/pdf', bytes);
+    }
+    if (!attId) {
+      data.errorMsg = 'Failed to store PDF attachment on your profile.';
+    } else {
+      data.successMsg = 'PDF resume uploaded and linked to your profile.';
+    }
+    populateResponse(profGr);
+    return;
+  }
+
+  populateResponse(loadOwnProfile());
+})();`,
+})
+
+export const imProfilePage = SPPage({
+    pageId: 'im_profile',
+    title: 'InternMatch AI — My Profile',
+    category: 'custom',
+    roles: [ROLES.STUDENT, ROLES.ADMIN],
+    containers: [
+        {
+            $id: Now.ID['im_profile_container'],
+            width: 'container',
+            rows: [
+                {
+                    $id: Now.ID['im_profile_row'],
+                    columns: [
+                        {
+                            $id: Now.ID['im_profile_col'],
+                            size: 12,
+                            instances: [
+                                {
+                                    $id: Now.ID['im_profile_inst'],
+                                    widget: imStudentProfileWidget,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+})
