@@ -9,21 +9,21 @@ export const imAdminDashboardWidget = SPWidget({
     category: 'custom',
     description: 'Scoped administrator operational metrics, application pipeline counts, and extraction/matching failure visibility.',
     htmlTemplate: `
-<div class="im-admin-wrap">
+<div class="im-wrap">
   <div class="im-page-header">
     <h2>Admin Supervision Dashboard</h2>
-    <p class="text-muted">Operational visibility across student profiles, approved placements, application states, and AI processing.</p>
+    <p>Operational visibility across student profiles, approved placements, application states, and AI processing.</p>
   </div>
 
-  <div class="alert alert-danger" ng-if="!data.authorized" role="alert">
+  <div class="im-alert im-alert-danger" ng-if="!data.authorized" role="alert">
     <strong>Access Denied:</strong> {{data.errorMsg}}
   </div>
 
   <div ng-if="data.authorized">
     <div class="row">
       <div class="col-sm-6 col-md-3" ng-repeat="kpi in data.kpis track by kpi.label">
-        <div class="panel panel-default im-kpi-card">
-          <div class="panel-body">
+        <div class="im-card im-kpi-card">
+          <div class="im-card-body">
             <div class="im-kpi-val">{{::kpi.value}}</div>
             <div class="im-kpi-lbl">{{::kpi.label}}</div>
           </div>
@@ -33,14 +33,14 @@ export const imAdminDashboardWidget = SPWidget({
 
     <div class="row">
       <div class="col-md-6">
-        <div class="panel panel-default">
-          <div class="panel-heading"><strong>Applications by State</strong></div>
-          <table class="table table-striped table-condensed" style="margin-bottom:0;">
+        <div class="im-card">
+          <div class="im-card-header"><h3 class="im-card-title">Applications by State</h3></div>
+          <table class="im-table">
             <thead><tr><th>State</th><th class="text-right">Count</th></tr></thead>
             <tbody>
               <tr ng-repeat="row in data.stateCounts track by row.state">
                 <td>{{::row.label}}</td>
-                <td class="text-right"><strong>{{::row.count}}</strong></td>
+                <td class="text-right"><span class="im-pill im-pill-neutral">{{::row.count}}</span></td>
               </tr>
             </tbody>
           </table>
@@ -48,14 +48,25 @@ export const imAdminDashboardWidget = SPWidget({
       </div>
 
       <div class="col-md-6">
-        <div class="panel panel-default">
-          <div class="panel-heading"><strong>Operational &amp; AI Diagnostics</strong></div>
-          <ul class="list-group" style="margin-bottom:0;">
-            <li class="list-group-item">Unassigned Applications (needs adviser): <strong class="pull-right">{{::data.diagnostics.unassignedApps}}</strong></li>
-            <li class="list-group-item">Profile Extraction Failures: <strong class="pull-right">{{::data.diagnostics.extractionFailures}}</strong></li>
-            <li class="list-group-item">AI Recommendation Failures: <strong class="pull-right">{{::data.diagnostics.matchingFailures}}</strong></li>
-          </ul>
-          <div class="panel-footer small text-muted">
+        <div class="im-card">
+          <div class="im-card-header"><h3 class="im-card-title">Operational &amp; AI Diagnostics</h3></div>
+          <table class="im-table">
+            <tbody>
+              <tr>
+                <td>Unassigned Applications (needs adviser)</td>
+                <td class="text-right"><span class="im-pill im-pill-warning">{{::data.diagnostics.unassignedApps}}</span></td>
+              </tr>
+              <tr>
+                <td>Profile Extraction Failures</td>
+                <td class="text-right"><span class="im-pill im-pill-danger">{{::data.diagnostics.extractionFailures}}</span></td>
+              </tr>
+              <tr>
+                <td>AI Recommendation Failures</td>
+                <td class="text-right"><span class="im-pill im-pill-danger">{{::data.diagnostics.matchingFailures}}</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="padding:12px 16px; border-top:1px solid var(--im-border); background:var(--im-bg); font-size:12.5px; color:var(--im-text-muted);">
             Note: Automated AI extraction/matching metrics will populate after Member 4 integration.
           </div>
         </div>
@@ -64,10 +75,9 @@ export const imAdminDashboardWidget = SPWidget({
   </div>
 </div>`,
     customCss: `
-.im-admin-wrap { padding: 16px 0; }
-.im-kpi-card { text-align: center; }
-.im-kpi-val { font-size: 28px; font-weight: 700; color: #1e3a5f; }
-.im-kpi-lbl { font-size: 13px; color: #475569; margin-top: 4px; }`,
+.im-kpi-card { text-align: left; border-top: 3px solid var(--im-primary); }
+.im-kpi-val { font-size: 30px; font-weight: 700; color: var(--im-text); letter-spacing: -0.02em; }
+.im-kpi-lbl { font-size: 13px; color: var(--im-text-muted); margin-top: 4px; font-weight: 500; }`,
     serverScript: `(function() {
   var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
   data.authorized = isAdmin;

@@ -9,49 +9,74 @@ export const imRoleHomeWidget = SPWidget({
     category: 'custom',
     description: 'Role-aware landing dashboard and navigation hub for Student, Adviser, and Admin users.',
     htmlTemplate: `
-<div class="im-home-wrap">
+<div class="im-wrap">
   <div class="im-hero">
-    <h1>Welcome, {{::data.userName}}</h1>
-    <p class="im-subtitle">InternMatch AI Service Portal &mdash; Role: <strong>{{::data.primaryRole}}</strong></p>
+    <div class="im-hero-badge"><span class="fa fa-sparkles" aria-hidden="true"></span> {{::data.primaryRole}}</div>
+    <h1>Welcome back, {{::data.userName}}</h1>
+    <p class="im-subtitle">Manage your internship profile, eligibility checks, applications, and review workflows from one place.</p>
   </div>
 
-  <div class="alert alert-warning" ng-if="data.noRole">
+  <div class="im-alert im-alert-warning" ng-if="data.noRole">
     <strong>Access Restricted:</strong> Your account does not have an assigned InternMatch AI role (<code>student</code>, <code>adviser</code>, or <code>admin</code>). Please contact an administrator.
   </div>
 
   <div class="row" ng-if="!data.noRole">
     <div class="col-sm-6 col-md-4" ng-repeat="card in data.cards track by card.page">
-      <div class="panel panel-default im-card">
-        <div class="panel-body">
-          <h3><span class="fa fa-{{::card.icon}}" aria-hidden="true"></span> {{::card.title}}</h3>
-          <p class="text-muted">{{::card.description}}</p>
-          <p class="im-stat" ng-if="card.stat !== ''">{{::card.stat}}</p>
-          <a class="btn btn-primary btn-sm" ng-href="?id={{::card.page}}">{{::card.cta}}</a>
+      <div class="im-card im-card-hover im-home-card">
+        <div class="im-card-body im-home-card-body">
+          <div class="im-icon-box"><span class="fa fa-{{::card.icon}}" aria-hidden="true"></span></div>
+          <h3>{{::card.title}}</h3>
+          <p class="im-home-desc">{{::card.description}}</p>
+          <div class="im-home-footer">
+            <span class="im-pill im-pill-success" ng-if="card.stat !== ''">{{::card.stat}}</span>
+            <a class="im-btn im-btn-primary im-btn-sm" ng-href="?id={{::card.page}}">
+              {{::card.cta}} <span class="fa fa-arrow-right" aria-hidden="true"></span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </div>`,
     customCss: `
-.im-home-wrap { padding: 20px 0; }
 .im-hero {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-left: 5px solid #1e3a5f;
-  border-radius: 6px;
-  padding: 20px 24px;
-  margin-bottom: 20px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color: #ffffff;
+  border-radius: var(--im-radius-lg);
+  padding: 28px 30px;
+  margin-bottom: 26px;
+  box-shadow: var(--im-shadow);
 }
-.im-hero h1 { margin: 0 0 6px; font-size: 24px; color: #0f172a; }
-.im-subtitle { margin: 0; color: #475569; }
-.im-card {
-  border-radius: 6px;
-  min-height: 185px;
-  display: flex;
-  flex-direction: column;
+.im-hero-badge {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  margin-bottom: 12px;
 }
-.im-card h3 { margin-top: 0; font-size: 17px; color: #1e3a5f; }
-.im-stat { font-weight: 600; color: #0f766e; margin: 10px 0; }`,
+.im-hero h1 { margin: 0 0 8px; font-size: 28px; font-weight: 700; letter-spacing: -0.025em; }
+.im-subtitle { margin: 0; color: #cbd5e1; font-size: 14.5px; max-width: 640px; }
+.im-home-card { min-height: 225px; display: flex; flex-direction: column; }
+.im-home-card-body { display: flex; flex-direction: column; flex: 1; }
+.im-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--im-primary-soft);
+  color: var(--im-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  margin-bottom: 14px;
+}
+.im-home-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; color: var(--im-text); }
+.im-home-desc { color: var(--im-text-muted); font-size: 13.5px; line-height: 1.5; flex: 1; margin-bottom: 16px; }
+.im-home-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }`,
     serverScript: `(function() {
   data.userName = gs.getUserDisplayName() || gs.getUserName();
   var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');

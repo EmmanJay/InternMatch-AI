@@ -9,30 +9,33 @@ export const imStudentApplicationsWidget = SPWidget({
     category: 'custom',
     description: 'View own applications, distinct Approved vs Placement Confirmed status, resubmit awaiting-info, and withdraw eligible apps.',
     htmlTemplate: `
-<div class="im-apps-wrap">
+<div class="im-wrap">
   <div class="im-page-header">
     <h2>My Applications &amp; Outcomes</h2>
-    <p class="text-muted">Track approval states separately from final host placement confirmation and outcomes.</p>
+    <p>Track adviser review states separately from final host placement confirmation and outcomes.</p>
   </div>
 
-  <div class="alert alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
-  <div class="alert alert-success" ng-if="c.successMsg" role="status">{{c.successMsg}}</div>
+  <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
+  <div class="im-alert im-alert-success" ng-if="c.successMsg" role="status">
+    <span class="fa fa-check-circle" aria-hidden="true"></span> {{c.successMsg}}
+  </div>
 
-  <div class="alert alert-info" ng-if="data.applications.length === 0 && !data.errorMsg">
+  <div class="im-empty" ng-if="data.applications.length === 0 && !data.errorMsg">
+    <span class="fa fa-folder-open-o" aria-hidden="true"></span>
     You have not submitted any applications yet. Visit <a href="?id=im_placements">Placements &amp; Matches</a> to apply.
   </div>
 
-  <div class="panel panel-default" ng-repeat="app in data.applications track by app.sys_id">
-    <div class="panel-heading clearfix">
-      <strong>{{::app.number}} &mdash; {{::app.placement_title}}</strong>
-      <span class="pull-right">
-        <span class="label label-primary">State: {{::app.state_display}}</span>
-        <span class="label" ng-class="app.outcome === 'placement_confirmed' || app.outcome === 'completed' ? 'label-success' : 'label-default'">
+  <div class="im-card" ng-repeat="app in data.applications track by app.sys_id">
+    <div class="im-card-header">
+      <h3 class="im-card-title">{{::app.number}} &mdash; {{::app.placement_title}}</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="im-pill im-pill-primary">State: {{::app.state_display}}</span>
+        <span class="im-pill" ng-class="app.outcome === 'placement_confirmed' || app.outcome === 'completed' ? 'im-pill-success' : 'im-pill-neutral'">
           Outcome: {{::app.outcome_display}}
         </span>
-      </span>
+      </div>
     </div>
-    <div class="panel-body">
+    <div class="im-card-body">
       <div class="row">
         <div class="col-md-6">
           <p><strong>Submitted:</strong> {{::app.submitted_at || 'Not yet submitted'}}</p>
@@ -44,44 +47,51 @@ export const imStudentApplicationsWidget = SPWidget({
           <p><strong>Host Accepted:</strong> {{app.host_accepted ? 'Yes' : 'No'}} <span ng-if="app.host_acceptance_ref">({{::app.host_acceptance_ref}})</span></p>
           <p><strong>Institutional Verified:</strong> {{app.institutional_verified ? 'Yes' : 'No'}}</p>
           <p ng-if="app.confirmed_at"><strong>Confirmed At:</strong> {{::app.confirmed_at}}</p>
-          <div class="alert alert-warning small" ng-if="app.state === 'approved' && app.outcome !== 'placement_confirmed'" style="padding:8px;margin-bottom:0;">
+          <div class="im-alert im-alert-warning" ng-if="app.state === 'approved' && app.outcome !== 'placement_confirmed'" style="padding:10px 12px; font-size:12.5px; margin-bottom:0;">
             <strong>Approved (Endorsed):</strong> Adviser approval is institutional endorsement only &mdash; your placement is <strong>not yet Placement Confirmed</strong> until host acceptance and requirements are verified.
           </div>
         </div>
       </div>
 
       <!-- Phase 7: Resubmission Panel -->
-      <div class="well well-sm" style="margin-top:12px;" ng-if="app.state === 'awaiting_information'">
-        <h4>Action Required: Supply Missing Information</h4>
+      <div class="im-subpanel" ng-if="app.state === 'awaiting_information'">
+        <h4 style="margin-top:0; font-size:15px; font-weight:600;">Action Required: Supply Missing Information</h4>
         <p class="text-danger" ng-if="app.adviser_request_notes"><strong>Adviser Request:</strong> {{::app.adviser_request_notes}}</p>
         <div class="form-group">
           <label>Your Resubmission Response <span class="text-danger">*</span></label>
           <textarea rows="2" class="form-control" ng-model="app._resubmissionNotes" placeholder="Describe the updated information or documents provided..."></textarea>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" ng-click="c.submitResubmission(app)" ng-disabled="c.busyId === app.sys_id">
+        <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-click="c.submitResubmission(app)" ng-disabled="c.busyId === app.sys_id">
           Save Resubmission Notes
         </button>
         <span class="small text-muted" style="margin-left:8px;">(Member 3 Flow will automate transition back to Under Adviser Review.)</span>
       </div>
 
       <!-- Phase 8: Withdrawal Panel -->
-      <div class="well well-sm" style="margin-top:12px;" ng-if="app.can_withdraw">
+      <div class="im-subpanel" ng-if="app.can_withdraw">
         <div ng-if="!app._showWithdraw">
-          <button type="button" class="btn btn-danger btn-xs" ng-click="app._showWithdraw = true">Withdraw Application</button>
+          <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs" ng-click="app._showWithdraw = true">Withdraw Application</button>
         </div>
         <div ng-if="app._showWithdraw">
           <div class="form-group">
             <label>Withdrawal Reason <span class="text-danger">*</span></label>
             <input type="text" class="form-control" ng-model="app._withdrawReason" placeholder="Provide reason for withdrawing..." />
           </div>
-          <button type="button" class="btn btn-danger btn-sm" ng-click="c.withdrawApp(app)" ng-disabled="c.busyId === app.sys_id">Confirm Withdrawal</button>
-          <button type="button" class="btn btn-default btn-sm" ng-click="app._showWithdraw = false">Cancel</button>
+          <button type="button" class="im-btn im-btn-danger im-btn-sm" ng-click="c.withdrawApp(app)" ng-disabled="c.busyId === app.sys_id">Confirm Withdrawal</button>
+          <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="app._showWithdraw = false">Cancel</button>
         </div>
       </div>
     </div>
   </div>
 </div>`,
-    customCss: `.im-apps-wrap { padding: 16px 0; }`,
+    customCss: `
+.im-subpanel {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--im-bg);
+  border: 1px solid var(--im-border);
+  border-radius: 10px;
+}`,
     clientScript: `api.controller = function() {
   var c = this;
   c.busyId = '';

@@ -9,47 +9,53 @@ export const imPlacementsBrowseWidget = SPWidget({
     category: 'custom',
     description: 'Browse approved active placements, deterministic eligibility, recommendations (or clearly labeled mock preview), and apply.',
     htmlTemplate: `
-<div class="im-placements-wrap">
+<div class="im-wrap">
   <div class="im-page-header">
     <h2>Approved Internships &amp; Recommendations</h2>
-    <p class="text-muted">Only approved, active internship placements are shown. Eligibility is checked deterministically before submission.</p>
+    <p>Only approved, active internship placements are shown. Eligibility is checked deterministically before submission.</p>
   </div>
 
-  <div class="alert alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
-  <div class="alert alert-success" ng-if="c.applySuccess" role="status">{{c.applySuccess}}</div>
-  <div class="alert alert-warning" ng-if="data.isStudent && !data.hasProfile">
+  <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
+  <div class="im-alert im-alert-success" ng-if="c.applySuccess" role="status">
+    <span class="fa fa-check-circle" aria-hidden="true"></span> {{c.applySuccess}}
+  </div>
+  <div class="im-alert im-alert-warning" ng-if="data.isStudent && !data.hasProfile">
     <strong>Profile Required:</strong> Please complete and save your <a href="?id=im_profile">Student Profile</a> to check eligibility and apply.
   </div>
 
-  <div class="panel panel-info" ng-if="data.isStudent">
-    <div class="panel-heading">
-      <strong>Recommendations</strong>
-      <span class="label label-warning pull-right" ng-if="data.recommendationsAreMock">MOCK PREVIEW (Member 4 AI Pending)</span>
-      <span class="label label-success pull-right" ng-if="!data.recommendationsAreMock">AI Recommendations</span>
+  <div class="im-card" ng-if="data.isStudent">
+    <div class="im-card-header">
+      <h3 class="im-card-title">Recommendations</h3>
+      <span class="im-pill im-pill-warning" ng-if="data.recommendationsAreMock">MOCK PREVIEW (Member 4 AI Pending)</span>
+      <span class="im-pill im-pill-success" ng-if="!data.recommendationsAreMock">AI Recommendations</span>
     </div>
-    <div class="panel-body">
-      <p class="small text-muted" ng-if="data.recommendationsAreMock">
+    <div class="im-card-body">
+      <div class="im-alert im-alert-info" ng-if="data.recommendationsAreMock" style="font-size:13px;">
         <strong>Notice:</strong> Live AI matching (Member 4) is not yet connected. The ranked preview below is a <strong>mock/deterministic eligibility preview</strong> for UI testing and does not submit applications automatically.
-      </p>
-      <div class="alert alert-default" ng-if="data.recommendations.length === 0">
+      </div>
+      <div class="im-empty" ng-if="data.recommendations.length === 0">
+        <span class="fa fa-lightbulb-o" aria-hidden="true"></span>
         No recommendations available yet. Complete your profile or browse approved placements below.
       </div>
       <div class="row" ng-if="data.recommendations.length > 0">
         <div class="col-md-6" ng-repeat="rec in data.recommendations track by rec.placement_id">
-          <div class="well well-sm im-rec-card">
-            <div class="clearfix">
-              <strong>{{::rec.title}}</strong> &mdash; {{::rec.organization}}
-              <span class="badge pull-right">{{::rec.score}}% Match</span>
+          <div class="im-rec-card">
+            <div class="im-rec-top">
+              <div>
+                <div class="im-rec-title">{{::rec.title}}</div>
+                <div class="im-rec-org" ng-if="rec.organization">{{::rec.organization}}</div>
+              </div>
+              <span class="im-pill im-pill-primary">{{::rec.score}}% Match</span>
             </div>
-            <p class="small" style="margin-top:6px;">{{::rec.explanation}}</p>
-            <div class="small text-danger" ng-if="rec.missing_requirements">
+            <p class="im-rec-exp">{{::rec.explanation}}</p>
+            <div class="im-alert im-alert-danger" ng-if="rec.missing_requirements" style="padding:8px 12px; font-size:12.5px; margin-bottom:10px;">
               <strong>Missing / Gaps:</strong> {{::rec.missing_requirements}}
             </div>
-            <div class="small" style="margin-top:4px;">
-              <span class="label" ng-class="rec.eligible ? 'label-success' : 'label-danger'">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
                 {{rec.eligible ? 'Eligible' : 'Ineligible'}}
               </span>
-              <span class="label label-warning" ng-if="rec.is_mock">Mock Preview</span>
+              <span class="im-pill im-pill-warning" ng-if="rec.is_mock">Mock Preview</span>
             </div>
           </div>
         </div>
@@ -57,51 +63,55 @@ export const imPlacementsBrowseWidget = SPWidget({
     </div>
   </div>
 
-  <div class="panel panel-default">
-    <div class="panel-heading clearfix">
-      <strong class="pull-left" style="padding-top:6px;">Approved Placements ({{filteredPlacements.length}})</strong>
-      <div class="pull-right form-inline">
-        <input type="text" class="form-control input-sm" ng-model="c.searchText" placeholder="Search title, org, skill..." />
-        <label class="checkbox-inline" style="margin-left:10px;" ng-if="data.isStudent && data.hasProfile">
+  <div class="im-card">
+    <div class="im-card-header">
+      <h3 class="im-card-title">Approved Placements ({{filteredPlacements.length}})</h3>
+      <div class="im-filter-bar">
+        <input type="text" class="im-input im-search-input" ng-model="c.searchText" placeholder="Search title, org, skill..." />
+        <label class="im-filter-check" ng-if="data.isStudent && data.hasProfile">
           <input type="checkbox" ng-model="c.eligibleOnly" /> Eligible only
         </label>
       </div>
     </div>
-    <div class="panel-body">
-      <div class="alert alert-info" ng-if="data.placements.length === 0">
+    <div class="im-card-body">
+      <div class="im-empty" ng-if="data.placements.length === 0">
+        <span class="fa fa-briefcase" aria-hidden="true"></span>
         No approved and active internship placements are currently available.
       </div>
       <div class="row" ng-if="data.placements.length > 0">
         <div class="col-md-6" ng-repeat="p in filteredPlacements = (data.placements | filter:c.filterPlacement) track by p.sys_id">
-          <div class="panel panel-default im-plc-card">
-            <div class="panel-body">
-              <div class="clearfix">
-                <h4 style="margin-top:0;" class="pull-left">{{::p.title}}</h4>
-                <span class="label pull-right" ng-if="data.hasProfile" ng-class="p.eligible ? 'label-success' : 'label-danger'">
+          <div class="im-card im-card-hover im-plc-card">
+            <div class="im-card-body im-plc-body">
+              <div class="im-plc-top">
+                <div>
+                  <h4 class="im-plc-title">{{::p.title}}</h4>
+                  <div class="im-plc-org">{{::p.organization}} &middot; {{::p.location || 'Unspecified location'}}</div>
+                </div>
+                <span class="im-pill" ng-if="data.hasProfile" ng-class="p.eligible ? 'im-pill-success' : 'im-pill-danger'">
                   {{p.eligible ? 'Eligible' : 'Ineligible'}}
                 </span>
               </div>
-              <p class="text-muted"><strong>{{::p.organization}}</strong> &middot; {{::p.location || 'Unspecified location'}}</p>
-              <p class="small">{{::p.description}}</p>
-              <ul class="list-unstyled small">
-                <li><strong>Required Skills:</strong> {{::p.skills_required}}</li>
-                <li><strong>Program:</strong> {{::p.program_required || 'Any'}} &middot; <strong>Min Year:</strong> {{::p.min_year_level}}</li>
-                <li><strong>Deadline:</strong> {{::p.deadline}} &middot; <strong>Remaining Slots:</strong> {{::p.remaining_capacity}} / {{::p.capacity}}</li>
-              </ul>
-              <div class="alert alert-danger small" ng-if="p.missing && p.missing.length > 0" style="padding:8px;">
+              <p class="im-plc-desc">{{::p.description}}</p>
+              <div class="im-meta-grid">
+                <div><span class="im-meta-lbl">Required Skills</span><br />{{::p.skills_required}}</div>
+                <div><span class="im-meta-lbl">Program &amp; Year</span><br />{{::p.program_required || 'Any'}} &middot; Yr {{::p.min_year_level}}+</div>
+                <div><span class="im-meta-lbl">Deadline</span><br />{{::p.deadline}}</div>
+                <div><span class="im-meta-lbl">Slots Remaining</span><br />{{::p.remaining_capacity}} / {{::p.capacity}}</div>
+              </div>
+              <div class="im-alert im-alert-danger" ng-if="p.missing && p.missing.length > 0" style="padding:10px 12px; font-size:12.5px;">
                 <strong>Unmet Requirements:</strong>
-                <ul style="margin-bottom:0;padding-left:18px;">
+                <ul style="margin:4px 0 0; padding-left:18px;">
                   <li ng-repeat="m in p.missing track by $index">{{::m}}</li>
                 </ul>
               </div>
-              <div ng-if="data.isStudent && data.hasProfile">
-                <button type="button" class="btn btn-primary btn-sm"
+              <div class="im-plc-actions" ng-if="data.isStudent && data.hasProfile">
+                <button type="button" class="im-btn im-btn-primary im-btn-sm"
                         ng-if="!p.active_app_number"
                         ng-disabled="!p.eligible || c.applyingId === p.sys_id"
                         ng-click="c.apply(p)">
                   {{c.applyingId === p.sys_id ? 'Submitting...' : 'Apply for Internship'}}
                 </button>
-                <span class="label label-info" ng-if="p.active_app_number">
+                <span class="im-pill im-pill-primary" ng-if="p.active_app_number">
                   Active Application: {{::p.active_app_number}} ({{::p.active_app_state}})
                 </span>
               </div>
@@ -113,9 +123,39 @@ export const imPlacementsBrowseWidget = SPWidget({
   </div>
 </div>`,
     customCss: `
-.im-placements-wrap { padding: 16px 0; }
-.im-plc-card { min-height: 260px; }
-.im-rec-card { background: #ffffff; }`,
+.im-rec-card {
+  background: var(--im-bg);
+  border: 1px solid var(--im-border);
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 14px;
+}
+.im-rec-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.im-rec-title { font-weight: 600; font-size: 15px; color: var(--im-text); }
+.im-rec-org { font-size: 12.5px; color: var(--im-text-muted); }
+.im-rec-exp { font-size: 13px; color: var(--im-text-muted); margin: 8px 0 10px; line-height: 1.45; }
+.im-filter-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.im-search-input { width: 230px; padding: 6px 11px; font-size: 13px; }
+.im-filter-check { margin: 0; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.im-plc-card { min-height: 280px; display: flex; flex-direction: column; }
+.im-plc-body { display: flex; flex-direction: column; flex: 1; }
+.im-plc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.im-plc-title { margin: 0; font-size: 16.5px; font-weight: 600; color: var(--im-text); }
+.im-plc-org { font-size: 13px; color: var(--im-text-muted); font-weight: 500; }
+.im-plc-desc { font-size: 13px; color: var(--im-text-muted); line-height: 1.5; margin-bottom: 12px; }
+.im-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  background: var(--im-bg);
+  border: 1px solid var(--im-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  margin-bottom: 14px;
+}
+.im-meta-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--im-text-muted); font-weight: 600; }
+.im-plc-actions { margin-top: auto; }`,
     clientScript: `api.controller = function() {
   var c = this;
   c.searchText = '';

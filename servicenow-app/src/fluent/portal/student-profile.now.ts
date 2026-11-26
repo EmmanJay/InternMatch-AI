@@ -9,31 +9,31 @@ export const imStudentProfileWidget = SPWidget({
     category: 'custom',
     description: 'Authenticated student profile form, client/server validation, and PDF resume upload surface.',
     htmlTemplate: `
-<div class="im-profile-wrap">
+<div class="im-wrap">
   <div class="im-page-header">
     <h2>My Student Profile &amp; Resume</h2>
-    <p class="text-muted">Complete all required academic and skills fields so your profile is ready for review and placement matching.</p>
+    <p>Complete your academic profile and upload your PDF resume so you are ready for review and placement matching.</p>
   </div>
 
-  <div class="alert alert-danger" ng-if="data.errorMsg" role="alert">
+  <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">
     <strong>Error:</strong> {{data.errorMsg}}
   </div>
-  <div class="alert alert-danger" ng-if="c.validationError" role="alert">
+  <div class="im-alert im-alert-danger" ng-if="c.validationError" role="alert">
     <strong>Validation Error:</strong> {{c.validationError}}
   </div>
-  <div class="alert alert-success" ng-if="c.successMsg" role="status">
-    {{c.successMsg}}
+  <div class="im-alert im-alert-success" ng-if="c.successMsg" role="status">
+    <span class="fa fa-check-circle" aria-hidden="true"></span> {{c.successMsg}}
   </div>
 
   <div class="row" ng-if="data.authorized">
     <div class="col-md-8">
-      <div class="panel panel-default">
-        <div class="panel-heading">
-          <strong>Profile Details</strong>
-          <span class="label label-info pull-right" ng-if="data.profile.sys_id">Status: {{data.profile.profile_status_display || data.profile.profile_status}}</span>
-          <span class="label label-default pull-right" ng-if="!data.profile.sys_id">New Profile</span>
+      <div class="im-card">
+        <div class="im-card-header">
+          <h3 class="im-card-title">Profile Details</h3>
+          <span class="im-pill im-pill-primary" ng-if="data.profile.sys_id">Status: {{data.profile.profile_status_display || data.profile.profile_status}}</span>
+          <span class="im-pill im-pill-neutral" ng-if="!data.profile.sys_id">New Profile</span>
         </div>
-        <div class="panel-body">
+        <div class="im-card-body">
           <form name="profileForm" ng-submit="c.saveProfile()" novalidate>
             <div class="form-group">
               <label for="im-program">Academic Program <span class="text-danger">*</span></label>
@@ -87,16 +87,16 @@ export const imStudentProfileWidget = SPWidget({
               </div>
             </div>
 
-            <div class="checkbox">
-              <label>
+            <div class="im-consent-box">
+              <label class="im-consent-label">
                 <input type="checkbox" ng-model="c.form.consent_given" />
-                I consent to automated resume parsing and skill extraction (when AI extraction is enabled).
+                <span>I consent to automated resume parsing and skill extraction (when AI extraction is enabled).</span>
               </label>
             </div>
 
-            <button type="submit" class="btn btn-primary" ng-disabled="c.saving">
-              <span ng-if="!c.saving">Save Profile</span>
-              <span ng-if="c.saving">Saving...</span>
+            <button type="submit" class="im-btn im-btn-primary" ng-disabled="c.saving">
+              <span class="fa fa-save" aria-hidden="true"></span>
+              <span>{{c.saving ? 'Saving...' : 'Save Profile'}}</span>
             </button>
           </form>
         </div>
@@ -104,45 +104,56 @@ export const imStudentProfileWidget = SPWidget({
     </div>
 
     <div class="col-md-4">
-      <div class="panel panel-default">
-        <div class="panel-heading"><strong>Resume Upload (PDF)</strong></div>
-        <div class="panel-body">
-          <p class="text-muted small" ng-if="!data.profile.sys_id">Save your profile first before uploading your PDF resume.</p>
+      <div class="im-card">
+        <div class="im-card-header">
+          <h3 class="im-card-title">Resume &amp; Documents (PDF)</h3>
+        </div>
+        <div class="im-card-body">
+          <div class="im-empty" style="padding:18px;" ng-if="!data.profile.sys_id">
+            <span class="fa fa-lock" aria-hidden="true"></span>
+            Save your profile first before uploading your PDF resume.
+          </div>
           <div ng-if="data.profile.sys_id">
             <div class="form-group">
               <label for="im-resume-file">Select PDF Resume (max 5 MB)</label>
               <input id="im-resume-file" type="file" accept=".pdf,application/pdf" class="form-control"
                      onchange="angular.element(this).scope().c.onFileSelected(this)" />
             </div>
-            <button type="button" class="btn btn-default btn-sm" ng-click="c.uploadResume()" ng-disabled="!c.selectedFile || c.uploading">
+            <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="c.uploadResume()" ng-disabled="!c.selectedFile || c.uploading">
               <span class="fa fa-upload" aria-hidden="true"></span>
               {{c.uploading ? 'Uploading...' : 'Upload PDF Resume'}}
             </button>
 
-            <hr />
-            <h5>Uploaded Attachments ({{data.attachments.length}})</h5>
+            <hr style="border-color: var(--im-border); margin: 18px 0;" />
+            <h5 style="font-weight:600; margin-bottom:10px;">Uploaded Attachments ({{data.attachments.length}})</h5>
             <p class="text-muted small" ng-if="data.attachments.length === 0">No resume attachments uploaded yet.</p>
-            <ul class="list-group" ng-if="data.attachments.length > 0">
-              <li class="list-group-item clearfix" ng-repeat="att in data.attachments track by att.sys_id">
-                <button type="button" class="btn btn-danger btn-xs pull-right"
+            <div class="im-att-list" ng-if="data.attachments.length > 0">
+              <div class="im-att-item" ng-repeat="att in data.attachments track by att.sys_id">
+                <div class="im-att-info">
+                  <span class="fa fa-file-pdf-o text-danger" aria-hidden="true"></span>
+                  <div>
+                    <div class="im-att-name">{{::att.file_name}}</div>
+                    <div class="im-att-meta">{{::att.size_bytes}} bytes &middot; {{::att.sys_created_on}}</div>
+                  </div>
+                </div>
+                <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs"
                         ng-click="c.removeAttachment(att)" ng-disabled="c.removingId === att.sys_id">
                   {{c.removingId === att.sys_id ? 'Removing...' : 'Remove'}}
                 </button>
-                <span class="fa fa-file-pdf-o text-danger" aria-hidden="true"></span>
-                <strong>{{::att.file_name}}</strong>
-                <div class="small text-muted">{{::att.size_bytes}} bytes &middot; {{::att.sys_created_on}}</div>
-              </li>
-            </ul>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="panel panel-info">
-        <div class="panel-heading"><strong>AI Extraction Status</strong></div>
-        <div class="panel-body">
-          <p><strong>Status:</strong> {{data.profile.extraction_status_display || data.profile.extraction_status || 'Not Started'}}</p>
+      <div class="im-card">
+        <div class="im-card-header">
+          <h3 class="im-card-title">AI Extraction Status</h3>
+          <span class="im-pill im-pill-neutral">{{data.profile.extraction_status_display || data.profile.extraction_status || 'Not Started'}}</span>
+        </div>
+        <div class="im-card-body">
           <p class="small text-muted" ng-if="data.profile.consent_timestamp">Consent recorded: {{::data.profile.consent_timestamp}}</p>
-          <div class="alert alert-warning small" style="margin-bottom:0;">
+          <div class="im-alert im-alert-warning" style="margin-bottom:0; font-size:12.5px;">
             <strong>Downstream Dependency (Member 4):</strong> Automated AI resume extraction is not yet connected. Uploaded PDFs are securely linked to your profile record.
           </div>
         </div>
@@ -151,9 +162,36 @@ export const imStudentProfileWidget = SPWidget({
   </div>
 </div>`,
     customCss: `
-.im-profile-wrap { padding: 16px 0; }
-.im-page-header { margin-bottom: 18px; }
-.im-page-header h2 { margin-top: 0; color: #1e3a5f; }`,
+.im-consent-box {
+  background: var(--im-surface-subtle);
+  border: 1px solid var(--im-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 16px 0 20px;
+}
+.im-consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 500;
+  font-size: 13.5px;
+  margin: 0;
+  cursor: pointer;
+}
+.im-att-list { display: flex; flex-direction: column; gap: 8px; }
+.im-att-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--im-border);
+  border-radius: 8px;
+  background: var(--im-bg);
+}
+.im-att-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.im-att-name { font-weight: 600; font-size: 13px; word-break: break-word; }
+.im-att-meta { font-size: 11.5px; color: var(--im-text-muted); }`,
     clientScript: `api.controller = function($scope) {
   var c = this;
   c.saving = false;

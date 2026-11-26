@@ -9,31 +9,32 @@ export const imAdviserReviewWidget = SPWidget({
     category: 'custom',
     description: 'Assigned adviser application review queue showing student qualifications, evidence, and confirmation readiness.',
     htmlTemplate: `
-<div class="im-adviser-wrap">
+<div class="im-wrap">
   <div class="im-page-header">
     <h2>Adviser Review Queue</h2>
-    <p class="text-muted">Only applications explicitly assigned to you (or all applications for Scoped Admin) are displayed via server-side ACLs.</p>
+    <p>Only applications explicitly assigned to you (or all applications for Scoped Admin) are displayed via server-side ACLs.</p>
   </div>
 
-  <div class="alert alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
+  <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
 
-  <div class="alert alert-info" ng-if="data.authorized">
+  <div class="im-alert im-alert-info" ng-if="data.authorized">
     <strong>Downstream Workflow Notice (Member 3):</strong> Adviser approval, rejection, information-request, and placement confirmation UI Actions/Flows will be wired in Member 3. This view surfaces assigned applications, student qualifications, and evidence status.
   </div>
 
-  <div class="alert alert-default" ng-if="data.authorized && data.applications.length === 0">
+  <div class="im-empty" ng-if="data.authorized && data.applications.length === 0">
+    <span class="fa fa-inbox" aria-hidden="true"></span>
     No applications are currently assigned to your review queue.
   </div>
 
-  <div class="panel panel-default" ng-if="data.authorized" ng-repeat="app in data.applications track by app.sys_id">
-    <div class="panel-heading clearfix">
-      <strong>{{::app.number}} &mdash; {{::app.student_name}}</strong> ({{::app.placement_title}})
-      <span class="pull-right">
-        <span class="label label-primary">State: {{::app.state_display}}</span>
-        <span class="label label-default">Outcome: {{::app.outcome_display}}</span>
-      </span>
+  <div class="im-card" ng-if="data.authorized" ng-repeat="app in data.applications track by app.sys_id">
+    <div class="im-card-header">
+      <h3 class="im-card-title">{{::app.number}} &mdash; {{::app.student_name}} <span class="text-muted" style="font-weight:400;">({{::app.placement_title}})</span></h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="im-pill im-pill-primary">State: {{::app.state_display}}</span>
+        <span class="im-pill im-pill-neutral">Outcome: {{::app.outcome_display}}</span>
+      </div>
     </div>
-    <div class="panel-body">
+    <div class="im-card-body">
       <div class="row">
         <div class="col-md-6">
           <p><strong>Academic Program:</strong> {{::app.student_program}} (Year {{::app.student_year}})</p>
@@ -46,9 +47,9 @@ export const imAdviserReviewWidget = SPWidget({
           <p><strong>Institutional Verified:</strong> {{app.institutional_verified ? 'Yes' : 'No'}}</p>
           <p><strong>Evidence Items ({{app.evidence.length}}):</strong></p>
           <ul class="list-unstyled small" ng-if="app.evidence.length > 0">
-            <li ng-repeat="ev in app.evidence track by ev.sys_id">
+            <li ng-repeat="ev in app.evidence track by ev.sys_id" style="margin-bottom:6px;">
               &bull; {{::ev.requirement}} &mdash;
-              <span class="label" ng-class="ev.verified ? 'label-success' : 'label-warning'">
+              <span class="im-pill" ng-class="ev.verified ? 'im-pill-success' : 'im-pill-warning'">
                 {{ev.verified ? 'Verified' : 'Unverified'}}
               </span>
             </li>
@@ -59,7 +60,7 @@ export const imAdviserReviewWidget = SPWidget({
     </div>
   </div>
 </div>`,
-    customCss: `.im-adviser-wrap { padding: 16px 0; }`,
+    customCss: ``,
     serverScript: `(function() {
   var isAdviser = gs.hasRole('${ROLES.ADVISER}');
   var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
