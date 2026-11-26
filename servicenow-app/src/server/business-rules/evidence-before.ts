@@ -1,5 +1,5 @@
 import { GlideRecord } from '@servicenow/glide'
-import { APP_STATE, TABLES } from '../lib/constants'
+import { APP_STATE, TABLES } from '../lib/constants.ts'
 import {
     abortWithError,
     getCurrentUserId,
@@ -10,7 +10,7 @@ import {
     isPlatformAdmin,
     isTruthy,
     nowUtcString,
-} from '../lib/auth'
+} from '../lib/auth.ts'
 
 const STUDENT_EDITABLE_APP_STATES: ReadonlySet<string> = new Set([
     APP_STATE.DRAFT,
@@ -19,6 +19,14 @@ const STUDENT_EDITABLE_APP_STATES: ReadonlySet<string> = new Set([
 ])
 
 export function validateEvidenceBeforeSave(current: GlideRecord, previous: GlideRecord): void {
+    try {
+        _validateEvidenceBeforeSaveImpl(current, previous)
+    } catch (err) {
+        abortWithError(current, `Application Evidence validation failed closed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+}
+
+function _validateEvidenceBeforeSaveImpl(current: GlideRecord, previous: GlideRecord): void {
     const currentUser = getCurrentUserId()
     const isAdmin = isInternMatchAdmin()
     const isNew = current.isNewRecord()
@@ -119,17 +127,29 @@ export function validateEvidenceBeforeSave(current: GlideRecord, previous: Glide
 }
 
 export function validateEvidenceBeforeDelete(current: GlideRecord): void {
-    if (isPlatformAdmin()) return
-    if (isTruthy(current.getValue('verified'))) {
-        abortWithError(current, 'Verified Application Evidence records cannot be deleted.')
-        return
-    }
-    if (!isInternMatchAdmin()) {
-        abortWithError(current, 'Students and advisers cannot delete Application Evidence records.')
+    try {
+        if (isPlatformAdmin()) return
+        if (isTruthy(current.getValue('verified'))) {
+            abortWithError(current, 'Verified Application Evidence records cannot be deleted.')
+            return
+        }
+        if (!isInternMatchAdmin()) {
+            abortWithError(current, 'Students and advisers cannot delete Application Evidence records.')
+        }
+    } catch (err) {
+        abortWithError(current, `Application Evidence delete validation failed closed: ${err instanceof Error ? err.message : String(err)}`)
     }
 }
 
 export function validateEvidenceAttachmentBeforeOp(current: GlideRecord): void {
+    try {
+        _validateEvidenceAttachmentBeforeOpImpl(current)
+    } catch (err) {
+        abortWithError(current, `Application Evidence attachment validation failed closed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+}
+
+function _validateEvidenceAttachmentBeforeOpImpl(current: GlideRecord): void {
     const tableName = String(current.getValue('table_name') || '')
     if (tableName !== TABLES.EVIDENCE) return
     if (isInternMatchAdmin()) return

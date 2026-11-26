@@ -1,5 +1,5 @@
 import { GlideRecord } from '@servicenow/glide'
-import { EXTRACTION_STATUS, PROFILE_STATUS, TABLES } from '../lib/constants'
+import { EXTRACTION_STATUS, PROFILE_STATUS, TABLES } from '../lib/constants.ts'
 import {
     abortWithError,
     getCurrentUserId,
@@ -8,7 +8,7 @@ import {
     isInternMatchAdmin,
     isTruthy,
     nowUtcString,
-} from '../lib/auth'
+} from '../lib/auth.ts'
 
 const PRIVILEGED_PROFILE_FIELDS = [
     'profile_status',
@@ -20,6 +20,14 @@ const PRIVILEGED_PROFILE_FIELDS = [
 ] as const
 
 export function validateProfileBeforeSave(current: GlideRecord, previous: GlideRecord): void {
+    try {
+        _validateProfileBeforeSaveImpl(current, previous)
+    } catch (err) {
+        abortWithError(current, `Student Profile validation failed closed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+}
+
+function _validateProfileBeforeSaveImpl(current: GlideRecord, previous: GlideRecord): void {
     const currentUser = getCurrentUserId()
     const isAdmin = isInternMatchAdmin()
     const isNew = current.isNewRecord()

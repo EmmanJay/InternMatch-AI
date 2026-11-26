@@ -1,10 +1,18 @@
 import { gs, GlideRecord } from '@servicenow/glide'
-import { abortWithError, isInternMatchAdmin, isTruthy, nowUtcString } from '../lib/auth'
-import { evaluateEligibility } from '../lib/eligibility'
+import { abortWithError, isInternMatchAdmin, isTruthy, nowUtcString } from '../lib/auth.ts'
+import { evaluateEligibility } from '../lib/eligibility.ts'
 
 const TRUSTED_REC_SESSION_KEY = 'im_rec_trusted_write'
 
 export function validatePlacementBeforeSave(current: GlideRecord): void {
+    try {
+        _validatePlacementBeforeSaveImpl(current)
+    } catch (err) {
+        abortWithError(current, `Internship Placement validation failed closed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+}
+
+function _validatePlacementBeforeSaveImpl(current: GlideRecord): void {
     if (!isInternMatchAdmin()) {
         abortWithError(current, 'Only InternMatch administrators may create or modify Internship Placements.')
         return
@@ -22,16 +30,36 @@ export function validatePlacementBeforeSave(current: GlideRecord): void {
 }
 
 export function validateRequirementBeforeSave(current: GlideRecord): void {
-    if (!isInternMatchAdmin()) {
-        abortWithError(current, 'Only InternMatch administrators may create or modify Placement Requirements.')
-        return
+    try {
+        if (!isInternMatchAdmin()) {
+            abortWithError(current, 'Only InternMatch administrators may create or modify Placement Requirements.')
+            return
+        }
+    } catch (err) {
+        abortWithError(current, `Placement Requirement validation failed closed: ${err instanceof Error ? err.message : String(err)}`)
     }
 }
 
 export function validateRecommendationBeforeSave(current: GlideRecord): void {
+    try {
+        _validateRecommendationBeforeSaveImpl(current)
+    } catch (err) {
+        abortWithError(current, `Recommendation validation failed closed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+}
+
+function _validateRecommendationBeforeSaveImpl(current: GlideRecord): void {
     const isAdmin = isInternMatchAdmin()
-    const sessionToken = String(gs.getSession().getClientData(TRUSTED_REC_SESSION_KEY) || '')
-    const isTrustedWriter = sessionToken === 'authorized'
+    const studentProfileId = String(current.getValue('student') || '')
+    const placementId = String(current.getValue('placement') || '')
+    const expectedToken = studentProfileId && placementId ? `authorized:${studentProfileId}:${placementId}` : ''
+    const session = gs.getSession()
+    const sessionToken = String(session.getClientData(TRUSTED_REC_SESSION_KEY) || '')
+    const isTrustedWriter = Boolean(expectedToken && sessionToken === expectedToken)
+    if (sessionToken) {
+        // Consume immediately so a stale marker can never authorize a subsequent write
+        session.putClientData(TRUSTED_REC_SESSION_KEY, '')
+    }
 
     // Enforce server-side authorization even when GlideRecord bypasses ACL evaluation
     if (!isAdmin && !isTrustedWriter) {
@@ -42,8 +70,6 @@ export function validateRecommendationBeforeSave(current: GlideRecord): void {
         return
     }
 
-    const studentProfileId = String(current.getValue('student') || '')
-    const placementId = String(current.getValue('placement') || '')
     if (!studentProfileId || !placementId) {
         abortWithError(current, 'Student Profile and Internship Placement are required for Recommendation records.')
         return

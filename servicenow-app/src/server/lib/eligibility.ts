@@ -1,6 +1,6 @@
 import { GlideRecord } from '@servicenow/glide'
-import { APP_STATE, PLACEMENT_APPROVAL, PLACEMENT_OUTCOME, TABLES } from './constants'
-import { isTruthy, todayUtcDateString } from './auth'
+import { APP_STATE, PLACEMENT_APPROVAL, PLACEMENT_OUTCOME, TABLES } from './constants.ts'
+import { isTruthy, todayUtcDateString } from './auth.ts'
 
 export interface EligibilityResult {
     eligible: boolean

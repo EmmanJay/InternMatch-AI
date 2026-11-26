@@ -236,11 +236,12 @@ InternMatchEligibilityService.prototype = {
 
         var insertedId = '';
         var session = gs.getSession();
-        session.putClientData(this.TRUSTED_REC_KEY, 'authorized');
+        var trustedToken = 'authorized:' + String(payload.student) + ':' + String(payload.placement);
+        session.putClientData(this.TRUSTED_REC_KEY, trustedToken);
         try {
             insertedId = String(recGr.insert() || '');
         } finally {
-            session.clearClientData(this.TRUSTED_REC_KEY);
+            session.putClientData(this.TRUSTED_REC_KEY, '');
         }
 
         return {

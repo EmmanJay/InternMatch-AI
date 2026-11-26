@@ -7,7 +7,7 @@ import {
     TABLES,
     TERMINAL_OUTCOMES,
     WITHDRAWABLE_STATES,
-} from '../lib/constants'
+} from '../lib/constants.ts'
 import {
     abortWithError,
     getCurrentUserId,
@@ -18,8 +18,8 @@ import {
     isPlatformAdmin,
     isTruthy,
     nowUtcString,
-} from '../lib/auth'
-import { evaluateEligibility } from '../lib/eligibility'
+} from '../lib/auth.ts'
+import { evaluateEligibility } from '../lib/eligibility.ts'
 
 const SYSTEM_MANAGED_APP_FIELDS = [
     'number',
@@ -95,6 +95,14 @@ function hasAllMandatoryEvidenceVerified(appSysId: string, placementSysId: strin
 }
 
 export function validateApplicationBeforeSave(current: GlideRecord, previous: GlideRecord): void {
+    try {
+        _validateApplicationBeforeSaveImpl(current, previous)
+    } catch (err) {
+        abortWithError(current, `Placement Application validation failed closed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+}
+
+function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: GlideRecord): void {
     const currentUser = getCurrentUserId()
     const isAdmin = isInternMatchAdmin()
     const isSysAdmin = isPlatformAdmin()
@@ -143,7 +151,7 @@ export function validateApplicationBeforeSave(current: GlideRecord, previous: Gl
             if (isNew) {
                 const val = String(current.getValue(field) || '')
                 const allowedDefault =
-                    field === 'number' ||
+                    (field === 'number' && (!val || /^IMA\d{5,}$/.test(val))) ||
                     (field === 'reminder_count' && (!val || val === '0'))
                 if (val && !allowedDefault) {
                     abortWithError(current, `Field '${field}' is system-managed and cannot be set directly.`)

@@ -39,6 +39,7 @@ export const x_2320703_internma_app = Table({
             label: 'Number',
             maxLength: 40,
             readOnly: true,
+            default: 'javascript:global.getNextObjNumberPadded();',
         }),
         student: ReferenceColumn({
             label: 'Student Profile',

@@ -1,5 +1,5 @@
 import { gs, GlideDateTime, GlideRecord } from '@servicenow/glide'
-import { ROLES, TABLES } from './constants'
+import { ROLES, TABLES } from './constants.ts'
 
 export function getCurrentUserId(): string {
     return String(gs.getUserID() || '')
