@@ -73,11 +73,21 @@ export const imAdviserReviewWidget = SPWidget({
           <p><strong>Institutional Verified:</strong> {{app.institutional_verified ? 'Yes' : 'No'}}</p>
           <p><strong>Evidence Items ({{app.evidence.length}}):</strong></p>
           <ul class="list-unstyled small" ng-if="app.evidence.length > 0">
-            <li ng-repeat="ev in app.evidence track by ev.sys_id" style="margin-bottom:6px;">
-              &bull; {{::ev.requirement}} &mdash;
-              <span class="im-pill" ng-class="ev.verified ? 'im-pill-success' : 'im-pill-warning'">
-                {{ev.verified ? 'Verified' : 'Unverified'}}
-              </span>
+            <li ng-repeat="ev in app.evidence track by ev.sys_id" style="margin-bottom:8px; padding:6px 8px; border:1px solid var(--im-border); border-radius:6px; background:var(--im-bg);">
+              <div>
+                <strong>{{::ev.requirement}}</strong> &mdash;
+                <span class="im-pill" ng-class="ev.verified ? 'im-pill-success' : 'im-pill-warning'">
+                  {{ev.verified ? 'Verified' : 'Unverified'}}
+                </span>
+              </div>
+              <div class="text-muted" ng-if="ev.submitted_notes" style="margin-top:3px;">Notes: {{::ev.submitted_notes}}</div>
+              <div class="text-muted" ng-if="ev.attachments && ev.attachments.length > 0" style="margin-top:3px;">
+                Files ({{ev.attachments.length}}):
+                <span ng-repeat="att in ev.attachments track by att.sys_id">
+                  <a ng-href="/sys_attachment.do?sys_id={{::att.sys_id}}" target="_blank" rel="noopener">{{::att.file_name}}</a><span ng-if="!$last">, </span>
+                </span>
+              </div>
+              <div class="text-muted" ng-if="!ev.attachments || ev.attachments.length === 0" style="margin-top:3px;">No files attached.</div>
             </li>
           </ul>
           <p class="small text-muted" ng-if="app.evidence.length === 0">No evidence records linked yet.</p>
@@ -129,10 +139,26 @@ export const imAdviserReviewWidget = SPWidget({
     evGr.addQuery('application', appId);
     evGr.query();
     while (evGr.next()) {
+      var evId = evGr.getUniqueValue();
+      var attList = [];
+      var attGr = new GlideRecord('sys_attachment');
+      attGr.addQuery('table_name', '${TABLES.EVIDENCE}');
+      attGr.addQuery('table_sys_id', evId);
+      attGr.orderByDesc('sys_created_on');
+      attGr.query();
+      while (attGr.next()) {
+        attList.push({
+          sys_id: attGr.getUniqueValue(),
+          file_name: String(attGr.getValue('file_name') || ''),
+          size_bytes: String(attGr.getValue('size_bytes') || '0')
+        });
+      }
       evList.push({
-        sys_id: evGr.getUniqueValue(),
+        sys_id: evId,
         requirement: String(evGr.getDisplayValue('requirement') || 'Evidence'),
-        verified: evGr.getValue('verified') == '1' || evGr.getValue('verified') === 'true'
+        submitted_notes: String(evGr.getValue('submitted_notes') || ''),
+        verified: evGr.getValue('verified') == '1' || evGr.getValue('verified') === 'true',
+        attachments: attList
       });
     }
 

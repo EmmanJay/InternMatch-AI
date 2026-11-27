@@ -518,10 +518,57 @@ export const imStudentProfileWidget = SPWidget({
       populateResponse(profGr);
       return;
     }
-    var fileName = String(input.fileName || '').trim();
-    var b64 = String(input.base64Data || '').trim();
-    if (!fileName || fileName.toLowerCase().slice(-4) !== '.pdf' || !b64) {
-      data.errorMsg = 'Invalid PDF resume upload payload.';
+
+    var MAX_BYTES = 5 * 1024 * 1024;
+    var rawName = String(input.fileName || '').trim();
+    var fileName = rawName.replace(/[\\\\/]+/g, '_');
+    var b64 = String(input.base64Data || '').replace(/\\s+/g, '');
+
+    if (!fileName || fileName.indexOf('..') !== -1 || fileName.toLowerCase().slice(-4) !== '.pdf') {
+      data.errorMsg = 'Invalid file name: only PDF (.pdf) resume files are permitted.';
+      populateResponse(profGr);
+      return;
+    }
+    if (!b64 || b64.length < 8 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+      data.errorMsg = 'Upload rejected: empty or malformed base64 file payload.';
+      populateResponse(profGr);
+      return;
+    }
+
+    var padding = b64.slice(-2) === '==' ? 2 : (b64.slice(-1) === '=' ? 1 : 0);
+    var byteLen = (b64.length * 3) / 4 - padding;
+    if (byteLen <= 0) {
+      data.errorMsg = 'Upload rejected: resume file is empty.';
+      populateResponse(profGr);
+      return;
+    }
+    if (byteLen > MAX_BYTES) {
+      data.errorMsg = 'Upload rejected: resume file exceeds the 5 MB server-side size limit.';
+      populateResponse(profGr);
+      return;
+    }
+
+    // Pure scoped base64 header check for PDF magic signature (%PDF- = 0x25 0x50 0x44 0x46 0x2D)
+    function decodePrefixBytes(b64Str, count) {
+      var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+      var out = [];
+      for (var i = 0; i < b64Str.length && out.length < count; i += 4) {
+        var c0 = alphabet.indexOf(b64Str.charAt(i));
+        var c1 = alphabet.indexOf(b64Str.charAt(i + 1));
+        var c2 = alphabet.indexOf(b64Str.charAt(i + 2));
+        var c3 = alphabet.indexOf(b64Str.charAt(i + 3));
+        if (c0 < 0 || c1 < 0) break;
+        out.push((c0 << 2) | (c1 >> 4));
+        if (c2 >= 0 && out.length < count) out.push(((c1 & 15) << 4) | (c2 >> 2));
+        if (c3 >= 0 && out.length < count) out.push(((c2 & 3) << 6) | c3);
+      }
+      return out;
+    }
+
+    var hdr = decodePrefixBytes(b64.substring(0, 12), 5);
+    var isPdfSig = hdr.length >= 5 && hdr[0] === 37 && hdr[1] === 80 && hdr[2] === 68 && hdr[3] === 70 && hdr[4] === 45;
+    if (!isPdfSig) {
+      data.errorMsg = 'Upload rejected: file content does not begin with a valid PDF (%PDF-) header signature.';
       populateResponse(profGr);
       return;
     }
