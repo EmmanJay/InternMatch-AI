@@ -31,10 +31,28 @@ export const imPortalHeader = SPHeaderFooter({
       </div>
     </div>
     <div class="im-nav-right">
-      <div class="im-user-meta" ng-if="data.loggedIn">
-        <span class="im-role-pill">{{::data.roleLabel}}</span>
-        <span class="im-user-name">{{::data.userName}}</span>
-        <a class="im-logout-link" href="/logout.do">Sign out</a>
+      <div class="im-profile-menu" ng-if="data.loggedIn">
+        <button type="button" class="im-profile-trigger" ng-click="c.userMenuOpen = !c.userMenuOpen" aria-expanded="{{c.userMenuOpen}}" aria-haspopup="true">
+          <span class="im-avatar" aria-hidden="true">{{::data.userInitials}}</span>
+          <span class="im-user-name">{{::data.userName}}</span>
+          <span class="im-role-pill">{{::data.roleLabel}}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div class="im-dropdown" ng-if="c.userMenuOpen" role="menu">
+          <div class="im-dropdown-head">
+            <div class="im-dropdown-name">{{::data.userName}}</div>
+            <div class="im-dropdown-role">Role: {{::data.roleLabel}}</div>
+          </div>
+          <a ng-if="data.canStudent" class="im-dropdown-item" href="?id=im_profile" ng-click="c.userMenuOpen = false" role="menuitem">
+            Profile &amp; Resume
+          </a>
+          <div class="im-dropdown-sep"></div>
+          <a class="im-dropdown-item im-dropdown-danger" href="/logout.do" role="menuitem">
+            Sign out
+          </a>
+        </div>
       </div>
       <button type="button" class="im-nav-toggle" ng-click="c.menuOpen = !c.menuOpen" aria-label="Toggle navigation">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -136,32 +154,86 @@ export const imPortalHeader = SPHeaderFooter({
   color: var(--im-primary);
   font-weight: 600;
 }
-.im-user-meta {
-  display: flex;
+.im-profile-menu {
+  position: relative;
+}
+.im-profile-trigger {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  padding: 5px 10px 5px 6px;
+  background: var(--im-surface);
+  border: 1px solid var(--im-border);
+  border-radius: 999px;
+  cursor: pointer;
   font-size: 13px;
+  color: var(--im-text);
+  transition: var(--im-transition);
+}
+.im-profile-trigger:hover {
+  background: var(--im-surface-subtle);
+  border-color: var(--im-border-strong);
+}
+.im-profile-trigger:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.2);
+}
+.im-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--im-primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.02em;
 }
 .im-user-name { color: var(--im-text); font-weight: 500; }
 .im-role-pill {
   background: var(--im-surface-subtle);
   color: var(--im-text-muted);
   border: 1px solid var(--im-border);
-  padding: 2px 9px;
+  padding: 1px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
 }
-.im-logout-link {
-  color: var(--im-text-muted);
-  text-decoration: none;
-  font-size: 12.5px;
-  padding: 5px 9px;
-  border-radius: 6px;
+.im-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 210px;
+  background: var(--im-surface);
   border: 1px solid var(--im-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1);
+  padding: 6px;
+  z-index: 200;
+}
+.im-dropdown-head {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--im-border);
+  margin-bottom: 4px;
+}
+.im-dropdown-name { font-size: 13px; font-weight: 600; color: var(--im-text); }
+.im-dropdown-role { font-size: 11.5px; color: var(--im-text-muted); margin-top: 2px; }
+.im-dropdown-sep { height: 1px; background: var(--im-border); margin: 4px 0; }
+.im-dropdown-item {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--im-text);
+  text-decoration: none;
   transition: var(--im-transition);
 }
-.im-logout-link:hover { color: var(--im-text); background: var(--im-surface-subtle); text-decoration: none; }
+.im-dropdown-item:hover { background: var(--im-surface-subtle); color: var(--im-text); text-decoration: none; }
+.im-dropdown-danger { color: var(--im-danger); }
+.im-dropdown-danger:hover { background: var(--im-danger-soft); color: var(--im-danger); }
 @media (max-width: 900px) {
   .im-nav-toggle { display: inline-flex; align-items: center; }
   .im-nav-links {
@@ -174,14 +246,32 @@ export const imPortalHeader = SPHeaderFooter({
   }
   .im-nav-links.open { display: flex; }
 }`,
-    clientScript: `api.controller = function($location) {
+    clientScript: `api.controller = function($location, $document, $scope) {
   var c = this;
   c.menuOpen = false;
+  c.userMenuOpen = false;
   c.currentPage = ($location.search() && $location.search().id) ? $location.search().id : 'im_home';
+
+  function onDocClick(evt) {
+    if (!c.userMenuOpen) return;
+    var target = evt && evt.target;
+    if (target && target.closest && !target.closest('.im-profile-menu')) {
+      c.userMenuOpen = false;
+      $scope.$applyAsync();
+    }
+  }
+  $document.on('click', onDocClick);
+  $scope.$on('$destroy', function() {
+    $document.off('click', onDocClick);
+  });
 };`,
     serverScript: `(function() {
   data.loggedIn = gs.isLoggedIn();
   data.userName = gs.getUserDisplayName() || gs.getUserName();
+  var parts = String(data.userName || 'U').trim().split(/\s+/);
+  data.userInitials = parts.length >= 2
+    ? (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase()
+    : String(data.userName || 'U').substring(0, 2).toUpperCase();
   var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
   var isAdviser = gs.hasRole('${ROLES.ADVISER}');
   var isStudent = gs.hasRole('${ROLES.STUDENT}');
