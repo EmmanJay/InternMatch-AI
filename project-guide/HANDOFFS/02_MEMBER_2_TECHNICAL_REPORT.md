@@ -5,107 +5,72 @@
 - **Target PDI:** `https://dev488399.service-now.com` (auth alias: `internmatch-pdi`)
 - **Application Scope:** `x_2320703_internma` (`sys_id: d9a1a8db960f45ce9069ceacb22ba990`)
 - **ServiceNow SDK:** `@servicenow/sdk@4.14.3` (`@servicenow/glide@27.0.5`)
-- **Current Stage:** Stage 2 — Local Implementation Complete (Ready for Stage 3 Controlled Deployment)
-- **Readiness Status:** Local Implementation & `now-sdk build --frozenKeys` PASS (`internmatch-pdi` local auth pending user setup)
-- **Approval Status:** Awaiting human authorization to commit deployment checkpoint, create recovery bundle, and deploy to `internmatch-pdi`
+- **Current Stage:** Stage 7 — Final Handoff and Integration
+- **Readiness Status:** All Automated Checks, Regressions, and Manual UI Tests (`P01`–`P08`) **PASS**
+- **Approval Status:** Human-authorized for Stage 7 Final Handoff & Integration (`2026-11-27`)
 
 ---
 
-## 1. Preflight Verification Summary
+## 1. Preflight & Scope Summary
 
 - **Preceding Member Handoff:** `project-guide/HANDOFFS/01_MEMBER_1_HANDOFF.md` verified — **APPROVED FOR MEMBER 2 HANDOFF** (`2026-11-27`), merged into `main` via PR #1 (`c3d0f246f6481be2d33cde7551eec1735d69f8b3`).
-- **Git Branch:** `feature/portal` created from fresh, fast-forwarded `main`.
-- **Local Environment:**
-  - Node.js `v22.13.1`, npm `11.5.2` (Note: PowerShell execution policy blocks `.ps1` shims; use `.cmd` shims or `node_modules/.bin/now-sdk.cmd`).
-  - `npm ci` in `servicenow-app/` succeeded (`542` packages installed).
-  - `now-sdk --version`: `4.14.3`.
-  - `now-sdk build`: **PASS** (baseline Member 1 source).
-  - `now-sdk build --frozenKeys`: **In verification / PASS**.
-  - `now-sdk auth --list`: **No credentials found** — human operator must run `now-sdk auth --add https://dev488399.service-now.com --type basic --alias internmatch-pdi` and `now-sdk auth --use internmatch-pdi` before PDI queries or deployment.
-- **Authoritative Spec Note:** Binary extraction of `project-guide/REFERENCE/InternMatch_AI_Capstone_Documentation(8).docx` was not performed directly in-tool; exact extracted phase specifications in `project-guide/MEMBER_2_PORTAL/PHASE_*_YOUR_TASK.md` and `project-guide/HANDOFFS/01_MEMBER_1_HANDOFF.md` were used as the authoritative baseline.
+- **Member 1 Preservation:** All 6 scoped tables (`ws_access=false`, `accessibleFrom=package_private`), 3 scoped roles, Business Rules, ACLs, 4 `package_private` Script Includes, and retained synthetic fixtures (`im_student_a`, `im_student_b`, `im_adviser_1`, `im_adviser_2`, `im_admin`, `IM-PLC-*`, `IMA01048`, `fe5cf16d833c13103bd6c7b6feaad34a`) preserved untouched.
 
 ---
 
-## 2. SDK `4.14.3` Capability Assessment (Member 2 Portal Scope)
+## 2. Implemented Portal Artifacts (All SDK-Supported)
 
-Verified against `servicenow-app/node_modules/@servicenow/sdk-core/dist/service-portal/index.d.ts` and `00_GATE_0_READINESS_REPORT.md`:
+- `servicenow-app/src/fluent/portal/portal-shell.now.ts`: `ServicePortal` (`urlSuffix: 'internmatch'`, `sys_id: 11d402e146fa43949975104170103265`), `SPTheme` (global `:root` CSS design tokens, `Inter` + `JetBrains Mono`, `.im-hero-banner`, `.im-card`, `.im-pill`, `.im-table`), `SPHeaderFooter` (`im-portal-header` with SVG icons, SPA `$locationChangeSuccess` active underline, profile dropdown pill; `im-portal-footer`).
+- `servicenow-app/src/fluent/portal/home-widget.now.ts`: `im_home` (`im-role-home`) — Bento 2-column workspace overview with Academic Year hero header, live 4-step Internship Readiness tracker, featured approved placements, recent applications, and profile/AI status sidebar.
+- `servicenow-app/src/fluent/portal/student-profile.now.ts`: `im_profile` (`im-student-profile`) — Student profile form (`GlideRecordSecure`), client/server validation, program-aware skill hints, PDF resume upload (`GlideSysAttachment`), own-attachment **Remove** button, and Member 4 AI extraction dependency notice.
+- `servicenow-app/src/fluent/portal/placements-browse.now.ts`: `im_placements` (`im-placements-browse`) — Hero header with live stats, `InternMatchEligibilityService` deterministic filtering, clearly badged **MOCK PREVIEW (Member 4 AI Pending)** recommendations, search + `Eligible only` filter, and duplicate-safe Apply action.
+- `servicenow-app/src/fluent/portal/student-applications.now.ts`: `im_applications` (`im-student-applications`) — Hero header with stats, status filter tabs (`All`, `Active`, `Approved`, `Withdrawn / Rejected`), distinct `Approved` vs. `Placement Confirmed` / `placement_outcome` display, expandable detail drawer, `awaiting_information` resubmission panel, and `InternMatchStateGuard` withdrawal panel.
+- `servicenow-app/src/fluent/portal/adviser-review.now.ts`: `im_adviser` (`im-adviser-review`) — Restricted to `.adviser`/`.admin`, scoped via `GlideRecordSecure` to assigned applications, displaying applicant qualifications, evidence verification status, and Member 3 Workflow UI Action dependency notice.
+- `servicenow-app/src/fluent/portal/admin-dashboard.now.ts`: `im_admin` (`im-admin-dashboard`) — Server-side `.admin` enforcement, operational KPIs in hero strip, applications breakdown by state, and unassigned/AI failure diagnostics.
+- `servicenow-app/src/fluent/generated/keys.ts`: Updated and locked via `--frozenKeys`.
+- `testing/member_2/01_test_portal_metadata_and_security.js` & `testing/member_2/README.md`.
 
-| Artifact Category | Planned Fluent API | Classification | Notes / Constraints |
+---
+
+## 3. Build & Controlled Deployment History
+
+- **Final `now-sdk build` & `now-sdk build --frozenKeys`:** **PASS** (`2026-11-27`)
+- **Final Deployed Candidate SHA:** `0be345bd5f34ff03051b26cfca68b136fde26a98`
+- **Deployment Method:** `npx now-sdk install -a internmatch-pdi` (no `--reinstall`)
+- **Final Rollback Context:** `88b6787983b093103bd6c7b6feaad3c9`
+- **External Recovery Bundles:** `C:\Users\Florence\Documents\InternMatch-AI-Backups\member2-pre-deploy-*.bundle` (verified OK; stored outside Git)
+- **Earlier Checkpoint History on `feature/portal`:** `16381b4` (initial portal deploy, rollback `a3700b2d...`) → `d2b37e6` (remove attachment) → `c2e17e9` (initial UI overhaul) → `9c83a17` (Bento workspace) → `2a442f9` (profile dropdown) → `3313a3a` (white bg & navbar) → `a4237c3` (SPA active underline) → `e1156a6` (dashboard icons) → `0be345b` (academic hero headers across all 6 pages).
+
+---
+
+## 4. Automated & Regression Verification (Final Build `0be345b`)
+
+| Check | Scope / Identity | Result | Execution Record (`sys_script_execution_history`) |
 |---|---|---|---|
-| **Service Portal & Theme** | `ServicePortal`, `SPTheme`, `SPHeaderFooter` | **SDK-supported** | Root portal (`urlSuffix: 'internmatch'`), branding, header/footer navigation |
-| **Portal Pages & Layouts** | `SPPage`, `SPPageRouteMap` | **SDK-supported** | Role-aware landing/routing, student/adviser/admin pages |
-| **Portal Widgets** | `SPWidget` | **SDK-supported** | Server scripts MUST use `GlideRecordSecure` and `InternMatch*` Script Includes (`ws_access=false`, no direct Table API) |
-| **Portal Menus** | `SPMenu` | **SDK-supported** | Role-based header navigation items |
-| **Role Visibility** | `SPPage.roles`, `SPWidget.roles`, `SPInstance.roles` | **SDK-supported** | Paired with server-side `Acl` / `GlideRecordSecure` enforcement (UI hiding alone is never sufficient) |
-| **User Criteria** | `Record({ table: 'user_criteria', ... })` | **Partial** | `SPPage.d.ts` exposes `roles` directly; M2M `user_criteria` records via `Record()` or PDI-native if needed |
-| **Automated Tests (ATF)** | `Test`, `TestSuite` | **SDK-supported** | Impersonated server-side / widget-server-logic / isolation tests under `testing/member_2/` |
+| `testing/member_2/01_test_portal_metadata_and_security.js` | `x_2320703_internma` | **24/24 PASS** (`internmatch` portal, 6 pages, 6 widgets, 6 `ws_access=false` tables, 5 retained users) | `f0e67cb983b093103bd6c7b6feaad3ee` |
+| `testing/member_1/02_test_cross_scope_global.js` | `global` | **4/4 Script Includes blocked** (`package_private` isolation preserved) | `c2e6fcb983b093103bd6c7b6feaad35e` |
+| `testing/member_1/03_test_invariants_scoped.js` | `x_2320703_internma` | **11/11 PASS** (Member 1 BRs, eligibility, unique constraints, state guards) | `9fe6fcb983b093103bd6c7b6feaad38b` |
 
 ---
 
-## 3. Implementation Plan (Member 2 Scope Only)
+## 5. Mandatory Manual UI Verification (`P01`–`P08`)
 
-All Portal components will live under `servicenow-app/src/fluent/portal/` (and `servicenow-app/src/server/portal/` if helper modules are used), preserving all Member 1 tables, ACLs, Business Rules, and Script Includes untouched.
+Tested live on `https://dev488399.service-now.com/internmatch` by the human operator (`2026-11-27`):
 
-1. **Portal Shell, Theme, Menu & Role-Based Routing (`Phase 1`, `P01`, `P07`):**
-   - `ServicePortal` (`internmatch`), `SPTheme`, `SPHeaderFooter`, and `SPMenu` with role-filtered navigation links (`Student`, `Adviser`, `Admin`).
-   - Role-based home/landing widget or `SPPageRouteMap` routing `x_2320703_internma.student`, `.adviser`, and `.admin` to their respective dashboards, preventing UI16 empty-stack redirects.
-2. **Student Profile & Resume Upload Page (`Phase 1`, `P02`, `P03`, `P04`):**
-   - Authenticated profile form (`program`, `year_level`, `skills`, `interests`, `preferred_industry`, `preferred_location`, `availability`, `consent_given`) with client-side validation + server-side `GlideRecordSecure` persistence.
-   - Resume PDF upload control (`sys_attachment` linked to student's `x_2320703_internma_profile` record) with strict ownership/type validation; AI extraction status displayed as **read-only / pending Member 4 AI integration** (labeled clearly as downstream dependency, never claimed live).
-3. **Placements Browse & Recommendations Page (`Phase 3`, `P05`):**
-   - Approved & active placements list filtered via `InternMatchEligibilityService.getApprovedPlacementsForStudent(profileSysId)` and `checkEligibility(...)` showing eligibility status and missing requirements.
-   - Recommendations view reading `x_2320703_internma_rec` (when present) or clearly labeled **Mock / Sample Recommendation Preview** until Member 4 connects live AI matching (no auto-submit or auto-approval).
-4. **Student Apply, My Applications, Resubmission & Withdrawal (`Phase 4`, `Phase 5`, `Phase 7`, `Phase 8`, `P06`):**
-   - Apply modal/action creating `x_2320703_internma_app` via `GlideRecordSecure` with duplicate/eligibility feedback.
-   - My Applications view clearly distinguishing `Approved` vs. `Placement Confirmed` vs. `placement_outcome` (`None`, `Placement Confirmed`, `Not Placed`, `Completed`).
-   - Resubmission UI for `awaiting_information` applications (updating `student_resubmission_notes` + unverified evidence attachments; Member 3 Flow dependency noted for automatic `awaiting_information` → `under_adviser_review` transition).
-   - Withdrawal confirmation UI for withdrawable states (`submitted`, `under_adviser_review`, `awaiting_information`) with mandatory `withdrawal_reason`, blocking `approved` and terminal states.
-5. **Adviser Review Interface (`Phase 4`, `Phase 5`, `Phase 8`, `P07`):**
-   - Restricted to `x_2320703_internma.adviser` (and `.admin`), displaying only applications where `adviser == gs.getUserID()` (or all for `.admin`) via `GlideRecordSecure`.
-   - Displays student qualifications, evidence attachments, and distinct approval vs. host-confirmation status (`host_accepted`, `institutional_verified`, `placement_outcome`). Downstream Member 3 UI Actions/Flows clearly noted.
-6. **Admin Supervision Dashboard (`Phase 9`, `P07`, `P08`):**
-   - Restricted to `x_2320703_internma.admin`, showing operational counts (student profiles, approved/active placements, applications by state, pending adviser approvals, confirmed placements, extraction/AI status summaries) via `GlideRecordSecure` / `GlideAggregate`.
-   - Responsive Bootstrap layout & clear empty/error states across all pages (`P08`).
+| Test ID | Scenario | Identities | Result | Notes |
+|---|---|---|---|---|
+| **P01** | Portal loads | `im_student_a` | **PASS** | Portal loads cleanly with student navigation and zero errors |
+| **P02** | Student profile form | `im_student_a` | **PASS** | Profile saves (`Ready for Review`) and persists after refresh |
+| **P03** | Invalid portal input | `im_student_a` | **PASS** | Missing required fields blocked with readable validation; valid data preserved |
+| **P04** | Resume upload surface | `im_student_a`, `im_student_b` | **PASS (Attachment)** / **BLOCKED (AI Extraction)** | PDF attaches to own profile, Remove works, isolated from `im_student_b`; AI extraction is Member 4 downstream dependency |
+| **P05** | Placements & recommendations UI | `im_student_a` | **PASS** | Approved placements render, unapproved hidden, eligibility accurate, mock recommendations clearly badged |
+| **P06** | Application UI | `im_student_a` | **PASS** | Application created once with `IMA` number and `Submitted` state; visible in Applications |
+| **P07** | Role navigation | `im_student_a`, `im_adviser_1`, `im_admin` | **PASS** | Role-specific menus/pages work; restricted direct URLs denied |
+| **P08** | Responsive & errors | `im_student_a`, `im_student_b` | **PASS** | Mobile viewport & empty/search states render cleanly |
 
 ---
 
-## 4. Automated Testing Plan (`testing/member_2/`)
+## 6. Known Limitations & Downstream Dependencies
 
-1. **Static & Build Verification:** `now-sdk build` and `now-sdk build --frozenKeys` after key generation.
-2. **Read-Only PDI Metadata Audits:** `now-sdk query` on `sp_portal`, `sp_page`, `sp_widget`, `sp_header_footer`, `sp_menu`, `sp_instance`.
-3. **Impersonated Server-Side / Widget Logic & Isolation Tests (`testing/member_2/` + ATF):**
-   - Profile create/update persistence & invalid input rejection (`im_student_a`).
-   - Cross-student isolation (`im_student_a` vs. `im_student_b` on profiles, applications, and resume attachments).
-   - Approved/active placement filtering (`IM-PLC-UNAPPROVED-1` hidden from students).
-   - Assigned vs. unassigned adviser isolation (`im_adviser_1` vs. `im_adviser_2`).
-   - Admin dashboard access allowed for `im_admin`, denied for `im_student_a` and `im_adviser_1`.
-   - Member 1 regression suite rerun (`testing/member_1/` + ATF `01`–`08`).
-4. **Mandatory Manual UI Verification (`P01`–`P08`):**
-   - Guided one scenario at a time in the live browser on `dev488399.service-now.com` after Stage 3 deployment.
-
----
-
-## 5. Build, Deployment & Test Records
-
-- **Baseline `now-sdk build`:** PASS (`2026-11-27`)
-- **Stage 2 `now-sdk build` (with Portal artifacts):** PASS (`2026-11-27`)
-- **Stage 2 `now-sdk build --frozenKeys`:** PASS (`2026-11-27`)
-- **Implemented Source Artifacts (All SDK-Supported):**
-  - `servicenow-app/src/fluent/portal/portal-shell.now.ts` (`im_portal_header`, `im_portal_footer`, `im_portal_theme`, `im_portal` at `/internmatch`)
-  - `servicenow-app/src/fluent/portal/home-widget.now.ts` (`im_page_home` / `im_home`, `im_widget_role_home`)
-  - `servicenow-app/src/fluent/portal/student-profile.now.ts` (`im_page_profile` / `im_profile`, `im_widget_student_profile`)
-  - `servicenow-app/src/fluent/portal/placements-browse.now.ts` (`im_page_placements` / `im_placements`, `im_widget_placements_browse`)
-  - `servicenow-app/src/fluent/portal/student-applications.now.ts` (`im_page_applications` / `im_applications`, `im_widget_student_applications`)
-  - `servicenow-app/src/fluent/portal/adviser-review.now.ts` (`im_page_adviser` / `im_adviser`, `im_widget_adviser_review`)
-  - `servicenow-app/src/fluent/portal/admin-dashboard.now.ts` (`im_page_admin` / `im_admin`, `im_widget_admin_dashboard`)
-  - `servicenow-app/src/fluent/generated/keys.ts` (updated with new portal metadata keys)
-  - `testing/member_2/01_test_portal_metadata_and_security.js` & `testing/member_2/README.md`
-- **Deployments:** None yet (Stage 3 pending)
-- **Defects:** None yet
-
----
-
-## 6. Recommended Next Action
-
-1. Human operator configures `internmatch-pdi` credentials locally (`.\node_modules\.bin\now-sdk.cmd auth --add https://dev488399.service-now.com --type basic --alias internmatch-pdi` and `auth --use internmatch-pdi`).
-2. Human operator authorizes **Stage 3 (Controlled Deployment)**: create local recovery `.bundle` outside Git, commit the deployment checkpoint on `feature/portal`, and run `now-sdk install -a internmatch-pdi` (no `--reinstall`).
+1. **Member 3 (Workflow & Security):** Automated transitions (`submitted` → `under_adviser_review`, `awaiting_information` → `under_adviser_review`), adviser Approve/Reject/Request Info/Confirm Placement UI Actions & Flows, scheduled reminders, notifications, and mandatory pre-release verified attachment protection remain owned by Member 3.
+2. **Member 4 (AI Integration):** Live resume PDF extraction (`extraction_*` fields on `profile`) and AI recommendation generation (`x_2320703_internma_rec`) remain owned by Member 4; the Portal currently displays clearly labeled deterministic/mock previews.
