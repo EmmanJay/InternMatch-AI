@@ -258,8 +258,8 @@
         // --- B. Student A: Mock score format, cross-student isolation, verified evidence lock ---
         withUser(studentAId, function () {
             var aPlc = runWidgetServerScript('im-placements-browse', null);
-            var mockFmtOk = !aPlc.recommendationsAreMock || (aPlc.recommendations.length > 0 && aPlc.recommendations[0].score_display.indexOf('% (Mock)') !== -1);
-            assert('M2-RT-REC-02', mockFmtOk, 'Mock score format verified: ' + (aPlc.recommendations[0] ? aPlc.recommendations[0].score_display : 'n/a'));
+            var mockFmtOk = !aPlc.recommendationsAreMock || (aPlc.recommendations.length > 0 && aPlc.recommendations[0].score_display === '85% (Mock)');
+            assert('M2-RT-REC-02', mockFmtOk, 'Mock score format & eligible-first order verified: ' + (aPlc.recommendations[0] ? aPlc.recommendations[0].score_display : 'n/a'));
 
             var crossApp = runWidgetServerScript('im-student-applications', {
                 action: 'saveEvidence',

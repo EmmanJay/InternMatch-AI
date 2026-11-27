@@ -472,8 +472,12 @@ export const imPlacementsBrowseWidget = SPWidget({
 
     if (data.recommendations.length === 0 && data.placements.length > 0) {
       data.recommendationsAreMock = true;
-      for (var i = 0; i < data.placements.length && i < 4; i++) {
-        var item = data.placements[i];
+      var sortedMockPlcs = data.placements.slice().sort(function(a, b) {
+        if (a.eligible === b.eligible) return 0;
+        return a.eligible ? -1 : 1;
+      });
+      for (var i = 0; i < sortedMockPlcs.length && i < 4; i++) {
+        var item = sortedMockPlcs[i];
         var mockScore = item.eligible ? '85' : '35';
         data.recommendations.push({
           placement_id: item.sys_id,

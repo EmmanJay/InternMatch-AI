@@ -93,9 +93,9 @@ export const imStudentApplicationsWidget = SPWidget({
             <span class="im-mono" style="font-size:12.5px;">{{::app.submitted_at || 'Not yet submitted'}}</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
-            <span class="im-pill im-pill-primary">{{::app.state_display}}</span>
+            <span class="im-pill im-pill-primary">{{app.state_display}}</span>
             <span class="im-pill" ng-class="app.outcome === 'placement_confirmed' || app.outcome === 'completed' ? 'im-pill-success' : 'im-pill-neutral'">
-              Outcome: {{::app.outcome_display}}
+              Outcome: {{app.outcome_display}}
             </span>
           </div>
           <div style="text-align:right;">
@@ -114,8 +114,8 @@ export const imStudentApplicationsWidget = SPWidget({
               <p style="margin:0;" ng-if="app.confirmed_at"><strong>Confirmed At:</strong> {{::app.confirmed_at}}</p>
             </div>
             <div>
-              <p style="margin:0 0 6px;" ng-if="app.reason"><strong>Decision / Status Reason:</strong> {{::app.reason}}</p>
-              <p style="margin:0;" ng-if="app.withdrawal_reason"><strong>Withdrawal Reason:</strong> {{::app.withdrawal_reason}}</p>
+              <p style="margin:0 0 6px;" ng-if="app.reason"><strong>Decision / Status Reason:</strong> {{app.reason}}</p>
+              <p style="margin:0;" ng-if="app.withdrawal_reason"><strong>Withdrawal Reason:</strong> {{app.withdrawal_reason}}</p>
             </div>
           </div>
 
@@ -151,8 +151,8 @@ export const imStudentApplicationsWidget = SPWidget({
                   {{ev.verified ? 'Verified (Locked)' : 'Unverified'}}
                 </span>
               </div>
-              <p class="small" style="margin:6px 0 4px;" ng-if="ev.submitted_notes"><strong>Your Notes:</strong> {{::ev.submitted_notes}}</p>
-              <p class="small text-muted" style="margin:0 0 4px;" ng-if="ev.reviewer_notes"><strong>Reviewer Notes:</strong> {{::ev.reviewer_notes}}</p>
+              <p class="small" style="margin:6px 0 4px;" ng-if="ev.submitted_notes"><strong>Your Notes:</strong> {{ev.submitted_notes}}</p>
+              <p class="small text-muted" style="margin:0 0 4px;" ng-if="ev.reviewer_notes"><strong>Reviewer Notes:</strong> {{ev.reviewer_notes}}</p>
 
               <div style="margin-top:8px;">
                 <div class="small" style="font-weight:600; margin-bottom:4px;">Attachments ({{ev.attachments.length}})</div>

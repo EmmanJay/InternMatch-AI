@@ -306,9 +306,8 @@ export const imStudentProfileWidget = SPWidget({
       c.saving = false;
       if (resp && resp.data) {
         c.data = resp.data;
-        if (c.data.errorMsg) {
-          c.validationError = c.data.errorMsg;
-        } else {
+        c.validationError = '';
+        if (!c.data.errorMsg) {
           syncForm();
           c.successMsg = c.data.successMsg || 'Profile saved successfully.';
         }
@@ -363,9 +362,8 @@ export const imStudentProfileWidget = SPWidget({
         c.uploading = false;
         if (resp && resp.data) {
           c.data = resp.data;
-          if (c.data.errorMsg) {
-            c.validationError = c.data.errorMsg;
-          } else {
+          c.validationError = '';
+          if (!c.data.errorMsg) {
             c.selectedFile = null;
             c.successMsg = c.data.successMsg || 'Resume PDF uploaded and linked to your profile.';
           }
@@ -387,9 +385,8 @@ export const imStudentProfileWidget = SPWidget({
       c.removingId = '';
       if (resp && resp.data) {
         c.data = resp.data;
-        if (c.data.errorMsg) {
-          c.validationError = c.data.errorMsg;
-        } else {
+        c.validationError = '';
+        if (!c.data.errorMsg) {
           c.successMsg = c.data.successMsg || 'Attachment removed.';
         }
       }

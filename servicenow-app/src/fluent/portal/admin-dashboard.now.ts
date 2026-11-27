@@ -161,6 +161,7 @@ export const imAdminDashboardWidget = SPWidget({
 
   data.diagnostics.unassignedApps = countTable('${TABLES.APPLICATION}', function(g) {
     g.addNullQuery('adviser');
+    g.addQuery('state', 'IN', 'submitted,under_adviser_review,awaiting_information');
   });
   data.diagnostics.extractionFailures = countTable('${TABLES.PROFILE}', function(g) {
     g.addQuery('extraction_status', 'failed');

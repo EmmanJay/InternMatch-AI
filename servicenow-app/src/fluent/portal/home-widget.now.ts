@@ -404,12 +404,16 @@ export const imRoleHomeWidget = SPWidget({
   }
 
   // Visible applications
+  var stateGuard = new InternMatchStateGuard();
+  var activeAppCount = 0;
   var appGr = new GlideRecordSecure('${TABLES.APPLICATION}');
   appGr.orderByDesc('sys_updated_on');
   appGr.query();
   while (appGr.next()) {
     data.totalApps++;
     var st = String(appGr.getValue('state') || '');
+    var out = String(appGr.getValue('placement_outcome') || 'none');
+    if (stateGuard.isActiveApplication(st, out)) activeAppCount++;
     if (st === 'under_adviser_review') data.pendingReviewCount++;
     if (data.recentApps.length < 5) {
       data.recentApps.push({
@@ -426,12 +430,12 @@ export const imRoleHomeWidget = SPWidget({
     var s1 = data.hasProfile;
     var s2 = data.attachmentCount > 0;
     var s3 = eligibleCount > 0;
-    var s4 = data.totalApps > 0;
+    var s4 = activeAppCount > 0;
     data.steps = [
       { label: 'Profile Saved', sub: s1 ? 'Ready for review' : 'Complete form', done: s1 },
       { label: 'Resume PDF', sub: s2 ? data.attachmentCount + ' file(s)' : 'Upload PDF', done: s2 },
       { label: 'Eligibility', sub: s3 ? eligibleCount + ' match(es)' : 'Check placements', done: s3 },
-      { label: 'Applied', sub: s4 ? data.totalApps + ' submitted' : 'Submit application', done: s4 }
+      { label: 'Applied', sub: s4 ? activeAppCount + ' active' : (data.totalApps > 0 ? '0 active (' + data.totalApps + ' closed)' : 'Submit application'), done: s4 }
     ];
     data.completedSteps = (s1 ? 1 : 0) + (s2 ? 1 : 0) + (s3 ? 1 : 0) + (s4 ? 1 : 0);
   }
