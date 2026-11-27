@@ -37,15 +37,14 @@ export const imPlacementsBrowseWidget = SPWidget({
         <span class="fa fa-lightbulb-o" aria-hidden="true"></span>
         No recommendations available yet. Complete your profile or browse approved placements below.
       </div>
-      <div class="row" ng-if="data.recommendations.length > 0">
-        <div class="col-md-6" ng-repeat="rec in data.recommendations track by rec.placement_id">
-          <div class="im-rec-card">
+      <div class="im-grid-2" ng-if="data.recommendations.length > 0">
+        <div class="im-rec-card" ng-repeat="rec in data.recommendations track by rec.placement_id">
             <div class="im-rec-top">
               <div>
                 <div class="im-rec-title">{{::rec.title}}</div>
                 <div class="im-rec-org" ng-if="rec.organization">{{::rec.organization}}</div>
               </div>
-              <span class="im-pill im-pill-primary">{{::rec.score}}% Match</span>
+              <span class="im-pill im-pill-primary im-mono">{{::rec.score}}% Match</span>
             </div>
             <p class="im-rec-exp">{{::rec.explanation}}</p>
             <div class="im-alert im-alert-danger" ng-if="rec.missing_requirements" style="padding:8px 12px; font-size:12.5px; margin-bottom:10px;">
@@ -57,7 +56,6 @@ export const imPlacementsBrowseWidget = SPWidget({
               </span>
               <span class="im-pill im-pill-warning" ng-if="rec.is_mock">Mock Preview</span>
             </div>
-          </div>
         </div>
       </div>
     </div>
@@ -78,9 +76,8 @@ export const imPlacementsBrowseWidget = SPWidget({
         <span class="fa fa-briefcase" aria-hidden="true"></span>
         No approved and active internship placements are currently available.
       </div>
-      <div class="row" ng-if="data.placements.length > 0">
-        <div class="col-md-6" ng-repeat="p in filteredPlacements = (data.placements | filter:c.filterPlacement) track by p.sys_id">
-          <div class="im-card im-card-hover im-plc-card">
+      <div class="im-grid-2" ng-if="data.placements.length > 0">
+        <div class="im-card im-card-hover im-plc-card" style="margin-bottom:0;" ng-repeat="p in filteredPlacements = (data.placements | filter:c.filterPlacement) track by p.sys_id">
             <div class="im-card-body im-plc-body">
               <div class="im-plc-top">
                 <div>
@@ -95,8 +92,8 @@ export const imPlacementsBrowseWidget = SPWidget({
               <div class="im-meta-grid">
                 <div><span class="im-meta-lbl">Required Skills</span><br />{{::p.skills_required}}</div>
                 <div><span class="im-meta-lbl">Program &amp; Year</span><br />{{::p.program_required || 'Any'}} &middot; Yr {{::p.min_year_level}}+</div>
-                <div><span class="im-meta-lbl">Deadline</span><br />{{::p.deadline}}</div>
-                <div><span class="im-meta-lbl">Slots Remaining</span><br />{{::p.remaining_capacity}} / {{::p.capacity}}</div>
+                <div><span class="im-meta-lbl">Deadline</span><br /><span class="im-mono">{{::p.deadline}}</span></div>
+                <div><span class="im-meta-lbl">Slots Remaining</span><br /><span class="im-mono">{{::p.remaining_capacity}} / {{::p.capacity}}</span></div>
               </div>
               <div class="im-alert im-alert-danger" ng-if="p.missing && p.missing.length > 0" style="padding:10px 12px; font-size:12.5px;">
                 <strong>Unmet Requirements:</strong>
@@ -111,12 +108,11 @@ export const imPlacementsBrowseWidget = SPWidget({
                         ng-click="c.apply(p)">
                   {{c.applyingId === p.sys_id ? 'Submitting...' : 'Apply for Internship'}}
                 </button>
-                <span class="im-pill im-pill-primary" ng-if="p.active_app_number">
-                  Active Application: {{::p.active_app_number}} ({{::p.active_app_state}})
+                <span class="im-pill im-pill-primary im-mono" ng-if="p.active_app_number">
+                  Active: {{::p.active_app_number}} ({{::p.active_app_state}})
                 </span>
               </div>
             </div>
-          </div>
         </div>
       </div>
     </div>

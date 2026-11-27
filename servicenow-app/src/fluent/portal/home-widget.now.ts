@@ -7,153 +7,358 @@ export const imRoleHomeWidget = SPWidget({
     name: 'InternMatch Role Home',
     id: 'im-role-home',
     category: 'custom',
-    description: 'Role-aware landing dashboard and navigation hub for Student, Adviser, and Admin users.',
+    description: 'Data-dense Bento workspace dashboard for Student, Adviser, and Admin users.',
     htmlTemplate: `
 <div class="im-wrap">
-  <div class="im-hero">
-    <div class="im-hero-badge"><span class="fa fa-sparkles" aria-hidden="true"></span> {{::data.primaryRole}}</div>
-    <h1>Welcome back, {{::data.userName}}</h1>
-    <p class="im-subtitle">Manage your internship profile, eligibility checks, applications, and review workflows from one place.</p>
+  <div class="im-page-header">
+    <div>
+      <h2>Workspace Overview</h2>
+      <p>Signed in as <strong>{{::data.userName}}</strong> &middot; Role: <span class="im-pill im-pill-success">{{::data.primaryRole}}</span></p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;" ng-if="!data.noRole">
+      <a ng-if="data.isStudent || data.isAdmin" href="?id=im_profile" class="im-btn im-btn-secondary im-btn-sm">Edit Profile</a>
+      <a ng-if="data.isStudent || data.isAdviser || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-primary im-btn-sm">Browse Placements</a>
+      <a ng-if="data.isAdviser" href="?id=im_adviser" class="im-btn im-btn-primary im-btn-sm">Open Review Queue</a>
+      <a ng-if="data.isAdmin" href="?id=im_admin" class="im-btn im-btn-secondary im-btn-sm">Admin Metrics</a>
+    </div>
   </div>
 
   <div class="im-alert im-alert-warning" ng-if="data.noRole">
     <strong>Access Restricted:</strong> Your account does not have an assigned InternMatch AI role (<code>student</code>, <code>adviser</code>, or <code>admin</code>). Please contact an administrator.
   </div>
 
-  <div class="row" ng-if="!data.noRole">
-    <div class="col-sm-6 col-md-4" ng-repeat="card in data.cards track by card.page">
-      <div class="im-card im-card-hover im-home-card">
-        <div class="im-card-body im-home-card-body">
-          <div class="im-icon-box"><span class="fa fa-{{::card.icon}}" aria-hidden="true"></span></div>
-          <h3>{{::card.title}}</h3>
-          <p class="im-home-desc">{{::card.description}}</p>
-          <div class="im-home-footer">
-            <span class="im-pill im-pill-success" ng-if="card.stat !== ''">{{::card.stat}}</span>
-            <a class="im-btn im-btn-primary im-btn-sm" ng-href="?id={{::card.page}}">
-              {{::card.cta}} <span class="fa fa-arrow-right" aria-hidden="true"></span>
-            </a>
+  <div class="im-bento" ng-if="!data.noRole">
+    <!-- Left Primary Column -->
+    <div class="im-bento-main">
+      <!-- Student Readiness Stepper -->
+      <div class="im-card" ng-if="data.isStudent">
+        <div class="im-card-header">
+          <h3 class="im-card-title">Internship Readiness</h3>
+          <span class="im-mono im-pill im-pill-primary">{{data.completedSteps}} / 4 Complete</span>
+        </div>
+        <div class="im-card-body">
+          <div class="im-stepper">
+            <div class="im-step" ng-repeat="st in data.steps track by st.label" ng-class="{'done': st.done}">
+              <div class="im-step-dot">
+                <span ng-if="st.done">&#10003;</span>
+                <span ng-if="!st.done">{{$index + 1}}</span>
+              </div>
+              <div class="im-step-text">
+                <div class="im-step-lbl">{{::st.label}}</div>
+                <div class="im-step-sub">{{::st.sub}}</div>
+              </div>
+            </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Featured Approved Placements -->
+      <div class="im-card">
+        <div class="im-card-header">
+          <h3 class="im-card-title">Featured Approved Placements</h3>
+          <a href="?id=im_placements" class="im-link-sm">View all ({{::data.totalApprovedPlacements}}) &rarr;</a>
+        </div>
+        <div class="im-card-body" style="padding:0;">
+          <div class="im-empty" style="border:none;" ng-if="data.featuredPlacements.length === 0">
+            No approved and active placements found.
+          </div>
+          <table class="im-table" ng-if="data.featuredPlacements.length > 0">
+            <thead>
+              <tr>
+                <th>Position &amp; Host</th>
+                <th>Deadline</th>
+                <th>Slots</th>
+                <th ng-if="data.hasProfile">Status</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr ng-repeat="p in data.featuredPlacements track by p.sys_id">
+                <td>
+                  <div style="font-weight:600;">{{::p.title}}</div>
+                  <div style="font-size:12px; color:var(--im-text-muted);">{{::p.organization}} &middot; {{::p.location || 'Unspecified'}}</div>
+                </td>
+                <td class="im-mono" style="font-size:12px;">{{::p.deadline}}</td>
+                <td class="im-mono">{{::p.remaining_capacity}} / {{::p.capacity}}</td>
+                <td ng-if="data.hasProfile">
+                  <span class="im-pill" ng-class="p.eligible ? 'im-pill-success' : 'im-pill-danger'">
+                    {{p.eligible ? 'Eligible' : 'Ineligible'}}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <a href="?id=im_placements" class="im-btn im-btn-secondary im-btn-xs">Open</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Applications / Queue Activity -->
+      <div class="im-card">
+        <div class="im-card-header">
+          <h3 class="im-card-title">{{data.isAdviser && !data.isStudent ? 'Recent Assigned Review Queue' : 'Recent Applications'}}</h3>
+          <a ng-if="data.isStudent || data.isAdmin" href="?id=im_applications" class="im-link-sm">All applications &rarr;</a>
+          <a ng-if="data.isAdviser && !data.isStudent" href="?id=im_adviser" class="im-link-sm">Open queue &rarr;</a>
+        </div>
+        <div class="im-card-body" style="padding:0;">
+          <div class="im-empty" style="border:none;" ng-if="data.recentApps.length === 0">
+            No recent applications visible for your account.
+          </div>
+          <table class="im-table" ng-if="data.recentApps.length > 0">
+            <thead>
+              <tr>
+                <th>Number</th>
+                <th>Placement</th>
+                <th>State</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr ng-repeat="a in data.recentApps track by a.sys_id">
+                <td class="im-mono" style="font-weight:600;">{{::a.number}}</td>
+                <td>{{::a.placement_title}}</td>
+                <td><span class="im-pill im-pill-primary">{{::a.state_display}}</span></td>
+                <td><span class="im-pill im-pill-neutral">{{::a.outcome_display}}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Context Sidebar -->
+    <div class="im-bento-side">
+      <!-- Profile Snapshot -->
+      <div class="im-card" ng-if="data.isStudent || data.isAdmin">
+        <div class="im-card-header">
+          <h3 class="im-card-title">Profile Snapshot</h3>
+          <span class="im-pill" ng-class="data.hasProfile ? 'im-pill-success' : 'im-pill-warning'">
+            {{data.hasProfile ? (data.profile.status_display || 'Saved') : 'Incomplete'}}
+          </span>
+        </div>
+        <div class="im-card-body" ng-if="!data.hasProfile">
+          <p style="font-size:13px; color:var(--im-text-muted); margin-bottom:12px;">Create your academic profile and upload your PDF resume to unlock eligibility checks.</p>
+          <a href="?id=im_profile" class="im-btn im-btn-primary im-btn-sm">Create Profile</a>
+        </div>
+        <div class="im-card-body" ng-if="data.hasProfile">
+          <div style="font-weight:600; font-size:14px;">{{::data.profile.program}}</div>
+          <div style="font-size:12.5px; color:var(--im-text-muted); margin-bottom:12px;">Year {{::data.profile.year_level}} &middot; {{::data.profile.availability}}</div>
+          <div class="im-chip-wrap" ng-if="data.profile.skillList.length > 0">
+            <span class="im-chip" ng-repeat="sk in data.profile.skillList track by $index">{{::sk}}</span>
+          </div>
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; justify-content:space-between; font-size:12.5px;">
+            <span style="color:var(--im-text-muted);">Resume PDFs</span>
+            <strong class="im-mono">{{::data.attachmentCount}} attached</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Matching Status & Downstream Note -->
+      <div class="im-card">
+        <div class="im-card-header">
+          <h3 class="im-card-title">AI Matching Engine</h3>
+          <span class="im-pill im-pill-warning">Member 4 Pending</span>
+        </div>
+        <div class="im-card-body">
+          <p style="font-size:13px; color:var(--im-text-muted); margin-bottom:10px;">
+            Deterministic eligibility filtering is active. Automated AI resume extraction and compatibility scoring will connect in Member 4.
+          </p>
+          <a ng-if="data.isStudent || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-secondary im-btn-xs">View Mock Preview</a>
+        </div>
+      </div>
+
+      <!-- Role Quick Stats -->
+      <div class="im-card">
+        <div class="im-card-header">
+          <h3 class="im-card-title">Workspace Summary</h3>
+        </div>
+        <div class="im-card-body" style="padding:0;">
+          <table class="im-table">
+            <tbody>
+              <tr><td>Approved Placements</td><td class="text-right im-mono"><strong>{{::data.totalApprovedPlacements}}</strong></td></tr>
+              <tr><td>Visible Applications</td><td class="text-right im-mono"><strong>{{::data.totalApps}}</strong></td></tr>
+              <tr ng-if="data.isAdviser || data.isAdmin"><td>Pending Adviser Review</td><td class="text-right im-mono"><strong>{{::data.pendingReviewCount}}</strong></td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
   </div>
 </div>`,
     customCss: `
-.im-hero {
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-  color: #ffffff;
-  border-radius: var(--im-radius-lg);
-  padding: 28px 30px;
-  margin-bottom: 26px;
-  box-shadow: var(--im-shadow);
+.im-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
+  gap: 20px;
+  align-items: start;
 }
-.im-hero-badge {
-  display: inline-block;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #e0f2fe;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 11px;
-  border-radius: 999px;
-  margin-bottom: 12px;
+@media (max-width: 900px) {
+  .im-bento { grid-template-columns: 1fr; }
 }
-.im-hero h1 { margin: 0 0 8px; font-size: 28px; font-weight: 700; letter-spacing: -0.025em; }
-.im-subtitle { margin: 0; color: #cbd5e1; font-size: 14.5px; max-width: 640px; }
-.im-home-card { min-height: 225px; display: flex; flex-direction: column; }
-.im-home-card-body { display: flex; flex-direction: column; flex: 1; }
-.im-icon-box {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+.im-link-sm { font-size: 12.5px; font-weight: 600; color: var(--im-primary); text-decoration: none; }
+.im-link-sm:hover { text-decoration: underline; }
+.im-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 767px) {
+  .im-stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.im-step {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--im-border);
+  background: var(--im-bg);
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.im-step.done {
   background: var(--im-primary-soft);
-  color: var(--im-primary);
+  border-color: #99f6e4;
+}
+.im-step-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--im-border);
+  color: var(--im-text-muted);
+  font-size: 11px;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
-  margin-bottom: 14px;
+  flex-shrink: 0;
 }
-.im-home-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; color: var(--im-text); }
-.im-home-desc { color: var(--im-text-muted); font-size: 13.5px; line-height: 1.5; flex: 1; margin-bottom: 16px; }
-.im-home-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }`,
+.im-step.done .im-step-dot { background: var(--im-primary); color: #ffffff; }
+.im-step-lbl { font-size: 12.5px; font-weight: 600; color: var(--im-text); line-height: 1.3; }
+.im-step-sub { font-size: 11px; color: var(--im-text-muted); margin-top: 2px; }
+.im-chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.im-chip {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--im-surface-subtle);
+  border: 1px solid var(--im-border);
+  color: var(--im-text);
+}`,
     serverScript: `(function() {
   data.userName = gs.getUserDisplayName() || gs.getUserName();
   var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
   var isAdviser = gs.hasRole('${ROLES.ADVISER}');
   var isStudent = gs.hasRole('${ROLES.STUDENT}');
-  data.cards = [];
+  data.isAdmin = isAdmin;
+  data.isAdviser = isAdviser;
+  data.isStudent = isStudent;
   data.noRole = !isAdmin && !isAdviser && !isStudent;
+  data.hasProfile = false;
+  data.profile = { skillList: [] };
+  data.attachmentCount = 0;
+  data.featuredPlacements = [];
+  data.recentApps = [];
+  data.totalApprovedPlacements = 0;
+  data.totalApps = 0;
+  data.pendingReviewCount = 0;
+  data.steps = [];
+  data.completedSteps = 0;
 
   if (isAdmin) data.primaryRole = 'InternMatch Admin';
   else if (isAdviser) data.primaryRole = 'Faculty Adviser';
   else if (isStudent) data.primaryRole = 'Student';
   else data.primaryRole = 'Unassigned';
 
+  if (data.noRole) return;
+
+  var uid = gs.getUserID();
+  var eligSvc = new InternMatchEligibilityService();
+
+  // Profile snapshot for student/admin
+  var profileId = '';
   if (isStudent || isAdmin) {
     var profGr = new GlideRecordSecure('${TABLES.PROFILE}');
-    profGr.addQuery('user', gs.getUserID());
+    profGr.addQuery('user', uid);
     profGr.setLimit(1);
     profGr.query();
-    var profStatus = profGr.next() ? (profGr.getDisplayValue('profile_status') || 'Saved') : 'Not Created';
-
-    var appGr = new GlideRecordSecure('${TABLES.APPLICATION}');
-    appGr.query();
-    var appCount = 0;
-    while (appGr.next()) appCount++;
-
-    data.cards.push({
-      title: 'My Student Profile',
-      description: 'Complete your academic details, technical skills, and upload your PDF resume.',
-      stat: 'Profile Status: ' + profStatus,
-      page: 'im_profile',
-      cta: 'Open Profile',
-      icon: 'user'
-    });
-    data.cards.push({
-      title: 'Placements & Recommendations',
-      description: 'Browse approved internship opportunities, eligibility checks, and match previews.',
-      stat: '',
-      page: 'im_placements',
-      cta: 'Browse Placements',
-      icon: 'briefcase'
-    });
-    data.cards.push({
-      title: 'My Applications',
-      description: 'Track application states, respond to information requests, or withdraw eligible requests.',
-      stat: 'Visible Applications: ' + appCount,
-      page: 'im_applications',
-      cta: 'View Applications',
-      icon: 'file-text-o'
-    });
+    if (profGr.next()) {
+      profileId = profGr.getUniqueValue();
+      data.hasProfile = true;
+      var rawSkills = String(profGr.getValue('skills') || '');
+      var skillArr = rawSkills.split(/[,;\n]+/).map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; }).slice(0, 8);
+      data.profile = {
+        program: String(profGr.getValue('program') || ''),
+        year_level: String(profGr.getValue('year_level') || ''),
+        availability: String(profGr.getValue('availability') || ''),
+        status_display: String(profGr.getDisplayValue('profile_status') || ''),
+        skillList: skillArr
+      };
+      var attGr = new GlideRecord('sys_attachment');
+      attGr.addQuery('table_name', '${TABLES.PROFILE}');
+      attGr.addQuery('table_sys_id', profileId);
+      attGr.query();
+      while (attGr.next()) data.attachmentCount++;
+    }
   }
 
-  if (isAdviser || isAdmin) {
-    var revGr = new GlideRecordSecure('${TABLES.APPLICATION}');
-    revGr.addQuery('state', 'under_adviser_review');
-    revGr.query();
-    var revCount = 0;
-    while (revGr.next()) revCount++;
-
-    data.cards.push({
-      title: 'Adviser Review Queue',
-      description: 'Review assigned student applications, evidence, and confirmation readiness.',
-      stat: 'Pending Review: ' + revCount,
-      page: 'im_adviser',
-      cta: 'Open Review Queue',
-      icon: 'check-square-o'
-    });
+  // Approved placements
+  var plcGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+  plcGr.addQuery('approval_status', 'approved');
+  plcGr.addQuery('active', true);
+  plcGr.orderBy('deadline');
+  plcGr.query();
+  var eligibleCount = 0;
+  while (plcGr.next()) {
+    data.totalApprovedPlacements++;
+    var pid = plcGr.getUniqueValue();
+    var elig = profileId ? eligSvc.checkEligibility(profileId, pid) : { eligible: false, remainingCapacity: parseInt(String(plcGr.getValue('capacity') || '0'), 10) };
+    if (elig.eligible) eligibleCount++;
+    if (data.featuredPlacements.length < 4) {
+      data.featuredPlacements.push({
+        sys_id: pid,
+        title: String(plcGr.getValue('title') || ''),
+        organization: String(plcGr.getValue('organization') || ''),
+        location: String(plcGr.getValue('location') || ''),
+        deadline: String(plcGr.getDisplayValue('deadline') || ''),
+        capacity: String(plcGr.getValue('capacity') || '1'),
+        remaining_capacity: elig.remainingCapacity,
+        eligible: elig.eligible
+      });
+    }
   }
 
-  if (isAdmin) {
-    data.cards.push({
-      title: 'Admin Supervision Dashboard',
-      description: 'Monitor profiles, approved placements, application pipeline, and AI status.',
-      stat: 'Scoped Admin Access',
-      page: 'im_admin',
-      cta: 'Open Dashboard',
-      icon: 'bar-chart'
-    });
+  // Visible applications
+  var appGr = new GlideRecordSecure('${TABLES.APPLICATION}');
+  appGr.orderByDesc('sys_updated_on');
+  appGr.query();
+  while (appGr.next()) {
+    data.totalApps++;
+    var st = String(appGr.getValue('state') || '');
+    if (st === 'under_adviser_review') data.pendingReviewCount++;
+    if (data.recentApps.length < 5) {
+      data.recentApps.push({
+        sys_id: appGr.getUniqueValue(),
+        number: String(appGr.getValue('number') || ''),
+        placement_title: String(appGr.getDisplayValue('placement') || ''),
+        state_display: String(appGr.getDisplayValue('state') || st),
+        outcome_display: String(appGr.getDisplayValue('placement_outcome') || 'None')
+      });
+    }
+  }
+
+  if (isStudent) {
+    var s1 = data.hasProfile;
+    var s2 = data.attachmentCount > 0;
+    var s3 = eligibleCount > 0;
+    var s4 = data.totalApps > 0;
+    data.steps = [
+      { label: 'Profile Saved', sub: s1 ? 'Ready for review' : 'Complete form', done: s1 },
+      { label: 'Resume PDF', sub: s2 ? data.attachmentCount + ' file(s)' : 'Upload PDF', done: s2 },
+      { label: 'Eligibility', sub: s3 ? eligibleCount + ' match(es)' : 'Check placements', done: s3 },
+      { label: 'Applied', sub: s4 ? data.totalApps + ' submitted' : 'Submit application', done: s4 }
+    ];
+    data.completedSteps = (s1 ? 1 : 0) + (s2 ? 1 : 0) + (s3 ? 1 : 0) + (s4 ? 1 : 0);
   }
 })();`,
 })

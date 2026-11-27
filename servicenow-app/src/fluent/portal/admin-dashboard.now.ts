@@ -20,55 +20,49 @@ export const imAdminDashboardWidget = SPWidget({
   </div>
 
   <div ng-if="data.authorized">
-    <div class="row">
-      <div class="col-sm-6 col-md-3" ng-repeat="kpi in data.kpis track by kpi.label">
-        <div class="im-card im-kpi-card">
-          <div class="im-card-body">
-            <div class="im-kpi-val">{{::kpi.value}}</div>
-            <div class="im-kpi-lbl">{{::kpi.label}}</div>
-          </div>
+    <div class="im-grid-4" style="margin-bottom:18px;">
+      <div class="im-card im-kpi-card" style="margin-bottom:0;" ng-repeat="kpi in data.kpis track by kpi.label">
+        <div class="im-card-body">
+          <div class="im-kpi-val im-mono">{{::kpi.value}}</div>
+          <div class="im-kpi-lbl">{{::kpi.label}}</div>
         </div>
       </div>
     </div>
 
-    <div class="row">
-      <div class="col-md-6">
-        <div class="im-card">
-          <div class="im-card-header"><h3 class="im-card-title">Applications by State</h3></div>
-          <table class="im-table">
-            <thead><tr><th>State</th><th class="text-right">Count</th></tr></thead>
-            <tbody>
-              <tr ng-repeat="row in data.stateCounts track by row.state">
-                <td>{{::row.label}}</td>
-                <td class="text-right"><span class="im-pill im-pill-neutral">{{::row.count}}</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+    <div class="im-grid-2">
+      <div class="im-card" style="margin-bottom:0;">
+        <div class="im-card-header"><h3 class="im-card-title">Applications by State</h3></div>
+        <table class="im-table">
+          <thead><tr><th>State</th><th class="text-right">Count</th></tr></thead>
+          <tbody>
+            <tr ng-repeat="row in data.stateCounts track by row.state">
+              <td>{{::row.label}}</td>
+              <td class="text-right"><span class="im-pill im-pill-neutral im-mono">{{::row.count}}</span></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
-      <div class="col-md-6">
-        <div class="im-card">
-          <div class="im-card-header"><h3 class="im-card-title">Operational &amp; AI Diagnostics</h3></div>
-          <table class="im-table">
-            <tbody>
-              <tr>
-                <td>Unassigned Applications (needs adviser)</td>
-                <td class="text-right"><span class="im-pill im-pill-warning">{{::data.diagnostics.unassignedApps}}</span></td>
-              </tr>
-              <tr>
-                <td>Profile Extraction Failures</td>
-                <td class="text-right"><span class="im-pill im-pill-danger">{{::data.diagnostics.extractionFailures}}</span></td>
-              </tr>
-              <tr>
-                <td>AI Recommendation Failures</td>
-                <td class="text-right"><span class="im-pill im-pill-danger">{{::data.diagnostics.matchingFailures}}</span></td>
-              </tr>
-            </tbody>
-          </table>
-          <div style="padding:12px 16px; border-top:1px solid var(--im-border); background:var(--im-bg); font-size:12.5px; color:var(--im-text-muted);">
-            Note: Automated AI extraction/matching metrics will populate after Member 4 integration.
-          </div>
+      <div class="im-card" style="margin-bottom:0;">
+        <div class="im-card-header"><h3 class="im-card-title">Operational &amp; AI Diagnostics</h3></div>
+        <table class="im-table">
+          <tbody>
+            <tr>
+              <td>Unassigned Applications (needs adviser)</td>
+              <td class="text-right"><span class="im-pill im-pill-warning im-mono">{{::data.diagnostics.unassignedApps}}</span></td>
+            </tr>
+            <tr>
+              <td>Profile Extraction Failures</td>
+              <td class="text-right"><span class="im-pill im-pill-danger im-mono">{{::data.diagnostics.extractionFailures}}</span></td>
+            </tr>
+            <tr>
+              <td>AI Recommendation Failures</td>
+              <td class="text-right"><span class="im-pill im-pill-danger im-mono">{{::data.diagnostics.matchingFailures}}</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="padding:12px 16px; border-top:1px solid var(--im-border); background:var(--im-bg); font-size:12.5px; color:var(--im-text-muted);">
+          Note: Automated AI extraction/matching metrics will populate after Member 4 integration.
         </div>
       </div>
     </div>
