@@ -14,7 +14,7 @@ Run from `servicenow-app/`:
 .\node_modules\.bin\now-sdk.cmd exec --scope x_2320703_internma --reason "Member 2 portal metadata & role verification" --file ..\testing\member_2\01_test_portal_metadata_and_security.js -a internmatch-pdi
 
 # 2. Impersonated widget runtime security, resume/evidence validation, and recommendation reasoning
-.\node_modules\.bin\now-sdk.cmd exec --scope x_2320703_internma --reason "Member 2 portal runtime security verification" --file ..\testing\member_2\02_test_portal_runtime_security.js -a internmatch-pdi
+.\node_modules\.bin\now-sdk.cmd exec --scope global --reason "Member 2 portal runtime security verification" --file ..\testing\member_2\02_test_portal_runtime_security.js -a internmatch-pdi
 ```
 
 ## Member 1 Regression Gate
