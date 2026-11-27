@@ -80,14 +80,17 @@ export const imPlacementsBrowseWidget = SPWidget({
           </div>
         </div>
         <div class="im-row-mid">
-          <div class="im-row-desc" ng-if="!rec.missing_requirements">{{::rec.explanation}}</div>
+          <div class="im-row-desc" ng-if="!rec.missing_requirements">{{::rec.reasoning}}</div>
+          <div class="im-chip-row" ng-if="rec.matching_skills">
+            <span class="im-chip">Matching Skills: {{::rec.matching_skills}}</span>
+          </div>
           <div class="im-gap-box" ng-if="rec.missing_requirements">
             <strong>Eligibility Gap:</strong> {{::rec.missing_requirements}}
           </div>
         </div>
         <div class="im-row-right">
           <div class="im-score-col">
-            <div class="im-score-val im-mono">{{::rec.score}}%</div>
+            <div class="im-score-val im-mono">{{::rec.score_display}}</div>
             <div class="im-score-lbl">Match Score</div>
           </div>
           <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
@@ -437,18 +440,30 @@ export const imPlacementsBrowseWidget = SPWidget({
 
   // Load real AI recommendations if present; otherwise build clearly marked mock preview
   if (profileId) {
+    var placementById = {};
+    for (var pm = 0; pm < data.placements.length; pm++) {
+      placementById[data.placements[pm].sys_id] = data.placements[pm];
+    }
+
     var recGr = new GlideRecordSecure('${TABLES.RECOMMENDATION}');
     recGr.addQuery('student', profileId);
     recGr.orderByDesc('score');
     recGr.query();
     while (recGr.next()) {
       data.recommendationsAreMock = false;
+      var recPid = String(recGr.getValue('placement') || '');
+      var linkedPlc = placementById[recPid];
+      var rawScore = String(recGr.getValue('score') || '0');
+      var numericScore = parseFloat(rawScore);
+      var formattedScore = isNaN(numericScore) ? rawScore + '%' : Math.round(numericScore) + '%';
       data.recommendations.push({
-        placement_id: String(recGr.getValue('placement') || ''),
+        placement_id: recPid,
         title: String(recGr.getDisplayValue('placement') || 'Placement'),
-        organization: '',
-        score: String(recGr.getValue('score') || '0'),
-        explanation: String(recGr.getValue('explanation') || ''),
+        organization: linkedPlc ? linkedPlc.organization : '',
+        score: rawScore,
+        score_display: formattedScore,
+        reasoning: String(recGr.getValue('reasoning') || ''),
+        matching_skills: String(recGr.getValue('matching_skills') || ''),
         missing_requirements: String(recGr.getValue('missing_requirements') || ''),
         eligible: recGr.getValue('eligible') == '1' || recGr.getValue('eligible') === 'true',
         is_mock: false
@@ -457,16 +472,23 @@ export const imPlacementsBrowseWidget = SPWidget({
 
     if (data.recommendations.length === 0 && data.placements.length > 0) {
       data.recommendationsAreMock = true;
-      for (var i = 0; i < data.placements.length && i < 4; i++) {
-        var item = data.placements[i];
+      var sortedMockPlcs = data.placements.slice().sort(function(a, b) {
+        if (a.eligible === b.eligible) return 0;
+        return a.eligible ? -1 : 1;
+      });
+      for (var i = 0; i < sortedMockPlcs.length && i < 4; i++) {
+        var item = sortedMockPlcs[i];
+        var mockScore = item.eligible ? '85' : '35';
         data.recommendations.push({
           placement_id: item.sys_id,
           title: item.title,
           organization: item.organization,
-          score: item.eligible ? '85 (Mock)' : '35 (Mock)',
-          explanation: item.eligible
+          score: mockScore,
+          score_display: mockScore + '% (Mock)',
+          reasoning: item.eligible
             ? 'Mock preview: Meets deterministic program, year-level, deadline, and mandatory skill checks.'
             : 'Mock preview: Blocked by unmet mandatory eligibility criteria.',
+          matching_skills: '',
           missing_requirements: (item.missing || []).join('; '),
           eligible: item.eligible,
           is_mock: true

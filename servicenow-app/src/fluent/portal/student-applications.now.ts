@@ -93,9 +93,9 @@ export const imStudentApplicationsWidget = SPWidget({
             <span class="im-mono" style="font-size:12.5px;">{{::app.submitted_at || 'Not yet submitted'}}</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
-            <span class="im-pill im-pill-primary">{{::app.state_display}}</span>
+            <span class="im-pill im-pill-primary">{{app.state_display}}</span>
             <span class="im-pill" ng-class="app.outcome === 'placement_confirmed' || app.outcome === 'completed' ? 'im-pill-success' : 'im-pill-neutral'">
-              Outcome: {{::app.outcome_display}}
+              Outcome: {{app.outcome_display}}
             </span>
           </div>
           <div style="text-align:right;">
@@ -114,13 +114,100 @@ export const imStudentApplicationsWidget = SPWidget({
               <p style="margin:0;" ng-if="app.confirmed_at"><strong>Confirmed At:</strong> {{::app.confirmed_at}}</p>
             </div>
             <div>
-              <p style="margin:0 0 6px;" ng-if="app.reason"><strong>Decision / Status Reason:</strong> {{::app.reason}}</p>
-              <p style="margin:0;" ng-if="app.withdrawal_reason"><strong>Withdrawal Reason:</strong> {{::app.withdrawal_reason}}</p>
+              <p style="margin:0 0 6px;" ng-if="app.reason"><strong>Decision / Status Reason:</strong> {{app.reason}}</p>
+              <p style="margin:0;" ng-if="app.withdrawal_reason"><strong>Withdrawal Reason:</strong> {{app.withdrawal_reason}}</p>
             </div>
           </div>
 
           <div class="im-alert im-alert-warning" ng-if="app.state === 'approved' && app.outcome !== 'placement_confirmed'" style="padding:10px 12px; font-size:12.5px;">
             <strong>Approved (Endorsed):</strong> Adviser approval is institutional endorsement only &mdash; your placement is <strong>not yet Placement Confirmed</strong> until host acceptance and requirements are verified.
+          </div>
+
+          <!-- Application Evidence & Supporting Documents -->
+          <div class="im-subpanel">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <h4 style="margin:0; font-size:14.5px; font-weight:600;">Application Evidence &amp; Supporting Documents ({{app.evidence.length}})</h4>
+              <span class="im-pill" ng-class="app.can_edit_evidence ? 'im-pill-primary' : 'im-pill-neutral'">
+                {{app.can_edit_evidence ? 'Editable (' + app.state_display + ')' : 'Read-Only (' + app.state_display + ')'}}
+              </span>
+            </div>
+
+            <div ng-if="app.placement_requirements.length > 0" style="margin-bottom:12px;">
+              <div class="im-meta-lbl" style="margin-bottom:5px;">Placement Requirements</div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <span class="im-pill" ng-repeat="req in app.placement_requirements track by req.sys_id"
+                      ng-class="req.mandatory ? 'im-pill-warning' : 'im-pill-neutral'">
+                  {{::req.name}} ({{::req.type_display}}{{req.mandatory ? ', Mandatory' : ''}})
+                </span>
+              </div>
+            </div>
+
+            <p class="small text-muted" ng-if="app.evidence.length === 0">No evidence records submitted for this application yet.</p>
+
+            <div ng-repeat="ev in app.evidence track by ev.sys_id" class="im-ev-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <strong>{{::ev.requirement_name}}</strong>
+                <span class="im-pill" ng-class="ev.verified ? 'im-pill-success' : 'im-pill-warning'">
+                  {{ev.verified ? 'Verified (Locked)' : 'Unverified'}}
+                </span>
+              </div>
+              <p class="small" style="margin:6px 0 4px;" ng-if="ev.submitted_notes"><strong>Your Notes:</strong> {{ev.submitted_notes}}</p>
+              <p class="small text-muted" style="margin:0 0 4px;" ng-if="ev.reviewer_notes"><strong>Reviewer Notes:</strong> {{ev.reviewer_notes}}</p>
+
+              <div style="margin-top:8px;">
+                <div class="small" style="font-weight:600; margin-bottom:4px;">Attachments ({{ev.attachments.length}})</div>
+                <p class="small text-muted" style="margin:0 0 6px;" ng-if="ev.attachments.length === 0">No supporting document attached yet.</p>
+                <div ng-repeat="att in ev.attachments track by att.sys_id" class="im-ev-att-row">
+                  <a ng-href="/sys_attachment.do?sys_id={{::att.sys_id}}" target="_blank" rel="noopener" style="font-weight:500;">
+                    {{::att.file_name}} <span class="text-muted">({{::att.size_bytes}} bytes)</span>
+                  </a>
+                  <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs"
+                          ng-if="app.can_edit_evidence && !ev.verified"
+                          ng-click="c.removeEvidenceAttachment(ev, att)"
+                          ng-disabled="c.busyId === att.sys_id">
+                    {{c.busyId === att.sys_id ? 'Removing...' : 'Remove'}}
+                  </button>
+                </div>
+
+                <div ng-if="app.can_edit_evidence && !ev.verified" style="margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                         class="form-control" style="max-width:280px; padding:5px 8px; font-size:12px;"
+                         onchange="angular.element(this).scope().c.onEvidenceFileSelected(angular.element(this).scope().ev, this)" />
+                  <button type="button" class="im-btn im-btn-secondary im-btn-xs"
+                          ng-click="c.uploadEvidenceFile(ev)"
+                          ng-disabled="!ev._selectedFile || c.busyId === ev.sys_id">
+                    {{c.busyId === ev.sys_id ? 'Uploading...' : 'Attach Document (PDF/PNG/JPG, max 5 MB)'}}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div ng-if="app.can_edit_evidence && app.placement_requirements.length > 0" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border);">
+              <div style="font-weight:600; font-size:13px; margin-bottom:8px;">Add or Update Evidence Record</div>
+              <div class="row">
+                <div class="col-sm-5">
+                  <div class="form-group" style="margin-bottom:8px;">
+                    <label class="small">Requirement <span class="text-danger">*</span></label>
+                    <select class="form-control" ng-model="app._evReqId">
+                      <option value="">-- Select requirement --</option>
+                      <option ng-repeat="req in app.placement_requirements track by req.sys_id" value="{{::req.sys_id}}">
+                        {{::req.name}} ({{::req.type_display}})
+                      </option>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-sm-7">
+                  <div class="form-group" style="margin-bottom:8px;">
+                    <label class="small">Student Evidence Notes</label>
+                    <input type="text" class="form-control" ng-model="app._evNotes" placeholder="Describe your submitted document or requirement fulfillment..." />
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="im-btn im-btn-primary im-btn-xs"
+                      ng-click="c.saveEvidence(app)" ng-disabled="c.busyId === app.sys_id">
+                {{c.busyId === app.sys_id ? 'Saving...' : 'Save Evidence Record'}}
+              </button>
+            </div>
           </div>
 
           <!-- Phase 7: Resubmission Panel -->
@@ -246,8 +333,23 @@ export const imStudentApplicationsWidget = SPWidget({
   background: var(--im-surface);
   border: 1px solid var(--im-border);
   border-radius: 10px;
+}
+.im-ev-card {
+  padding: 10px 12px;
+  border: 1px solid var(--im-border);
+  border-radius: 8px;
+  background: var(--im-bg);
+  margin-bottom: 8px;
+}
+.im-ev-att-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 12.5px;
 }`,
-    clientScript: `api.controller = function() {
+    clientScript: `api.controller = function($scope) {
   var c = this;
   c.busyId = '';
   c.successMsg = '';
@@ -272,6 +374,102 @@ export const imStudentApplicationsWidget = SPWidget({
     if (c.statusFilter === 'approved') return st === 'approved' || st === 'placement_confirmed';
     if (c.statusFilter === 'closed') return st === 'withdrawn' || st === 'rejected';
     return true;
+  };
+
+  c.saveEvidence = function(app) {
+    c.data.errorMsg = '';
+    c.successMsg = '';
+    if (!app._evReqId) {
+      c.data.errorMsg = 'Please select a placement requirement for the evidence record.';
+      return;
+    }
+    c.busyId = app.sys_id;
+    c.server.get({
+      action: 'saveEvidence',
+      appId: app.sys_id,
+      requirementId: app._evReqId,
+      submittedNotes: app._evNotes || ''
+    }).then(function(resp) {
+      c.busyId = '';
+      if (resp && resp.data) {
+        c.data = resp.data;
+        if (!c.data.errorMsg) c.successMsg = c.data.successMsg || 'Application evidence saved.';
+      }
+    });
+  };
+
+  c.onEvidenceFileSelected = function(ev, inputEl) {
+    c.data.errorMsg = '';
+    c.successMsg = '';
+    var file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) {
+      ev._selectedFile = null;
+      $scope.$applyAsync();
+      return;
+    }
+    var lower = file.name.toLowerCase();
+    var okExt = lower.slice(-4) === '.pdf' || lower.slice(-4) === '.png' || lower.slice(-4) === '.jpg' || lower.slice(-5) === '.jpeg';
+    if (!okExt) {
+      c.data.errorMsg = 'Only PDF, PNG, JPG, or JPEG supporting documents are allowed.';
+      ev._selectedFile = null;
+      inputEl.value = '';
+      $scope.$applyAsync();
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      c.data.errorMsg = 'Supporting document must be 5 MB or smaller.';
+      ev._selectedFile = null;
+      inputEl.value = '';
+      $scope.$applyAsync();
+      return;
+    }
+    ev._selectedFile = file;
+    $scope.$applyAsync();
+  };
+
+  c.uploadEvidenceFile = function(ev) {
+    if (!ev || !ev.sys_id || !ev._selectedFile) return;
+    c.data.errorMsg = '';
+    c.successMsg = '';
+    c.busyId = ev.sys_id;
+    var file = ev._selectedFile;
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+      var dataUrl = String(evt.target.result || '');
+      var idx = dataUrl.indexOf('base64,');
+      var b64 = idx !== -1 ? dataUrl.substring(idx + 7) : dataUrl;
+      c.server.get({
+        action: 'uploadEvidenceFile',
+        evidenceId: ev.sys_id,
+        fileName: file.name,
+        base64Data: b64
+      }).then(function(resp) {
+        c.busyId = '';
+        if (resp && resp.data) {
+          c.data = resp.data;
+          if (!c.data.errorMsg) c.successMsg = c.data.successMsg || 'Supporting document attached.';
+        }
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  c.removeEvidenceAttachment = function(ev, att) {
+    if (!ev || !ev.sys_id || !att || !att.sys_id) return;
+    c.data.errorMsg = '';
+    c.successMsg = '';
+    c.busyId = att.sys_id;
+    c.server.get({
+      action: 'removeEvidenceAttachment',
+      evidenceId: ev.sys_id,
+      attachmentId: att.sys_id
+    }).then(function(resp) {
+      c.busyId = '';
+      if (resp && resp.data) {
+        c.data = resp.data;
+        if (!c.data.errorMsg) c.successMsg = c.data.successMsg || 'Attachment removed.';
+      }
+    });
   };
 
   c.submitResubmission = function(app) {
@@ -321,6 +519,7 @@ export const imStudentApplicationsWidget = SPWidget({
   var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
   data.applications = [];
   data.errorMsg = '';
+  data.successMsg = '';
 
   if (!isStudent && !isAdmin) {
     data.errorMsg = 'Access denied.';
@@ -332,6 +531,174 @@ export const imStudentApplicationsWidget = SPWidget({
   var stateGuard = new InternMatchStateGuard();
   var prof = utils.getProfileForUser(uid);
   var profileId = prof ? prof.sys_id : '';
+  var EDITABLE_STATES = { draft: true, submitted: true, awaiting_information: true };
+
+  function isEvidenceUnverified(evGr) {
+    var v = String(evGr.getValue('verified') || '');
+    return v === '0' || v === 'false';
+  }
+
+  function decodePrefixBytes(b64Str, count) {
+    var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    var out = [];
+    for (var i = 0; i < b64Str.length && out.length < count; i += 4) {
+      var c0 = alphabet.indexOf(b64Str.charAt(i));
+      var c1 = alphabet.indexOf(b64Str.charAt(i + 1));
+      var c2 = alphabet.indexOf(b64Str.charAt(i + 2));
+      var c3 = alphabet.indexOf(b64Str.charAt(i + 3));
+      if (c0 < 0 || c1 < 0) break;
+      out.push((c0 << 2) | (c1 >> 4));
+      if (c2 >= 0 && out.length < count) out.push(((c1 & 15) << 4) | (c2 >> 2));
+      if (c3 >= 0 && out.length < count) out.push(((c2 & 3) << 6) | c3);
+    }
+    return out;
+  }
+
+  function validateEvidenceUpload(rawName, rawB64) {
+    var MAX_BYTES = 5 * 1024 * 1024;
+    var fileName = String(rawName || '').trim().replace(/[\\\\/]+/g, '_');
+    var b64 = String(rawB64 || '').replace(/\\s+/g, '');
+    if (!fileName || fileName.indexOf('..') !== -1) {
+      return { ok: false, error: 'Invalid file name.' };
+    }
+    var lower = fileName.toLowerCase();
+    var contentType = '';
+    var expectedType = '';
+    if (lower.slice(-4) === '.pdf') { contentType = 'application/pdf'; expectedType = 'pdf'; }
+    else if (lower.slice(-4) === '.png') { contentType = 'image/png'; expectedType = 'png'; }
+    else if (lower.slice(-4) === '.jpg' || lower.slice(-5) === '.jpeg') { contentType = 'image/jpeg'; expectedType = 'jpeg'; }
+    else {
+      return { ok: false, error: 'Only PDF, PNG, JPG, or JPEG supporting documents are allowed.' };
+    }
+    if (!b64 || b64.length < 8 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+      return { ok: false, error: 'Upload rejected: empty or malformed base64 file payload.' };
+    }
+    var padding = b64.slice(-2) === '==' ? 2 : (b64.slice(-1) === '=' ? 1 : 0);
+    var byteLen = (b64.length * 3) / 4 - padding;
+    if (byteLen <= 0) return { ok: false, error: 'Upload rejected: file is empty.' };
+    if (byteLen > MAX_BYTES) return { ok: false, error: 'Upload rejected: file exceeds the 5 MB server-side limit.' };
+
+    var hdr = decodePrefixBytes(b64.substring(0, 12), 5);
+    var sigOk = false;
+    if (expectedType === 'pdf') {
+      sigOk = hdr.length >= 5 && hdr[0] === 37 && hdr[1] === 80 && hdr[2] === 68 && hdr[3] === 70 && hdr[4] === 45;
+    } else if (expectedType === 'png') {
+      sigOk = hdr.length >= 4 && hdr[0] === 137 && hdr[1] === 80 && hdr[2] === 78 && hdr[3] === 71;
+    } else if (expectedType === 'jpeg') {
+      sigOk = hdr.length >= 3 && hdr[0] === 255 && hdr[1] === 216 && hdr[2] === 255;
+    }
+    if (!sigOk) {
+      return { ok: false, error: 'Upload rejected: file content header does not match its declared ' + expectedType.toUpperCase() + ' format.' };
+    }
+    return { ok: true, fileName: fileName, contentType: contentType, b64: b64 };
+  }
+
+  if (input && input.action === 'saveEvidence' && input.appId && input.requirementId) {
+    if (input.verified !== undefined || input.reviewer !== undefined || input.verified_at !== undefined || input.notes !== undefined) {
+      data.errorMsg = 'Rejected: students cannot submit privileged verification or reviewer fields.';
+    } else {
+      var evAppGr = new GlideRecordSecure('${TABLES.APPLICATION}');
+      var targetAppId = String(input.appId || '').trim();
+      var targetReqId = String(input.requirementId || '').trim();
+      var notesText = String(input.submittedNotes || '').trim();
+
+      if (!evAppGr.get(targetAppId) || (!isAdmin && String(evAppGr.getValue('student') || '') !== String(profileId))) {
+        data.errorMsg = 'Application not found or access denied.';
+      } else if (!EDITABLE_STATES[String(evAppGr.getValue('state') || '')]) {
+        data.errorMsg = 'Evidence cannot be submitted or updated in the current application state.';
+      } else {
+        var reqCheck = new GlideRecordSecure('${TABLES.REQUIREMENT}');
+        if (!reqCheck.get(targetReqId) || String(reqCheck.getValue('placement') || '') !== String(evAppGr.getValue('placement') || '')) {
+          data.errorMsg = 'Selected requirement does not belong to this application placement.';
+        } else {
+          // Prevent duplicate evidence records per (application, requirement)
+          var existingEv = new GlideRecordSecure('${TABLES.EVIDENCE}');
+          existingEv.addQuery('application', targetAppId);
+          existingEv.addQuery('requirement', targetReqId);
+          existingEv.setLimit(1);
+          existingEv.query();
+
+          if (existingEv.next()) {
+            if (!isEvidenceUnverified(existingEv) || !existingEv.canWrite()) {
+              data.errorMsg = 'Verified or read-only evidence cannot be modified.';
+            } else {
+              existingEv.setValue('submitted_notes', notesText);
+              if (!existingEv.update()) {
+                data.errorMsg = 'Failed to update evidence record.';
+              } else {
+                data.successMsg = 'Application evidence updated.';
+              }
+            }
+          } else {
+            var newEv = new GlideRecordSecure('${TABLES.EVIDENCE}');
+            newEv.initialize();
+            newEv.setValue('application', targetAppId);
+            newEv.setValue('requirement', targetReqId);
+            newEv.setValue('submitted_notes', notesText);
+            if (!newEv.canCreate() || !newEv.insert()) {
+              data.errorMsg = 'Failed to create application evidence record.';
+            } else {
+              data.successMsg = 'Application evidence record created.';
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (input && input.action === 'uploadEvidenceFile' && input.evidenceId) {
+    var upEvId = String(input.evidenceId || '').trim();
+    var upEv = new GlideRecordSecure('${TABLES.EVIDENCE}');
+    if (!upEv.get(upEvId) || !upEv.canWrite() || !isEvidenceUnverified(upEv)) {
+      data.errorMsg = 'Evidence record not found, verified/locked, or access denied.';
+    } else {
+      var upApp = new GlideRecordSecure('${TABLES.APPLICATION}');
+      var upAppId = String(upEv.getValue('application') || '');
+      if (!upApp.get(upAppId) || (!isAdmin && String(upApp.getValue('student') || '') !== String(profileId)) || !EDITABLE_STATES[String(upApp.getValue('state') || '')]) {
+        data.errorMsg = 'Supporting documents cannot be uploaded for this application state or owner.';
+      } else {
+        var check = validateEvidenceUpload(input.fileName, input.base64Data);
+        if (!check.ok) {
+          data.errorMsg = check.error;
+        } else {
+          var gsa = new GlideSysAttachment();
+          var newAttId = typeof gsa.writeBase64 === 'function'
+            ? gsa.writeBase64(upEv, check.fileName, check.contentType, check.b64)
+            : gsa.write(upEv, check.fileName, check.contentType, GlideStringUtil.base64DecodeAsBytes(check.b64));
+          if (!newAttId) {
+            data.errorMsg = 'Failed to store supporting document attachment.';
+          } else {
+            data.successMsg = 'Supporting document attached to evidence record.';
+          }
+        }
+      }
+    }
+  }
+
+  if (input && input.action === 'removeEvidenceAttachment' && input.evidenceId && input.attachmentId) {
+    var rmEvId = String(input.evidenceId || '').trim();
+    var rmAttId = String(input.attachmentId || '').trim();
+    var rmEv = new GlideRecordSecure('${TABLES.EVIDENCE}');
+    if (!rmEv.get(rmEvId) || !rmEv.canWrite() || !isEvidenceUnverified(rmEv)) {
+      data.errorMsg = 'Cannot remove attachment: evidence is verified/locked or access denied.';
+    } else {
+      var rmApp = new GlideRecordSecure('${TABLES.APPLICATION}');
+      var rmAppId = String(rmEv.getValue('application') || '');
+      if (!rmApp.get(rmAppId) || (!isAdmin && String(rmApp.getValue('student') || '') !== String(profileId)) || !EDITABLE_STATES[String(rmApp.getValue('state') || '')]) {
+        data.errorMsg = 'Cannot remove attachment in the current application state.';
+      } else {
+        var targetAtt = new GlideRecord('sys_attachment');
+        if (!targetAtt.get(rmAttId) ||
+            String(targetAtt.getValue('table_name') || '') !== '${TABLES.EVIDENCE}' ||
+            String(targetAtt.getValue('table_sys_id') || '') !== rmEvId) {
+          data.errorMsg = 'Attachment not found on this evidence record or access denied.';
+        } else {
+          new GlideSysAttachment().deleteAttachment(rmAttId);
+          data.successMsg = 'Supporting document removed.';
+        }
+      }
+    }
+  }
 
   if (input && input.action === 'resubmit' && input.appId) {
     var resGr = new GlideRecordSecure('${TABLES.APPLICATION}');
@@ -371,10 +738,60 @@ export const imStudentApplicationsWidget = SPWidget({
   appGr.query();
 
   while (appGr.next()) {
+    var appSysId = appGr.getUniqueValue();
+    var placementId = String(appGr.getValue('placement') || '');
     var st = String(appGr.getValue('state') || '');
     var out = String(appGr.getValue('placement_outcome') || 'none');
+
+    var reqList = [];
+    if (placementId) {
+      var reqGr = new GlideRecordSecure('${TABLES.REQUIREMENT}');
+      reqGr.addQuery('placement', placementId);
+      reqGr.orderBy('name');
+      reqGr.query();
+      while (reqGr.next()) {
+        reqList.push({
+          sys_id: reqGr.getUniqueValue(),
+          name: String(reqGr.getValue('name') || ''),
+          type_display: String(reqGr.getDisplayValue('requirement_type') || ''),
+          mandatory: reqGr.getValue('mandatory') == '1' || reqGr.getValue('mandatory') === 'true'
+        });
+      }
+    }
+
+    var evList = [];
+    var evGr = new GlideRecordSecure('${TABLES.EVIDENCE}');
+    evGr.addQuery('application', appSysId);
+    evGr.orderBy('sys_created_on');
+    evGr.query();
+    while (evGr.next()) {
+      var evId = evGr.getUniqueValue();
+      var evAtts = [];
+      var attGr = new GlideRecord('sys_attachment');
+      attGr.addQuery('table_name', '${TABLES.EVIDENCE}');
+      attGr.addQuery('table_sys_id', evId);
+      attGr.orderByDesc('sys_created_on');
+      attGr.query();
+      while (attGr.next()) {
+        evAtts.push({
+          sys_id: attGr.getUniqueValue(),
+          file_name: String(attGr.getValue('file_name') || ''),
+          size_bytes: String(attGr.getValue('size_bytes') || '0')
+        });
+      }
+      evList.push({
+        sys_id: evId,
+        requirement_id: String(evGr.getValue('requirement') || ''),
+        requirement_name: String(evGr.getDisplayValue('requirement') || 'Requirement'),
+        submitted_notes: String(evGr.getValue('submitted_notes') || ''),
+        verified: evGr.getValue('verified') == '1' || evGr.getValue('verified') === 'true',
+        reviewer_notes: String(evGr.getValue('notes') || ''),
+        attachments: evAtts
+      });
+    }
+
     data.applications.push({
-      sys_id: appGr.getUniqueValue(),
+      sys_id: appSysId,
       number: String(appGr.getValue('number') || ''),
       placement_title: String(appGr.getDisplayValue('placement') || ''),
       adviser_name: String(appGr.getDisplayValue('adviser') || ''),
@@ -390,7 +807,10 @@ export const imStudentApplicationsWidget = SPWidget({
       host_accepted: appGr.getValue('host_accepted') == '1' || appGr.getValue('host_accepted') === 'true',
       host_acceptance_ref: String(appGr.getValue('host_acceptance_ref') || ''),
       institutional_verified: appGr.getValue('institutional_verified') == '1' || appGr.getValue('institutional_verified') === 'true',
-      can_withdraw: stateGuard.canWithdrawFromState(st)
+      can_withdraw: stateGuard.canWithdrawFromState(st),
+      can_edit_evidence: Boolean(EDITABLE_STATES[st]),
+      placement_requirements: reqList,
+      evidence: evList
     });
   }
 })();`,
