@@ -361,9 +361,57 @@ declare global {
                         table: 'sys_security_acl'
                         id: '6bf8f895a6cc43c7ba783f88cb0197d9'
                     }
+                    im_admin_col: {
+                        table: 'sp_column'
+                        id: '1677da8623304165ae5cf0b783180d8a'
+                    }
+                    im_admin_container: {
+                        table: 'sp_container'
+                        id: '539434b151454f82bbea949d03a9b628'
+                    }
+                    im_admin_inst: {
+                        table: 'sp_instance'
+                        id: '9680d953641c492fa3b8235e3ca698e8'
+                    }
+                    im_admin_row: {
+                        table: 'sp_row'
+                        id: '8204151f5e3448afa2a98c5094cfaced'
+                    }
+                    im_adviser_col: {
+                        table: 'sp_column'
+                        id: 'd36b0f4c904d410585a75bca2d3cf2fb'
+                    }
+                    im_adviser_container: {
+                        table: 'sp_container'
+                        id: '21f51550c8d84e4bbcb48a4ee6ab5b1a'
+                    }
+                    im_adviser_inst: {
+                        table: 'sp_instance'
+                        id: 'db5608d45aa449faa2a7702c8ab250d4'
+                    }
+                    im_adviser_row: {
+                        table: 'sp_row'
+                        id: '9671a7166d394d9facc48afc5f9d8406'
+                    }
                     im_app_menu: {
                         table: 'sys_app_application'
                         id: 'f483972219504927b07b1784e3b531bc'
+                    }
+                    im_applications_col: {
+                        table: 'sp_column'
+                        id: '82ff7c22255b4eaaaea798492a449faa'
+                    }
+                    im_applications_container: {
+                        table: 'sp_container'
+                        id: '2cac1b4ccdf449b2b725e241740c0e8d'
+                    }
+                    im_applications_inst: {
+                        table: 'sp_instance'
+                        id: 'f7cd97207cd641ce819e45d8f103423a'
+                    }
+                    im_applications_row: {
+                        table: 'sp_row'
+                        id: '7fcf509a486245d384ee8494adf75deb'
                     }
                     im_br_application_before: {
                         table: 'sys_script'
@@ -397,6 +445,22 @@ declare global {
                         table: 'sys_script'
                         id: '93c3a56b81fe432ea8dfdd8c14e0d69e'
                     }
+                    im_home_col: {
+                        table: 'sp_column'
+                        id: '093e89c800614fbc8daa3dfaaca85d1f'
+                    }
+                    im_home_container: {
+                        table: 'sp_container'
+                        id: '41485233bd894e7fb1847d3b32328175'
+                    }
+                    im_home_inst: {
+                        table: 'sp_instance'
+                        id: 'd62f05fde0f2454f8f63f7c36a6dffad'
+                    }
+                    im_home_row: {
+                        table: 'sp_row'
+                        id: '5ee88dddf07b4530b77802f19516a42c'
+                    }
                     im_mod_applications: {
                         table: 'sys_app_module'
                         id: '8a20c0720b73435790b9e110dbbe1012'
@@ -421,6 +485,54 @@ declare global {
                         table: 'sys_app_module'
                         id: 'c788499f553b4dbca221080c4668f64e'
                     }
+                    im_placements_col: {
+                        table: 'sp_column'
+                        id: 'f620fbdc1ea347c6876ef554c19d7277'
+                    }
+                    im_placements_container: {
+                        table: 'sp_container'
+                        id: '40e7f389b85f44b39e8b5e549a130694'
+                    }
+                    im_placements_inst: {
+                        table: 'sp_instance'
+                        id: '10fb6112658a41a99e39988c17a770de'
+                    }
+                    im_placements_row: {
+                        table: 'sp_row'
+                        id: '693f5a5fe0d74d1bb98462aaf10c095a'
+                    }
+                    im_portal: {
+                        table: 'sp_portal'
+                        id: '11d402e146fa43949975104170103265'
+                    }
+                    im_portal_footer: {
+                        table: 'sp_header_footer'
+                        id: 'caa1939a5bc548a4a887c9142763a56f'
+                    }
+                    im_portal_header: {
+                        table: 'sp_header_footer'
+                        id: 'b77fdcb9b03d4442ae1f75192478a0a2'
+                    }
+                    im_portal_theme: {
+                        table: 'sp_theme'
+                        id: 'b7457f99fcc445c4b69f4651a7f8ec22'
+                    }
+                    im_profile_col: {
+                        table: 'sp_column'
+                        id: '0ce14d0767f24e85b5e7e9ae1e35e5cd'
+                    }
+                    im_profile_container: {
+                        table: 'sp_container'
+                        id: '3b67e5ff907f44fd9eb1c7a628f2464b'
+                    }
+                    im_profile_inst: {
+                        table: 'sp_instance'
+                        id: 'a511e147f7334744830c48a876aa109a'
+                    }
+                    im_profile_row: {
+                        table: 'sp_row'
+                        id: '1840df0a78454e1ca65bca83cc142851'
+                    }
                     im_si_eligibility_service: {
                         table: 'sys_script_include'
                         id: '2a7744e09bf243df9c001597842b81df'
@@ -436,6 +548,30 @@ declare global {
                     im_si_utils: {
                         table: 'sys_script_include'
                         id: '2965e5b4944f472eb6616eae4cb5367c'
+                    }
+                    im_widget_admin_dashboard: {
+                        table: 'sp_widget'
+                        id: '3757a73d2d754ee29e0c1e958d1b58a5'
+                    }
+                    im_widget_adviser_review: {
+                        table: 'sp_widget'
+                        id: '27393a74df81437aa04fc7808f015242'
+                    }
+                    im_widget_placements_browse: {
+                        table: 'sp_widget'
+                        id: '0967124344584aa49dec6679888c5256'
+                    }
+                    im_widget_role_home: {
+                        table: 'sp_widget'
+                        id: '529abec33e68415f9d864a3b8c597910'
+                    }
+                    im_widget_student_applications: {
+                        table: 'sp_widget'
+                        id: 'b03720649ed842be9a76afb85ef30490'
+                    }
+                    im_widget_student_profile: {
+                        table: 'sp_widget'
+                        id: 'd82e611a83f64cfcbb5ce2a5a6ac9c61'
                     }
                     package_json: {
                         table: 'sys_module'
@@ -986,6 +1122,13 @@ declare global {
                         }
                     },
                     {
+                        table: 'sp_page'
+                        id: '137ccedfb8804c9aa40c630713a581b1'
+                        key: {
+                            id: 'im_admin'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '14516622d0c84ffab94eae81d09f9cbf'
                         key: {
@@ -1295,6 +1438,13 @@ declare global {
                             value: 'rejected'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sp_page'
+                        id: '237935067b974d7290aaaafc809bef98'
+                        key: {
+                            id: 'im_adviser'
                         }
                     },
                     {
@@ -1816,6 +1966,13 @@ declare global {
                         id: '3b12d788023845ca844c76e55c4f55e5'
                         key: {
                             name: 'x_2320703_internma_profile'
+                        }
+                    },
+                    {
+                        table: 'sp_page'
+                        id: '3b480c5950464e418f0180a47bbb51a5'
+                        key: {
+                            id: 'im_home'
                         }
                     },
                     {
@@ -3760,6 +3917,13 @@ declare global {
                         }
                     },
                     {
+                        table: 'sp_page'
+                        id: '973688ac405d447ba7581e95d3feed24'
+                        key: {
+                            id: 'im_applications'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '97511335f87f47558a10fd62016bd4df'
                         key: {
@@ -4470,6 +4634,13 @@ declare global {
                         }
                     },
                     {
+                        table: 'sp_page'
+                        id: 'b4e1c491885e4ff8954d508da40d9726'
+                        key: {
+                            id: 'im_placements'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'b8e2c3d3fdd34862a54443c687cac4c4'
                         key: {
@@ -4693,6 +4864,13 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_evidence'
                             element: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sp_page'
+                        id: 'c1449a2eec8447d4a368093847536756'
+                        key: {
+                            id: 'im_profile'
                         }
                     },
                     {

@@ -1,0 +1,427 @@
+import '@servicenow/sdk/global'
+import { SPPage, SPWidget } from '@servicenow/sdk/core'
+import { ROLES, TABLES } from '../constants'
+
+export const imStudentApplicationsWidget = SPWidget({
+    $id: Now.ID['im_widget_student_applications'],
+    name: 'InternMatch Student Applications',
+    id: 'im-student-applications',
+    category: 'custom',
+    description: 'View own applications, distinct Approved vs Placement Confirmed status, resubmit awaiting-info, and withdraw eligible apps.',
+    htmlTemplate: `
+<div class="im-wrap">
+  <div class="im-hero-banner">
+    <div class="im-hero-main">
+      <div class="im-hero-copy">
+        <div class="im-hero-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Academic Year 2026&ndash;2027</span>
+        </div>
+        <h2>My Applications &amp; Outcomes</h2>
+        <p>Track adviser review states separately from final host placement confirmation and outcomes.</p>
+      </div>
+      <div class="im-hero-art" aria-hidden="true">
+        <svg width="92" height="92" viewBox="0 0 96 96" fill="none">
+          <circle cx="48" cy="48" r="44" fill="#ccfbf1" fill-opacity="0.55"/>
+          <rect x="24" y="20" width="42" height="54" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+          <line x1="33" y1="34" x2="57" y2="34" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="33" y1="44" x2="57" y2="44" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="33" y1="54" x2="47" y2="54" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="66" cy="64" r="12" fill="#0f766e"/>
+          <path d="M61 64L64.5 67.5L71.5 60.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="im-hero-stats" ng-if="!data.errorMsg">
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.applications.length}}</div><div class="im-hero-stat-lbl">Total Applications</div></div>
+      </div>
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{c.countByFilter('active')}}</div><div class="im-hero-stat-lbl">Active / In Review</div></div>
+      </div>
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{c.countByFilter('approved')}}</div><div class="im-hero-stat-lbl">Approved / Confirmed</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
+  <div class="im-alert im-alert-success" ng-if="c.successMsg" role="status">
+    <span class="fa fa-check-circle" aria-hidden="true"></span> {{c.successMsg}}
+  </div>
+
+  <div class="im-empty" ng-if="data.applications.length === 0 && !data.errorMsg">
+    You have not submitted any applications yet. Visit <a href="?id=im_placements">Placements &amp; Matches</a> to apply.
+  </div>
+
+  <div class="im-card" ng-if="data.applications.length > 0">
+    <div class="im-card-header">
+      <div>
+        <h3 class="im-card-title im-title-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Your Applications</span>
+        </h3>
+        <div class="im-card-sub">View the status, outcomes, and details of your internship applications.</div>
+      </div>
+      <div class="im-tab-bar">
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'all'}" ng-click="c.statusFilter = 'all'">All ({{data.applications.length}})</button>
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'active'}" ng-click="c.statusFilter = 'active'">Active ({{c.countByFilter('active')}})</button>
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'approved'}" ng-click="c.statusFilter = 'approved'">Approved ({{c.countByFilter('approved')}})</button>
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'closed'}" ng-click="c.statusFilter = 'closed'">Withdrawn / Rejected ({{c.countByFilter('closed')}})</button>
+      </div>
+    </div>
+
+    <div class="im-card-body" style="padding:0;">
+      <div class="im-app-row-wrap" ng-repeat="app in data.applications | filter:c.filterApp track by app.sys_id">
+        <div class="im-app-row">
+          <div class="im-row-left">
+            <div class="im-org-badge im-mono">IM</div>
+            <div>
+              <div class="im-row-title">{{::app.placement_title}}</div>
+              <div class="im-row-org">Adviser: {{::app.adviser_name || 'Pending assignment'}}</div>
+            </div>
+          </div>
+          <div>
+            <span class="im-meta-lbl">Application ID</span><br />
+            <strong class="im-mono">{{::app.number}}</strong>
+          </div>
+          <div>
+            <span class="im-meta-lbl">Submitted On</span><br />
+            <span class="im-mono" style="font-size:12.5px;">{{::app.submitted_at || 'Not yet submitted'}}</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+            <span class="im-pill im-pill-primary">{{::app.state_display}}</span>
+            <span class="im-pill" ng-class="app.outcome === 'placement_confirmed' || app.outcome === 'completed' ? 'im-pill-success' : 'im-pill-neutral'">
+              Outcome: {{::app.outcome_display}}
+            </span>
+          </div>
+          <div style="text-align:right;">
+            <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="app._expanded = !app._expanded">
+              <span>{{app._expanded ? 'Hide Details' : 'View Details'}}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="im-app-drawer" ng-if="app._expanded || app.state === 'awaiting_information'">
+          <div class="im-grid-2" style="margin-bottom:10px;">
+            <div>
+              <p style="margin:0 0 6px;"><strong>Host Accepted:</strong> {{app.host_accepted ? 'Yes' : 'No'}} <span ng-if="app.host_acceptance_ref">({{::app.host_acceptance_ref}})</span></p>
+              <p style="margin:0 0 6px;"><strong>Institutional Verified:</strong> {{app.institutional_verified ? 'Yes' : 'No'}}</p>
+              <p style="margin:0;" ng-if="app.confirmed_at"><strong>Confirmed At:</strong> {{::app.confirmed_at}}</p>
+            </div>
+            <div>
+              <p style="margin:0 0 6px;" ng-if="app.reason"><strong>Decision / Status Reason:</strong> {{::app.reason}}</p>
+              <p style="margin:0;" ng-if="app.withdrawal_reason"><strong>Withdrawal Reason:</strong> {{::app.withdrawal_reason}}</p>
+            </div>
+          </div>
+
+          <div class="im-alert im-alert-warning" ng-if="app.state === 'approved' && app.outcome !== 'placement_confirmed'" style="padding:10px 12px; font-size:12.5px;">
+            <strong>Approved (Endorsed):</strong> Adviser approval is institutional endorsement only &mdash; your placement is <strong>not yet Placement Confirmed</strong> until host acceptance and requirements are verified.
+          </div>
+
+          <!-- Phase 7: Resubmission Panel -->
+          <div class="im-subpanel" ng-if="app.state === 'awaiting_information'">
+            <h4 style="margin-top:0; font-size:14.5px; font-weight:600;">Action Required: Supply Missing Information</h4>
+            <p class="text-danger" ng-if="app.adviser_request_notes"><strong>Adviser Request:</strong> {{::app.adviser_request_notes}}</p>
+            <div class="form-group">
+              <label>Your Resubmission Response <span class="text-danger">*</span></label>
+              <textarea rows="2" class="form-control" ng-model="app._resubmissionNotes" placeholder="Describe the updated information or documents provided..."></textarea>
+            </div>
+            <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-click="c.submitResubmission(app)" ng-disabled="c.busyId === app.sys_id">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span>Save Resubmission Notes</span>
+            </button>
+            <span class="small text-muted" style="margin-left:8px;">(Member 3 Flow will automate transition back to Under Adviser Review.)</span>
+          </div>
+
+          <!-- Phase 8: Withdrawal Panel -->
+          <div class="im-subpanel" ng-if="app.can_withdraw">
+            <div ng-if="!app._showWithdraw">
+              <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs" ng-click="app._showWithdraw = true">Withdraw Application</button>
+            </div>
+            <div ng-if="app._showWithdraw">
+              <div class="form-group">
+                <label>Withdrawal Reason <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" ng-model="app._withdrawReason" placeholder="Provide reason for withdrawing..." />
+              </div>
+              <button type="button" class="im-btn im-btn-danger im-btn-sm" ng-click="c.withdrawApp(app)" ng-disabled="c.busyId === app.sys_id">Confirm Withdrawal</button>
+              <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="app._showWithdraw = false">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`,
+    customCss: `
+.im-title-icon { display: inline-flex; align-items: center; gap: 8px; }
+.im-title-icon svg { color: var(--im-primary); flex-shrink: 0; }
+.im-card-sub { font-size: 12.5px; color: var(--im-text-muted); margin-top: 2px; }
+.im-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+@media (max-width: 767px) { .im-kpi-strip { grid-template-columns: 1fr; } }
+.im-kpi-mini {
+  background: var(--im-surface);
+  border: 1px solid var(--im-border);
+  border-radius: var(--im-radius);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.im-kpi-mini-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--im-primary-soft);
+  color: var(--im-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.im-kpi-mini-val { font-size: 20px; font-weight: 700; color: var(--im-text); line-height: 1.2; }
+.im-kpi-mini-lbl { font-size: 12.5px; color: var(--im-text-muted); }
+.im-tab-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.im-tab-btn {
+  border: 1px solid var(--im-border);
+  background: var(--im-surface);
+  color: var(--im-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: var(--im-transition);
+}
+.im-tab-btn:hover { background: var(--im-surface-subtle); color: var(--im-text); }
+.im-tab-btn.active { background: var(--im-primary); border-color: var(--im-primary); color: #ffffff; }
+.im-app-row-wrap { border-bottom: 1px solid var(--im-border); }
+.im-app-row-wrap:last-child { border-bottom: none; }
+.im-app-row {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.5fr) 130px 160px 180px auto;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  transition: var(--im-transition);
+}
+.im-app-row:hover { background: #f8fafc; }
+@media (max-width: 900px) { .im-app-row { grid-template-columns: 1fr; align-items: start; } }
+.im-row-left { display: flex; align-items: center; gap: 12px; }
+.im-org-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--im-surface-subtle);
+  border: 1px solid var(--im-border);
+  color: var(--im-primary);
+  font-weight: 700;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.im-row-title { font-weight: 600; font-size: 14.5px; color: var(--im-text); }
+.im-row-org { font-size: 12.5px; color: var(--im-text-muted); margin-top: 2px; }
+.im-meta-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--im-text-muted); font-weight: 600; }
+.im-app-drawer {
+  padding: 14px 18px 18px;
+  background: #fafafa;
+  border-top: 1px dashed var(--im-border);
+  font-size: 13px;
+}
+.im-subpanel {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--im-surface);
+  border: 1px solid var(--im-border);
+  border-radius: 10px;
+}`,
+    clientScript: `api.controller = function() {
+  var c = this;
+  c.busyId = '';
+  c.successMsg = '';
+  c.statusFilter = 'all';
+
+  c.countByFilter = function(kind) {
+    var list = c.data.applications || [];
+    var n = 0;
+    for (var i = 0; i < list.length; i++) {
+      var st = list[i].state;
+      if (kind === 'active' && (st === 'draft' || st === 'submitted' || st === 'under_adviser_review' || st === 'awaiting_information')) n++;
+      else if (kind === 'approved' && (st === 'approved' || st === 'placement_confirmed')) n++;
+      else if (kind === 'closed' && (st === 'withdrawn' || st === 'rejected')) n++;
+    }
+    return n;
+  };
+
+  c.filterApp = function(app) {
+    if (c.statusFilter === 'all') return true;
+    var st = app.state;
+    if (c.statusFilter === 'active') return st === 'draft' || st === 'submitted' || st === 'under_adviser_review' || st === 'awaiting_information';
+    if (c.statusFilter === 'approved') return st === 'approved' || st === 'placement_confirmed';
+    if (c.statusFilter === 'closed') return st === 'withdrawn' || st === 'rejected';
+    return true;
+  };
+
+  c.submitResubmission = function(app) {
+    c.data.errorMsg = '';
+    c.successMsg = '';
+    if (!app._resubmissionNotes || !String(app._resubmissionNotes).trim()) {
+      c.data.errorMsg = 'Please enter resubmission notes before submitting.';
+      return;
+    }
+    c.busyId = app.sys_id;
+    c.server.get({
+      action: 'resubmit',
+      appId: app.sys_id,
+      notes: app._resubmissionNotes
+    }).then(function(resp) {
+      c.busyId = '';
+      if (resp && resp.data) {
+        c.data = resp.data;
+        if (!c.data.errorMsg) c.successMsg = 'Resubmission response saved for ' + app.number + '.';
+      }
+    });
+  };
+
+  c.withdrawApp = function(app) {
+    c.data.errorMsg = '';
+    c.successMsg = '';
+    if (!app._withdrawReason || !String(app._withdrawReason).trim()) {
+      c.data.errorMsg = 'Withdrawal reason is required.';
+      return;
+    }
+    c.busyId = app.sys_id;
+    c.server.get({
+      action: 'withdraw',
+      appId: app.sys_id,
+      reason: app._withdrawReason
+    }).then(function(resp) {
+      c.busyId = '';
+      if (resp && resp.data) {
+        c.data = resp.data;
+        if (!c.data.errorMsg) c.successMsg = 'Application ' + app.number + ' withdrawn.';
+      }
+    });
+  };
+};`,
+    serverScript: `(function() {
+  var isStudent = gs.hasRole('${ROLES.STUDENT}');
+  var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
+  data.applications = [];
+  data.errorMsg = '';
+
+  if (!isStudent && !isAdmin) {
+    data.errorMsg = 'Access denied.';
+    return;
+  }
+
+  var uid = gs.getUserID();
+  var utils = new InternMatchUtils();
+  var stateGuard = new InternMatchStateGuard();
+  var prof = utils.getProfileForUser(uid);
+  var profileId = prof ? prof.sys_id : '';
+
+  if (input && input.action === 'resubmit' && input.appId) {
+    var resGr = new GlideRecordSecure('${TABLES.APPLICATION}');
+    if (!resGr.get(String(input.appId)) || !resGr.canWrite()) {
+      data.errorMsg = 'Application not found or access denied.';
+    } else if (String(resGr.getValue('state') || '') !== 'awaiting_information') {
+      data.errorMsg = 'Resubmission is only allowed when state is Awaiting Information.';
+    } else {
+      resGr.setValue('student_resubmission_notes', String(input.notes || '').trim());
+      resGr.setValue('resubmitted_at', new GlideDateTime().getValue());
+      if (!resGr.update()) {
+        data.errorMsg = 'Failed to save resubmission response.';
+      }
+    }
+  }
+
+  if (input && input.action === 'withdraw' && input.appId) {
+    var wGr = new GlideRecordSecure('${TABLES.APPLICATION}');
+    if (!wGr.get(String(input.appId)) || !wGr.canWrite()) {
+      data.errorMsg = 'Application not found or access denied.';
+    } else if (!stateGuard.canWithdrawFromState(String(wGr.getValue('state') || ''))) {
+      data.errorMsg = 'Application cannot be withdrawn from its current state.';
+    } else {
+      wGr.setValue('withdrawal_reason', String(input.reason || '').trim());
+      wGr.setValue('state', 'withdrawn');
+      if (!wGr.update()) {
+        data.errorMsg = 'Withdrawal failed server validation.';
+      }
+    }
+  }
+
+  var appGr = new GlideRecordSecure('${TABLES.APPLICATION}');
+  if (profileId && !isAdmin) {
+    appGr.addQuery('student', profileId);
+  }
+  appGr.orderByDesc('sys_created_on');
+  appGr.query();
+
+  while (appGr.next()) {
+    var st = String(appGr.getValue('state') || '');
+    var out = String(appGr.getValue('placement_outcome') || 'none');
+    data.applications.push({
+      sys_id: appGr.getUniqueValue(),
+      number: String(appGr.getValue('number') || ''),
+      placement_title: String(appGr.getDisplayValue('placement') || ''),
+      adviser_name: String(appGr.getDisplayValue('adviser') || ''),
+      state: st,
+      state_display: String(appGr.getDisplayValue('state') || st),
+      outcome: out,
+      outcome_display: String(appGr.getDisplayValue('placement_outcome') || out),
+      reason: String(appGr.getValue('reason') || ''),
+      adviser_request_notes: String(appGr.getValue('adviser_request_notes') || ''),
+      withdrawal_reason: String(appGr.getValue('withdrawal_reason') || ''),
+      submitted_at: String(appGr.getDisplayValue('submitted_at') || ''),
+      confirmed_at: String(appGr.getDisplayValue('confirmed_at') || ''),
+      host_accepted: appGr.getValue('host_accepted') == '1' || appGr.getValue('host_accepted') === 'true',
+      host_acceptance_ref: String(appGr.getValue('host_acceptance_ref') || ''),
+      institutional_verified: appGr.getValue('institutional_verified') == '1' || appGr.getValue('institutional_verified') === 'true',
+      can_withdraw: stateGuard.canWithdrawFromState(st)
+    });
+  }
+})();`,
+})
+
+export const imApplicationsPage = SPPage({
+    pageId: 'im_applications',
+    title: 'InternMatch AI — My Applications',
+    category: 'custom',
+    roles: [ROLES.STUDENT, ROLES.ADMIN],
+    containers: [
+        {
+            $id: Now.ID['im_applications_container'],
+            width: 'container',
+            rows: [
+                {
+                    $id: Now.ID['im_applications_row'],
+                    columns: [
+                        {
+                            $id: Now.ID['im_applications_col'],
+                            size: 12,
+                            instances: [
+                                {
+                                    $id: Now.ID['im_applications_inst'],
+                                    widget: imStudentApplicationsWidget,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+})
