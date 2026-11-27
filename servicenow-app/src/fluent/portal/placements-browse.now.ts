@@ -10,10 +10,39 @@ export const imPlacementsBrowseWidget = SPWidget({
     description: 'Browse approved active placements, deterministic eligibility, recommendations (or clearly labeled mock preview), and apply.',
     htmlTemplate: `
 <div class="im-wrap">
-  <div class="im-page-header">
-    <div>
-      <h2>Internship Opportunities</h2>
-      <p>Explore your recommended and approved internship placements. Eligibility is checked deterministically before submission.</p>
+  <div class="im-hero-banner">
+    <div class="im-hero-main">
+      <div class="im-hero-copy">
+        <div class="im-hero-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Academic Year 2026&ndash;2027</span>
+        </div>
+        <h2>Internship Opportunities</h2>
+        <p>Explore your recommended and approved internship placements. Eligibility is checked deterministically before submission.</p>
+      </div>
+      <div class="im-hero-art" aria-hidden="true">
+        <svg width="96" height="96" viewBox="0 0 96 96" fill="none">
+          <circle cx="48" cy="48" r="44" fill="#ccfbf1" fill-opacity="0.55"/>
+          <path d="M48 22L16 38L48 54L80 38L48 22Z" fill="#0f766e"/>
+          <path d="M28 45V61C28 66.5 37 72 48 72C59 72 68 66.5 68 61V45L48 55L28 45Z" fill="#115e59"/>
+          <path d="M74 41V60" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="74" cy="63" r="3.5" fill="#d97706"/>
+        </svg>
+      </div>
+    </div>
+    <div class="im-hero-stats" ng-if="data.isStudent">
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.recommendations.length}}</div><div class="im-hero-stat-lbl">Recommendations</div></div>
+      </div>
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{c.countEligible()}}</div><div class="im-hero-stat-lbl">Eligible Matches</div></div>
+      </div>
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{c.countActiveApps()}}</div><div class="im-hero-stat-lbl">Active Applications</div></div>
+      </div>
     </div>
   </div>
 
@@ -23,31 +52,6 @@ export const imPlacementsBrowseWidget = SPWidget({
   </div>
   <div class="im-alert im-alert-warning" ng-if="data.isStudent && !data.hasProfile">
     <strong>Profile Required:</strong> Please complete and save your <a href="?id=im_profile">Student Profile</a> to check eligibility and apply.
-  </div>
-
-  <!-- Top KPI Strip -->
-  <div class="im-kpi-strip" ng-if="data.isStudent">
-    <div class="im-kpi-mini">
-      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-      <div>
-        <div class="im-kpi-mini-val im-mono">{{data.recommendations.length}}</div>
-        <div class="im-kpi-mini-lbl">Recommendations</div>
-      </div>
-    </div>
-    <div class="im-kpi-mini">
-      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-      <div>
-        <div class="im-kpi-mini-val im-mono">{{c.countEligible()}}</div>
-        <div class="im-kpi-mini-lbl">Eligible Matches</div>
-      </div>
-    </div>
-    <div class="im-kpi-mini">
-      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
-      <div>
-        <div class="im-kpi-mini-val im-mono">{{c.countActiveApps()}}</div>
-        <div class="im-kpi-mini-lbl">Active Applications</div>
-      </div>
-    </div>
   </div>
 
   <!-- Recommended for you -->

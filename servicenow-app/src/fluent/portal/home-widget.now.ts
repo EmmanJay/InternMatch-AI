@@ -10,28 +10,61 @@ export const imRoleHomeWidget = SPWidget({
     description: 'Data-dense Bento workspace dashboard for Student, Adviser, and Admin users.',
     htmlTemplate: `
 <div class="im-wrap">
-  <div class="im-page-header">
-    <div>
-      <h2>Workspace Overview</h2>
-      <p>Signed in as <strong>{{data.userName}}</strong> &middot; Role: <span class="im-pill im-pill-success">{{data.primaryRole}}</span></p>
+  <div class="im-hero-banner">
+    <div class="im-hero-main">
+      <div class="im-hero-copy">
+        <div class="im-hero-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Academic Year 2026&ndash;2027</span>
+        </div>
+        <h2>Workspace Overview</h2>
+        <p>Signed in as <strong>{{data.userName}}</strong> &middot; Role: <span class="im-pill im-pill-success">{{data.primaryRole}}</span></p>
+        <div class="im-hero-actions" ng-if="!data.noRole">
+          <a ng-if="data.isStudent || data.isAdmin" href="?id=im_profile" class="im-btn im-btn-secondary im-btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <span>Edit Profile</span>
+          </a>
+          <a ng-if="data.isStudent || data.isAdviser || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-primary im-btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            <span>Browse Placements</span>
+          </a>
+          <a ng-if="data.isAdviser" href="?id=im_adviser" class="im-btn im-btn-primary im-btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Open Review Queue</span>
+          </a>
+          <a ng-if="data.isAdmin" href="?id=im_admin" class="im-btn im-btn-secondary im-btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Admin Metrics</span>
+          </a>
+        </div>
+      </div>
+      <div class="im-hero-art" aria-hidden="true">
+        <svg width="96" height="96" viewBox="0 0 96 96" fill="none">
+          <circle cx="48" cy="48" r="44" fill="#ccfbf1" fill-opacity="0.55"/>
+          <path d="M48 22L16 38L48 54L80 38L48 22Z" fill="#0f766e"/>
+          <path d="M28 45V61C28 66.5 37 72 48 72C59 72 68 66.5 68 61V45L48 55L28 45Z" fill="#115e59"/>
+          <path d="M74 41V60" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="74" cy="63" r="3.5" fill="#d97706"/>
+        </svg>
+      </div>
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;" ng-if="!data.noRole">
-      <a ng-if="data.isStudent || data.isAdmin" href="?id=im_profile" class="im-btn im-btn-secondary im-btn-sm">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-        <span>Edit Profile</span>
-      </a>
-      <a ng-if="data.isStudent || data.isAdviser || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-primary im-btn-sm">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <span>Browse Placements</span>
-      </a>
-      <a ng-if="data.isAdviser" href="?id=im_adviser" class="im-btn im-btn-primary im-btn-sm">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span>Open Review Queue</span>
-      </a>
-      <a ng-if="data.isAdmin" href="?id=im_admin" class="im-btn im-btn-secondary im-btn-sm">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>Admin Metrics</span>
-      </a>
+    <div class="im-hero-stats" ng-if="!data.noRole">
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{::data.totalApprovedPlacements}}</div><div class="im-hero-stat-lbl">Approved Placements</div></div>
+      </div>
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{::data.totalApps}}</div><div class="im-hero-stat-lbl">Visible Applications</div></div>
+      </div>
+      <div class="im-hero-stat" ng-if="data.isStudent">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.completedSteps}} / 4</div><div class="im-hero-stat-lbl">Readiness Steps</div></div>
+      </div>
+      <div class="im-hero-stat" ng-if="data.isAdviser || data.isAdmin">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{::data.pendingReviewCount}}</div><div class="im-hero-stat-lbl">Pending Adviser Review</div></div>
+      </div>
     </div>
   </div>
 

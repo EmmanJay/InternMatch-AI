@@ -10,10 +10,30 @@ export const imAdminDashboardWidget = SPWidget({
     description: 'Scoped administrator operational metrics, application pipeline counts, and extraction/matching failure visibility.',
     htmlTemplate: `
 <div class="im-wrap">
-  <div class="im-page-header">
-    <div>
-      <h2>Admin Supervision Dashboard</h2>
-      <p>Operational visibility across student profiles, approved placements, application states, and AI processing.</p>
+  <div class="im-hero-banner">
+    <div class="im-hero-main">
+      <div class="im-hero-copy">
+        <div class="im-hero-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Academic Year 2026&ndash;2027</span>
+        </div>
+        <h2>Admin Supervision Dashboard</h2>
+        <p>Operational visibility across student profiles, approved placements, application states, and AI processing.</p>
+      </div>
+      <div class="im-hero-art" aria-hidden="true">
+        <svg width="92" height="92" viewBox="0 0 96 96" fill="none">
+          <circle cx="48" cy="48" r="44" fill="#ccfbf1" fill-opacity="0.55"/>
+          <rect x="24" y="50" width="12" height="24" rx="3" fill="#0f766e"/>
+          <rect x="42" y="36" width="12" height="38" rx="3" fill="#115e59"/>
+          <rect x="60" y="24" width="12" height="50" rx="3" fill="#0d9488"/>
+        </svg>
+      </div>
+    </div>
+    <div class="im-hero-stats" ng-if="data.authorized">
+      <div class="im-hero-stat" ng-repeat="kpi in data.kpis track by kpi.label">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{::kpi.value}}</div><div class="im-hero-stat-lbl">{{::kpi.label}}</div></div>
+      </div>
     </div>
   </div>
 
@@ -22,14 +42,6 @@ export const imAdminDashboardWidget = SPWidget({
   </div>
 
   <div ng-if="data.authorized">
-    <div class="im-grid-4" style="margin-bottom:18px;">
-      <div class="im-card im-kpi-card" style="margin-bottom:0;" ng-repeat="kpi in data.kpis track by kpi.label">
-        <div class="im-card-body">
-          <div class="im-kpi-val im-mono">{{::kpi.value}}</div>
-          <div class="im-kpi-lbl">{{::kpi.label}}</div>
-        </div>
-      </div>
-    </div>
 
     <div class="im-grid-2">
       <div class="im-card" style="margin-bottom:0;">

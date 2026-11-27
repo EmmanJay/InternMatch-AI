@@ -10,10 +10,30 @@ export const imAdviserReviewWidget = SPWidget({
     description: 'Assigned adviser application review queue showing student qualifications, evidence, and confirmation readiness.',
     htmlTemplate: `
 <div class="im-wrap">
-  <div class="im-page-header">
-    <div>
-      <h2>Adviser Review Queue</h2>
-      <p>Only applications explicitly assigned to you (or all applications for Scoped Admin) are displayed via server-side ACLs.</p>
+  <div class="im-hero-banner">
+    <div class="im-hero-main">
+      <div class="im-hero-copy">
+        <div class="im-hero-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Academic Year 2026&ndash;2027</span>
+        </div>
+        <h2>Adviser Review Queue</h2>
+        <p>Only applications explicitly assigned to you (or all applications for Scoped Admin) are displayed via server-side ACLs.</p>
+      </div>
+      <div class="im-hero-art" aria-hidden="true">
+        <svg width="92" height="92" viewBox="0 0 96 96" fill="none">
+          <circle cx="48" cy="48" r="44" fill="#ccfbf1" fill-opacity="0.55"/>
+          <rect x="24" y="22" width="48" height="52" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+          <path d="M36 42L44 50L60 34" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="34" y1="60" x2="62" y2="60" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="im-hero-stats" ng-if="data.authorized">
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.applications.length}}</div><div class="im-hero-stat-lbl">Assigned Applications</div></div>
+      </div>
     </div>
   </div>
 

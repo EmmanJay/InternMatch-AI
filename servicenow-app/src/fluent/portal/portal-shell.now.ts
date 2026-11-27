@@ -568,6 +568,107 @@ body, .sp-page-root, main.body {
 @media (max-width: 900px) {
   .im-grid-2, .im-grid-4 { grid-template-columns: 1fr; }
 }
+
+/* Shared Academic Editorial Hero Header */
+.im-hero-banner {
+  position: relative;
+  background: linear-gradient(115deg, #ffffff 0%, #f0fdfa 72%, #ccfbf1 100%);
+  border: 1px solid var(--im-border);
+  border-radius: var(--im-radius-lg);
+  box-shadow: var(--im-shadow-sm);
+  margin-bottom: 22px;
+  overflow: hidden;
+}
+.im-hero-main {
+  position: relative;
+  z-index: 2;
+  padding: 24px 26px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.im-hero-copy { max-width: 680px; }
+.im-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #99f6e4;
+  color: var(--im-primary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+.im-hero-banner h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--im-text);
+}
+.im-hero-banner p {
+  margin: 0;
+  color: var(--im-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.im-hero-actions {
+  margin-top: 14px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.im-hero-art {
+  flex-shrink: 0;
+  color: var(--im-primary);
+  opacity: 0.9;
+}
+.im-hero-stats {
+  position: relative;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.88);
+  border-top: 1px solid var(--im-border);
+  padding: 13px 26px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+.im-hero-stat {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.im-hero-stat-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--im-primary-soft);
+  border: 1px solid #99f6e4;
+  color: var(--im-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.im-hero-stat-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--im-text);
+  line-height: 1.15;
+}
+.im-hero-stat-lbl {
+  font-size: 12px;
+  color: var(--im-text-muted);
+}
+@media (max-width: 767px) {
+  .im-hero-art { display: none; }
+  .im-hero-main { padding: 20px; }
+  .im-hero-stats { padding: 12px 20px; gap: 18px; }
+}
 `,
 })
 

@@ -10,10 +10,40 @@ export const imStudentProfileWidget = SPWidget({
   description: 'Authenticated student profile form, client/server validation, and PDF resume upload surface.',
   htmlTemplate: `
 <div class="im-wrap">
-  <div class="im-page-header">
-    <div>
-      <h2>My Student Profile &amp; Resume</h2>
-      <p>Complete your academic profile and upload your PDF resume so you are ready for review and placement matching.</p>
+  <div class="im-hero-banner">
+    <div class="im-hero-main">
+      <div class="im-hero-copy">
+        <div class="im-hero-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Academic Year 2026&ndash;2027</span>
+        </div>
+        <h2>My Student Profile &amp; Resume</h2>
+        <p>Complete your academic profile and upload your PDF resume so you are ready for review and placement matching.</p>
+      </div>
+      <div class="im-hero-art" aria-hidden="true">
+        <svg width="92" height="92" viewBox="0 0 96 96" fill="none">
+          <circle cx="48" cy="48" r="44" fill="#ccfbf1" fill-opacity="0.55"/>
+          <rect x="26" y="20" width="44" height="56" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+          <circle cx="48" cy="36" r="7" fill="#0f766e"/>
+          <path d="M35 54C35 48.5 40.8 45 48 45C55.2 45 61 48.5 61 54" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="35" y1="62" x2="61" y2="62" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="35" y1="68" x2="53" y2="68" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="im-hero-stats" ng-if="data.authorized">
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+        <div><div class="im-hero-stat-val">{{data.profile.sys_id ? (data.profile.profile_status_display || 'Saved') : 'New'}}</div><div class="im-hero-stat-lbl">Profile Status</div></div>
+      </div>
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.attachments.length}}</div><div class="im-hero-stat-lbl">PDF Attachments</div></div>
+      </div>
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+        <div><div class="im-hero-stat-val">{{data.profile.extraction_status_display || 'Not Started'}}</div><div class="im-hero-stat-lbl">AI Extraction</div></div>
+      </div>
     </div>
   </div>
 

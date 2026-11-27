@@ -10,41 +10,47 @@ export const imStudentApplicationsWidget = SPWidget({
     description: 'View own applications, distinct Approved vs Placement Confirmed status, resubmit awaiting-info, and withdraw eligible apps.',
     htmlTemplate: `
 <div class="im-wrap">
-  <div class="im-page-header">
-    <div>
-      <h2>My Applications &amp; Outcomes</h2>
-      <p>Track adviser review states separately from final host placement confirmation and outcomes.</p>
+  <div class="im-hero-banner">
+    <div class="im-hero-main">
+      <div class="im-hero-copy">
+        <div class="im-hero-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Academic Year 2026&ndash;2027</span>
+        </div>
+        <h2>My Applications &amp; Outcomes</h2>
+        <p>Track adviser review states separately from final host placement confirmation and outcomes.</p>
+      </div>
+      <div class="im-hero-art" aria-hidden="true">
+        <svg width="92" height="92" viewBox="0 0 96 96" fill="none">
+          <circle cx="48" cy="48" r="44" fill="#ccfbf1" fill-opacity="0.55"/>
+          <rect x="24" y="20" width="42" height="54" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
+          <line x1="33" y1="34" x2="57" y2="34" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="33" y1="44" x2="57" y2="44" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="33" y1="54" x2="47" y2="54" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="66" cy="64" r="12" fill="#0f766e"/>
+          <path d="M61 64L64.5 67.5L71.5 60.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="im-hero-stats" ng-if="!data.errorMsg">
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.applications.length}}</div><div class="im-hero-stat-lbl">Total Applications</div></div>
+      </div>
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{c.countByFilter('active')}}</div><div class="im-hero-stat-lbl">Active / In Review</div></div>
+      </div>
+      <div class="im-hero-stat">
+        <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+        <div><div class="im-hero-stat-val im-mono">{{c.countByFilter('approved')}}</div><div class="im-hero-stat-lbl">Approved / Confirmed</div></div>
+      </div>
     </div>
   </div>
 
   <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
   <div class="im-alert im-alert-success" ng-if="c.successMsg" role="status">
     <span class="fa fa-check-circle" aria-hidden="true"></span> {{c.successMsg}}
-  </div>
-
-  <!-- Top KPI Strip -->
-  <div class="im-kpi-strip" ng-if="!data.errorMsg">
-    <div class="im-kpi-mini">
-      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
-      <div>
-        <div class="im-kpi-mini-val im-mono">{{data.applications.length}}</div>
-        <div class="im-kpi-mini-lbl">Total Applications</div>
-      </div>
-    </div>
-    <div class="im-kpi-mini">
-      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
-      <div>
-        <div class="im-kpi-mini-val im-mono">{{c.countByFilter('active')}}</div>
-        <div class="im-kpi-mini-lbl">Active / In Review</div>
-      </div>
-    </div>
-    <div class="im-kpi-mini">
-      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-      <div>
-        <div class="im-kpi-mini-val im-mono">{{c.countByFilter('approved')}}</div>
-        <div class="im-kpi-mini-lbl">Approved / Confirmed</div>
-      </div>
-    </div>
   </div>
 
   <div class="im-empty" ng-if="data.applications.length === 0 && !data.errorMsg">
