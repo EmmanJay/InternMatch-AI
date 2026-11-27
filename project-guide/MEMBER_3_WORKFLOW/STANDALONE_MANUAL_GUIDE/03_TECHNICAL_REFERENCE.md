@@ -174,8 +174,18 @@ All 4 Script Includes are callable **only** from inside scope `x_2320703_internm
 
 ---
 
-## 8. Member 2 Service Portal Routes & Widget Contracts (Deployed `247728f`)
-- **Routes (`/internmatch`):** `im_home`, `im_profile`, `im_placements`, `im_applications`, `im_adviser`, `im_admin`, `im_login` (`public: true`).
+## 8. Member 2 Service Portal Routes & Widget Contracts (Integrated `074a48f`, Deployed `247728f`)
+- **Portal URL Suffix:** `/internmatch` — **7 pages, 9 widgets** (verified against `servicenow-app/src/fluent/portal/*.ts` at `074a48f`):
+  | Page ID (`sp_page.id`) | Widget ID (`sp_widget.id`) | Access / Role |
+  |---|---|---|
+  | `im_home` | `im-role-home` | Authenticated role-aware landing |
+  | `im_profile` | `im-student-profile` | `.student`, `.admin` |
+  | `im_placements` | `im-placements-browse` | `.student`, `.adviser`, `.admin` |
+  | `im_applications` | `im-student-applications` | `.student`, `.admin` |
+  | `im_adviser` | `im-adviser-review` | `.adviser`, `.admin` |
+  | `im_admin` | `im-admin-dashboard` | `.admin` |
+  | `im_login` | `im-login` | `public: true` |
+  - **Shell Widgets:** `im-portal-header`, `im-portal-footer` (no page named `im_student` exists).
 - **Key Handoff Hooks for Member 3:**
   1. `im-placements-browse` (`apply` action) inserts `x_2320703_internma_app` with `state = 'submitted'`.
   2. `im-student-applications` (`resubmit` action) writes `student_resubmission_notes` while `state == 'awaiting_information'` *(note: `resubmitted_at` is admin-only by ACL, so `GlideRecordSecure` skips it for students and Member 1's BR stamps `resubmitted_at` automatically when `state` transitions `awaiting_information -> under_adviser_review` under the owning student's session!)*.
@@ -209,8 +219,8 @@ All 4 Script Includes are callable **only** from inside scope `x_2320703_internm
 - **Retained Records (Do NOT reset or reuse as active workflow test apps):**
   - `im_student_a` Profile `4142792583f813103bd6c7b6feaad3a4`
   - Withdrawn historical apps: `IMA01048` (`a48335e583f813103bd6c7b6feaad346`), `IMA01191`, `IMA01303`
-  - Retained verified attachment fixture: `fe5cf16d833c13103bd6c7b6feaad34a` (`verified: true`, `IM_S03_Synthetic_Evidence.pdf`)
-  - Historical failed `S03` defect evidence (DO NOT use as valid fixture): `f314752983f813103bd6c7b6feaad3e1` (has no attachment)
+  - Retained verified **Application Evidence record (`x_2320703_internma_evidence`)**: `fe5cf16d833c13103bd6c7b6feaad34a` (`verified: true`, linked to `IMA01048`), with linked **`sys_attachment` record**: `7e5cf16d833c13103bd6c7b6feaad363` (`file_name: IM_S03_Synthetic_Evidence.pdf`)
+  - Historical failed `S03` **Application Evidence record (`x_2320703_internma_evidence`)** (DO NOT use as valid fixture): `f314752983f813103bd6c7b6feaad3e1` (has no attachment)
 
 ---
 

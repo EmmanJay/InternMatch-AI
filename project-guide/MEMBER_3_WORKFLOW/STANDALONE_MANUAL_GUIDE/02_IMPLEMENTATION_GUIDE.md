@@ -3,21 +3,21 @@
 > **For Kean & His AI Assistant:** Follow stages **Stage 0 -> Stage 9** sequentially, one task at a time. Every task preserves traceability to the original 9 capstone phases (22 steps) while respecting actual ServiceNow runtime dependencies and Member 1/2 contracts (`03_TECHNICAL_REFERENCE.md`).
 
 ## Table of Contents & Implementation Order
-| Stage | Task ID | Original Phase / Step(s) | Deliverable |
+| Stage | Task ID | Original Phase & Official Name / Step(s) | Deliverable |
 |---|---|---|---|
 | **Stage 0** | `M3-00` | Setup & Update Set | Select Scope `InternMatch AI` + Create/Activate `IM_M3_Workflow_Security_v1` |
-| **Stage 1** | `M3-01` | Phase 1 (Steps 1–3) | ACL & Role Authorization Audit (no weakening of M1 controls) |
-| **Stage 2** | `M3-02` | Phase 4 (Steps 10–11) | Adviser Assignment & Application Routing (`submitted -> under_adviser_review`) + `IM – Internship Application Approval` Flow & Notification |
-| **Stage 2** | `M3-03` | Phase 4 (Steps 12a–12b) | Adviser Review UI Actions (`Approve Application`, `Reject Application`, `Request Information`) + Outbound Notifications |
-| **Stage 3** | `M3-04` | Phase 7 (Steps 16, 18) | Actor-Authorized Student Resubmission (`awaiting_information -> under_adviser_review`) + Adviser Notification |
-| **Stage 3** | `M3-05` | Phase 7 (Step 17) | Restricted Inbound Email Feasibility Check & Conditional `IM – Process Application Reply` |
-| **Stage 4** | `M3-06` | Phase 5 (Steps 13–14) | `Confirm Placement` UI Action + Confirmation Flow & Outbound Notification |
-| **Stage 4** | `M3-07` | Phase 8 (Steps 19–20) | `Withdraw Application` Native UI Action + Withdrawal Notification + Outcome Recording (`Not Placed`, `Completed`) |
-| **Stage 5** | `M3-08` | Phase 6 (Step 15) | Scheduled Follow-Up Reminders (System User calling `InternMatchPendingService`) |
-| **Stage 6** | `M3-09` | Phase 2 (Steps 4–6) | Document Extraction Trigger Flow (`IM – Extract Student Resume`) + `InternMatchDocumentProcessor` Contract Stub for Member 4 |
-| **Stage 7** | `M3-10` | Phase 9 (Step 21) | Admin Supervision Reports, Flow Health & ACL Audit |
-| **Stage 8** | `M3-11` | Deferred M1 Blocker | **Mandatory Pre-Release:** Strict Verified Attachment Protection (Requires Emman Approval for `global` Update Set `IM_M3_Global_Attachment_Guard_v1`) |
-| **Stage 9** | `M3-12` | Phase 9 (Step 22) | Update Set Completion, XML Exports, Configuration Inventory & Handoff to Emman |
+| **Stage 1** | `M3-01` | Phase 1 — Student Portal: Profile Submission (Steps 1–3; M3 ACL gate) | Student Ownership ACL & Role Authorization Audit (no weakening of M1 controls) |
+| **Stage 2** | `M3-02` | Phase 4 — Application Submission and Adviser Approval (Steps 10–11) | Admin-Authorized Adviser Assignment & Routing (`submitted -> under_adviser_review`) + `IM – Internship Application Approval` Notification Flow |
+| **Stage 2** | `M3-03` | Phase 4 — Application Submission and Adviser Approval (Steps 12a–12b) | Assigned-Adviser Review UI Actions (`Approve Application`, `Reject Application`, `Request Information`) + Outbound Notifications |
+| **Stage 3** | `M3-04` | Phase 7 — Student Updates and Inbound Email (Steps 16, 18) | Proposed Actor-Authorized Student Resubmission (`IM – Resume Adviser Review`: `awaiting_information -> under_adviser_review`; requires runtime actor-context testing) |
+| **Stage 3** | `M3-05` | Phase 7 — Student Updates and Inbound Email (Step 17) | Restricted Inbound Email Feasibility Check & Conditional `IM – Process Application Reply` |
+| **Stage 4** | `M3-06` | Phase 5 — Placement Confirmation and Communication (Steps 13–14) | Authorized `Confirm Placement` UI Action (host acceptance, ref, institutional verification, mandatory evidence, capacity; distinct from Adviser Approval) + `IM – Placement Confirmation Notification` |
+| **Stage 4** | `M3-07` | Phase 8 — Withdrawal and Placement Outcome (Steps 19–20) | `Withdraw Application` Native UI Action + Withdrawal Notification + Authorized Outcome Recording (`Not Placed`, `Completed`) |
+| **Stage 5** | `M3-08` | Phase 6 — Scheduled Follow-ups (Step 15) | `IM – Application Follow-up Reminders` (System User calling `InternMatchPendingService` with deduplication) |
+| **Stage 6** | `M3-09` | Phase 2 — Back-End: Document Extraction (Steps 4–6; M3 trigger flow) | `IM – Extract Student Resume` Flow + `InternMatchDocumentProcessor` Contract Stub for Member 4 |
+| **Stage 7** | `M3-10` | Phase 9 — Admin Supervision (Step 21) | Admin Supervision Reports, Flow Health & ACL Audit |
+| **Stage 8** | `M3-11` | Phase 9 / Deferred M1 Mandatory Pre-Release Security Requirement | Strict Verified Attachment Protection (Requires Emman Approval for `global` Update Set `IM_M3_Global_Attachment_Guard_v1`) |
+| **Stage 9** | `M3-12` | Phase 9 — Admin Supervision (Step 22) | Update Set Completion, XML Exports, Configuration Inventory & Handoff to Emman |
 
 ---
 
@@ -69,7 +69,7 @@
 ### Task M3-02: Adviser Assignment, Routing & `IM – Internship Application Approval` Flow
 1. **Task ID / Phase Ref:** `M3-02` / Phase 4 (Steps 10–11)
 2. **Objective:** Enable InternMatch Admins to explicitly assign an adviser and transition `submitted -> under_adviser_review`, and trigger `IM – Internship Application Approval` flow + adviser notification upon entering `under_adviser_review`.
-3. **Prerequisites:** `M3-01` complete. Note from `03_TECHNICAL_REFERENCE.md`: `submitted -> under_adviser_review` is strictly **Admin-only** (`isAdmin`) and requires `adviser` non-empty.
+3. **Prerequisites:** `M3-01` complete. **CRITICAL BACKEND AUTHORIZATION RULE (`application-before.ts`):** `submitted -> under_adviser_review` strictly requires **`isAdmin`** (`x_2320703_internma.admin` or platform admin) AND a non-empty `adviser`. An automated student-context Flow cannot perform this transition, and neither the Admin UI Action nor any Flow routing approach should be assumed proven until **runtime-verified** under impersonated `im_admin` (positive) and `im_student_a` / `im_adviser_1` (negative). If any native Flow-based routing attempt cannot preserve the required `isAdmin` actor authorization, **stop and coordinate a targeted integration correction with Emman** rather than weakening `application-before.ts`.
 4. **Navigation:**
    - **UI Action:** **All -> System Definition -> UI Actions** -> **New** (Table: `x_2320703_internma_app`).
    - **Notification:** **All -> System Notification -> Email -> Notifications** -> **New** (Table: `x_2320703_internma_app`).
@@ -164,18 +164,20 @@
 
 ## Stage 3 — Student Resubmission & Restricted Inbound Email (Phase 7)
 
-### Task M3-04: Actor-Authorized Student Resubmission (`IM – Resume Adviser Review`)
-1. **Task ID / Phase Ref:** `M3-04` / Phase 7 (Steps 16, 18)
-2. **Objective:** Transition `awaiting_information -> under_adviser_review` under the **owning student's authorized session** (preserving Member 1's `if (!isOwnerStudent)` guard!) and notify the assigned adviser.
-3. **Prerequisites:** `M3-03` complete. **CRITICAL BACKEND RULE:** `application-before.ts:284` strictly requires `isOwnerStudent` for `awaiting_information -> under_adviser_review` — a **System User** Flow attempting to change `state` WILL BE ABORTED!
+### Task M3-04: Proposed Actor-Authorized Student Resubmission (`IM – Resume Adviser Review`)
+1. **Task ID / Phase Ref:** `M3-04` / Phase 7 — Student Updates and Inbound Email (Steps 16, 18)
+2. **Objective:** Implement and **runtime-verify** the `awaiting_information -> under_adviser_review` transition under the **owning student's authorized session** (preserving Member 1's `if (!isOwnerStudent)` guard) and notify the assigned adviser.
+3. **Prerequisites:** `M3-03` complete. **CRITICAL BACKEND RULE & FEASIBILITY NOTE:** `application-before.ts:284` strictly requires `isOwnerStudent` for `awaiting_information -> under_adviser_review` — a **System User** Flow attempting to change `state` will be aborted. The `Run As: User who initiates session` Flow configuration below is a **proposed native implementation that is NOT yet runtime-verified** and **must be tested under actual impersonated `im_student_a` execution** on the PDI.
 4. **Navigation:** **Process Automation -> Flow Designer -> New -> Flow** (`IM – Resume Adviser Review`), AND optional native UI Action `Resubmit for Adviser Review` on `x_2320703_internma_app`.
-5. **Configuration Values (Actor-Authorized Approach):**
+5. **Configuration Values (Proposed Actor-Authorized Approach — Requires Runtime Verification):**
    - **Flow `IM – Resume Adviser Review`:**
-     - **Run As:** **`User who initiates session`** *(CRITICAL — so the Flow executes as the owning student!)*
+     - **Run As:** **`User who initiates session`** *(Proposed — must be runtime-tested under `im_student_a` to confirm the Flow preserves `isOwnerStudent` context!)*
      - **Trigger:** Record Updated on `x_2320703_internma_app` when `Application State` IS `Awaiting Information` AND `Student Resubmission Response` (`student_resubmission_notes`) CHANGES AND `Student Resubmission Response` IS NOT EMPTY.
-     - **Action 1:** Update Record (`Trigger -> Placement Application Record`): set `Application State` = `Under Adviser Review`. *(Because Run As = initiating student, `application-before.ts` validates `isOwnerStudent == true`, allows the transition, and automatically stamps `resubmitted_at`!)*
+     - **Action 1:** Update Record (`Trigger -> Placement Application Record`): set `Application State` = `Under Adviser Review`. *(Expected under initiating student session: `application-before.ts` evaluates `isOwnerStudent == true`, permits the transition, and automatically stamps `resubmitted_at`. Verify this actually succeeds at runtime!)*
      - **Action 2:** Fire Event / Send Notification to `Assigned Adviser` (`adviser`) with student's resubmission notes and queue link (`/internmatch?id=im_adviser`).
-   - *(Note: If Flow Designer `Run As: User who initiates session` hits any instance-specific ACL limitation on firing notifications, split Action 2 into a separate Notification triggered when `state` changes from `Awaiting Information` to `Under Adviser Review`, and document this cleanly! Never switch Action 1 to System User or weaken `application-before.ts`.)*
+   - **Escalation & Fallback Rule (Mandatory):**
+     - If Flow Designer `Run As: User who initiates session` succeeds on Action 1 (`state` update) but hits an ACL limitation on Action 2 (notification), split Action 2 into a separate Notification triggered when `state` changes from `Awaiting Information` to `Under Adviser Review`.
+     - **If native Flow execution cannot preserve the required `isOwnerStudent` actor authorization for Action 1 at runtime, DO NOT switch Action 1 to System User and DO NOT weaken/bypass `application-before.ts`. Mark this Flow test `BLOCKED` and coordinate a targeted integration correction with Emman** (for example, adding a controlled portal resubmission transition in `student-applications.now.ts` or an approved scoped handler).
 6. **Copyable Script (Optional Native UI Action `Resubmit for Adviser Review`):**
    ```javascript
    (function () {
@@ -235,13 +237,21 @@
 
 ## Stage 4 — Placement Confirmation, Withdrawal & Outcomes (Phases 5 & 8)
 
-### Task M3-06: `Confirm Placement` UI Action & Confirmation Notification Flow
-1. **Task ID / Phase Ref:** `M3-06` / Phase 5 (Steps 13–14)
-2. **Objective:** Implement authorized `Confirm Placement` UI Action (`approved -> placement_confirmed`) enforcing host acceptance, host acceptance ref, institutional verification, all mandatory `document`/`other` verified evidence, and capacity; send student/adviser confirmation notifications.
-3. **Prerequisites:** `M3-03` complete.
-4. **Navigation:** **System Definition -> UI Actions -> New** (`Confirm Placement` on `x_2320703_internma_app`) + **Notifications** triggered when `state` changes to `placement_confirmed`.
+### Task M3-06: `Confirm Placement` UI Action & `IM – Placement Confirmation Notification` Flow
+1. **Task ID / Phase Ref:** `M3-06` / Phase 5 — Placement Confirmation and Communication (Steps 13–14)
+2. **Objective:** Implement authorized `Confirm Placement` UI Action (`approved -> placement_confirmed`) enforcing the strict distinction between **Adviser Approval** (institutional endorsement only) and **Placement Confirmation** (host acceptance + acceptance reference + institutional verification + all mandatory `document`/`other` verified evidence + remaining placement capacity), and trigger `IM – Placement Confirmation Notification` to notify the student (with duplicate-prevention logging).
+3. **Prerequisites:** `M3-03` complete. Note: Adviser Approval (`state = 'approved'`) NEVER implies confirmed placement and does NOT consume confirmed capacity.
+4. **Navigation:** **System Definition -> UI Actions -> New** (`Confirm Placement` on `x_2320703_internma_app`) + **Process Automation -> Flow Designer -> New -> Flow** (`IM – Placement Confirmation Notification`, Run As = `System User` for notification/audit only) + Outbound Email Notification triggered when `state` changes to `placement_confirmed`.
 5. **Configuration Values:**
-   - Condition: `current.state == 'approved' && (current.getValue('adviser') == gs.getUserID() || gs.hasRole('x_2320703_internma.admin'))`
+   - **UI Action `Confirm Placement`:** Table `x_2320703_internma_app`, Form button = `true`, Active = `true`, Condition: `current.state == 'approved' && (current.getValue('adviser') == gs.getUserID() || gs.hasRole('x_2320703_internma.admin'))`.
+   - **Prerequisites Enforced (UI Action + Member 1 `application-before.ts`):**
+     1. Application is currently `approved` (endorsed by adviser) and actor is explicitly assigned adviser or `x_2320703_internma.admin`.
+     2. `host_accepted == true` (host company has formally accepted the student).
+     3. `host_acceptance_ref` is non-empty (verifiable host acceptance reference).
+     4. `institutional_verified == true` (institutional placement requirements verified).
+     5. Every mandatory `document` and `other` requirement on the placement (e.g., `IM-REQ-DOC-1`, `IM-REQ-OTHER-1`) has a linked `x_2320703_internma_evidence` record with `verified == true` (enforced server-side by Member 1 BR).
+     6. Remaining placement capacity > 0 (`InternMatchEligibilityService.getConfirmedCount(placement) < placement.capacity`, enforced server-side by Member 1 BR).
+   - **Flow `IM – Placement Confirmation Notification`:** Trigger when `x_2320703_internma_app.state` changes to `placement_confirmed`; sends outbound email to `student.user` containing `number`, `placement.title`, `placement.organization`, confirmation status, and documented next steps; logs notification activity to prevent unintended duplicate messages.
 6. **Copyable Script (`Confirm Placement` UI Action):**
    ```javascript
    (function () {
@@ -312,15 +322,15 @@
 
 ---
 
-## Stage 5 — Scheduled Follow-Up Reminders (Phase 6)
+## Stage 5 — Scheduled Follow-ups (Phase 6)
 
-### Task M3-08: Scheduled Pending-Case Reminder Job/Flow
-1. **Task ID / Phase Ref:** `M3-08` / Phase 6 (Step 15)
+### Task M3-08: `IM – Application Follow-up Reminders` Scheduled Job/Flow
+1. **Task ID / Phase Ref:** `M3-08` / Phase 6 — Scheduled Follow-ups (Step 15)
 2. **Objective:** Schedule a daily non-interactive check (running as **System User**) calling `InternMatchPendingService` to remind assigned advisers on stale `under_adviser_review` apps and students on stale `awaiting_information` apps with cooldown deduplication.
 3. **Prerequisites:** `M3-03` complete.
 4. **Navigation:** **All -> System Definition -> Scheduled Jobs -> New -> Automatically run a script of your choosing** (in Scope `InternMatch AI`) — OR Flow Designer Scheduled Flow (`Run As: System User`).
 5. **Configuration Values:**
-   - **Name:** `IM - Daily Pending Application Reminders`
+   - **Name:** `IM – Application Follow-up Reminders`
    - **Active:** `true` | **Run:** `Daily` (e.g., `08:00:00`)
    - Register Events: `x_2320703_internma.reminder_adviser_review` and `x_2320703_internma.reminder_awaiting_info` on `x_2320703_internma_app`, each linked to an Outbound Email Notification.
 6. **Copyable Script (Scheduled Script Execution — Scope `x_2320703_internma`):**
