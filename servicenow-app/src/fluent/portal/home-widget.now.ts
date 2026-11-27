@@ -286,7 +286,7 @@ export const imRoleHomeWidget = SPWidget({
       profileId = profGr.getUniqueValue();
       data.hasProfile = true;
       var rawSkills = String(profGr.getValue('skills') || '');
-      var skillArr = rawSkills.split(/[,;\n]+/).map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; }).slice(0, 8);
+      var skillArr = rawSkills.split(/[,;\\n]+/).map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; }).slice(0, 8);
       data.profile = {
         program: String(profGr.getValue('program') || ''),
         year_level: String(profGr.getValue('year_level') || ''),

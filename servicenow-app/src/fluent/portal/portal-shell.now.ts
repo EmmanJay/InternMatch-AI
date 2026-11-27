@@ -22,12 +22,30 @@ export const imPortalHeader = SPHeaderFooter({
         <span class="im-brand-tag">AI</span>
       </a>
       <div class="im-nav-links" ng-class="{'open': c.menuOpen}">
-        <a href="?id=im_home" ng-class="{'active': c.currentPage === 'im_home'}">Overview</a>
-        <a ng-if="data.canStudent" href="?id=im_profile" ng-class="{'active': c.currentPage === 'im_profile'}">Profile &amp; Resume</a>
-        <a ng-if="data.canBrowse" href="?id=im_placements" ng-class="{'active': c.currentPage === 'im_placements'}">Placements</a>
-        <a ng-if="data.canStudent" href="?id=im_applications" ng-class="{'active': c.currentPage === 'im_applications'}">Applications</a>
-        <a ng-if="data.canAdviser" href="?id=im_adviser" ng-class="{'active': c.currentPage === 'im_adviser'}">Adviser Queue</a>
-        <a ng-if="data.canAdmin" href="?id=im_admin" ng-class="{'active': c.currentPage === 'im_admin'}">Admin</a>
+        <a href="?id=im_home" ng-class="{'active': c.currentPage === 'im_home'}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
+        </a>
+        <a ng-if="data.canStudent" href="?id=im_profile" ng-class="{'active': c.currentPage === 'im_profile'}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile</span>
+        </a>
+        <a ng-if="data.canBrowse" href="?id=im_placements" ng-class="{'active': c.currentPage === 'im_placements'}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Placements &amp; Matches</span>
+        </a>
+        <a ng-if="data.canStudent" href="?id=im_applications" ng-class="{'active': c.currentPage === 'im_applications'}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Applications</span>
+        </a>
+        <a ng-if="data.canAdviser" href="?id=im_adviser" ng-class="{'active': c.currentPage === 'im_adviser'}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Adviser Queue</span>
+        </a>
+        <a ng-if="data.canAdmin" href="?id=im_admin" ng-class="{'active': c.currentPage === 'im_admin'}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Admin</span>
+        </a>
       </div>
     </div>
     <div class="im-nav-right">
@@ -69,8 +87,10 @@ export const imPortalHeader = SPHeaderFooter({
   position: sticky;
   top: 0;
   z-index: 100;
+  width: 100%;
 }
 .im-navbar-inner {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -131,27 +151,31 @@ export const imPortalHeader = SPHeaderFooter({
 }
 .im-nav-links {
   display: flex;
-  align-items: center;
-  gap: 2px;
+  align-items: stretch;
+  gap: 6px;
   flex-wrap: wrap;
 }
 .im-nav-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--im-text-muted);
-  padding: 7px 11px;
-  border-radius: 7px;
+  padding: 19px 10px 17px;
+  border-bottom: 2px solid transparent;
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
   transition: var(--im-transition);
 }
 .im-nav-links a:hover {
-  background: var(--im-surface-subtle);
   color: var(--im-text);
+  text-decoration: none;
 }
 .im-nav-links a.active {
-  background: var(--im-primary-soft);
+  background: transparent;
   color: var(--im-primary);
   font-weight: 600;
+  border-bottom-color: var(--im-primary);
 }
 .im-profile-menu {
   position: relative;
@@ -267,7 +291,7 @@ export const imPortalHeader = SPHeaderFooter({
     serverScript: `(function() {
   data.loggedIn = gs.isLoggedIn();
   data.userName = gs.getUserDisplayName() || gs.getUserName();
-  var parts = String(data.userName || 'U').trim().split(/\s+/);
+  var parts = String(data.userName || 'U').trim().split(/\\s+/);
   data.userInitials = parts.length >= 2
     ? (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase()
     : String(data.userName || 'U').substring(0, 2).toUpperCase();
