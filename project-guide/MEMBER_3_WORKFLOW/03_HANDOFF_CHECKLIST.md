@@ -1,8 +1,10 @@
 # MEMBER 3 — HANDOFF CHECKLIST AND TEST RECORD
 
-- Member: 3 (WORKFLOW & SECURITY)
-- Prerequisite Member 2 Handoff: `project-guide/HANDOFFS/02_MEMBER_2_HANDOFF.md`
-- Git branch: `feature/workflow` *(branch from latest merged `main`)*
+- Member: 3 (WORKFLOW & SECURITY — Kean native PDI development; Emman SDK reconciliation)
+- Prerequisite Member 2 Handoff: `project-guide/HANDOFFS/02_MEMBER_2_HANDOFF.md` (**COMPLETE & INTEGRATED**, `main` `074a48f`, deployed `247728f`)
+- Scoped Update Set: `IM_M3_Workflow_Security_v1` (exported XML delivered to Emman)
+- Separate Global Update Set (if separately approved for attachment guard): `IM_M3_Global_Attachment_Guard_v1` (exported XML delivered to Emman)
+- Reconciliation Branch (managed by Emman): `feature/workflow` *(branched from latest merged `main`)*
 - Companion Technical Report: `project-guide/HANDOFFS/03_MEMBER_3_TECHNICAL_REPORT.md`
 - Source commit SHA: __________
 - PDI application scope (actual): __________

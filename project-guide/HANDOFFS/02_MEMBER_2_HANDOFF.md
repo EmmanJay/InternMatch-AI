@@ -2,7 +2,7 @@
 
 - **Member:** 2 (PORTAL — Original Implementation by Rence; Corrective Verification & Hardening by Emman)
 - **Original PRs Merged to `main`:** PR #3 (`8ad5a5d`), PR #4 (`20a4e8680a4bf689bee76a6f1287bf5935959c3c`, original deployed portal commit `316957c5efc4210839d3cec4cdc6c3993e4f3fba`, rollback `80844d75833493103bd6c7b6feaad3a5`)
-- **Corrective Branch:** `fix/portal-verification` (pending final PR merge into `main`)
+- **Corrective Branch & Final PR:** `fix/portal-verification` — **MERGED INTO `main`** via PR #5 (`https://github.com/EmmanJay/InternMatch-AI/pull/5`, history-preserving merge commit `074a48f39f820722200642c3f8b4d2733a101e0b`; 100% source-equivalent to deployed `247728f`; post-merge read-only PDI baseline verified with zero drift)
 - **Final Deployed Portal Commit SHA:** `247728f2841ac711e8aca6b1b45e3bf5c1b57be6` (`fix(portal): resolve UI state binding, duplicate error banner, mock order, and dashboard counts`)
 - **PDI application scope (actual):** `x_2320703_internma` (`sys_id: d9a1a8db960f45ce9069ceacb22ba990`)
 - **PDI installed build/commit:** `247728f2841ac711e8aca6b1b45e3bf5c1b57be6` (SDK `4.14.3`, `npx now-sdk install -a internmatch-pdi`, rollback context `75c4abfd83b4d3103bd6c7b6feaad3d4`)
@@ -70,7 +70,7 @@
 - [x] Portal widgets use server-side `GlideRecordSecure` / shared Script Includes only (`ws_access=false` preserved)
 - [x] Git changes reviewed; no secrets or raw screenshots in repository
 - [x] Retained synthetic fixtures preserved on `internmatch-pdi`
-- [ ] `fix/portal-verification` merged into `main` and synchronized
+- [x] `fix/portal-verification` merged into `main` (PR #5 `074a48f39f820722200642c3f8b4d2733a101e0b`) and synchronized with `origin/main`
 
-**Human gate decision:** **APPROVED FOR MEMBER 3 HANDOFF** *(pending final `fix/portal-verification` → `main` merge)*
+**Human gate decision:** **APPROVED FOR MEMBER 3 HANDOFF — COMPLETE & INTEGRATED**
 **Approver/date:** Human Operator (Emman) — `2026-11-28`

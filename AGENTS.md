@@ -10,7 +10,8 @@ This file is the authoritative entry point for AI coding agents working in the *
 - **Target PDI:** `https://dev488399.service-now.com` (local auth alias: `internmatch-pdi`)
 - **Application Scope:** `x_2320703_internma` (`sys_id: d9a1a8db960f45ce9069ceacb22ba990`)
 - **ServiceNow SDK:** `4.14.3` (SDK root: `servicenow-app/` — **never** run `now-sdk init` again or create a second application)
-- **Approved Member 1 Backend Baseline:** Deployed pre-rewrite commit `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` (tree-identical rewritten SHA `536d51d49722ee265b65c22979c8f9e68bc6d0e2`, rollback `cf90ce65833c13103bd6c7b6feaad340`), **APPROVED FOR MEMBER 2 HANDOFF** (`2026-11-27`)
+- **Approved Member 1 Backend Baseline:** Deployed pre-rewrite commit `376e3c590af07b35e6e37fb8738bd1a18d5cb3a6` (tree-identical rewritten SHA `536d51d49722ee265b65c22979c8f9e68bc6d0e2`, rollback `cf90ce65833c13103bd6c7b6feaad340`), **COMPLETE & INTEGRATED** (`2026-11-27`)
+- **Approved Member 2 Portal Baseline:** Integrated `main` `074a48f39f820722200642c3f8b4d2733a101e0b` (PR #3 `8ad5a5d`, PR #4 `20a4e86`, PR #5 `074a48f`; final deployed corrective candidate `247728f2841ac711e8aca6b1b45e3bf5c1b57be6`, rollback `75c4abfd83b4d3103bd6c7b6feaad3d4`), **COMPLETE & INTEGRATED — MEMBER 3 READY** (`2026-11-28`)
 
 ---
 
@@ -56,8 +57,14 @@ Strictly sequential execution: **Member 1 (Backend) → Member 2 (Portal) → Me
 |---|---|---|---|---|---|
 | **1** | Backend | `feature/backend` | `project-guide/MEMBER_1_BACKEND/` | `00_GATE_0.md` | 6 tables, references, Business Rules, Script Includes, baseline ACLs |
 | **2** | Portal | `feature/portal` | `project-guide/MEMBER_2_PORTAL/` | `01_MEMBER_1_HANDOFF.md` | Student/adviser/admin Service Portal pages, widgets, forms, routing (with controlled fixtures/mocks for unimplemented workflow/AI dependencies) |
-| **3** | Workflow & Security | `feature/workflow` | `project-guide/MEMBER_3_WORKFLOW/` | `02_MEMBER_2_HANDOFF.md` | Flows, UI Actions, adviser review, notifications, scheduled reminders, inbound email, withdrawal, outcomes, admin supervision, security hardening & deferred verified-attachment guard (with defined AI trigger/integration contracts) |
-| **4** | AI Integration | `feature/ai` | `project-guide/MEMBER_4_AI/` | `03_MEMBER_3_HANDOFF.md` | External AI service integration, document extraction, structured validation, matching/recommendations, deterministic eligibility, failure/prompt-injection handling, connecting real AI to portal & workflow, and coordinated final system verification |
+| **3** | Workflow & Security *(Kean — Manual PDI + Update Set; Emman SDK Reconciliation)* | `feature/workflow` *(Emman reconciliation)* | `project-guide/MEMBER_3_WORKFLOW/` | `02_MEMBER_2_HANDOFF.md` | Flows, UI Actions, adviser review, notifications, scheduled reminders, inbound email, withdrawal, outcomes, admin supervision, security hardening & deferred verified-attachment guard (with defined AI trigger/integration contracts) |
+| **4** | AI Integration *(Jeremiah — SDK-First)* | `feature/ai` | `project-guide/MEMBER_4_AI/` | `03_MEMBER_3_HANDOFF.md` | External AI service integration, document extraction, structured validation, matching/recommendations, deterministic eligibility, failure/prompt-injection handling, connecting real AI to portal & workflow, and coordinated final system verification |
+
+### Approved Member 3 Development Method Exception
+- **SDK-First Retained for Members 1, 2, and 4.**
+- **Member 3 (Kean) Approved Manual PDI Workflow:** Kean implements Workflow & Security natively in the shared PDI (`x_2320703_internma`) using dedicated Update Set `IM_M3_Workflow_Security_v1` (plus separate approved `IM_M3_Global_Attachment_Guard_v1` for any global-scope attachment guard) guided by an independent AI assistant and the standalone distribution package (`InternMatch_AI_Member_3_Manual_Guide.zip`, canonical source in `project-guide/MEMBER_3_WORKFLOW/STANDALONE_MANUAL_GUIDE/`). Kean is **not** required to install Antigravity/SDK, clone GitHub, or run Git commands.
+- **Emman's Post-Member-3 Reconciliation:** After Kean delivers completed reports, configuration inventory, and exported Update Set XMLs, Emman performs controlled SDK reconciliation on `feature/workflow`, verifies build/survival/regression, and merges into `main` before Jeremiah (Member 4) begins.
+- **Native ServiceNow Source Control Disconnected:** Do **not** connect PDI ServiceNow Source Control to GitHub; GitHub `main` remains the authoritative integration baseline.
 
 ---
 

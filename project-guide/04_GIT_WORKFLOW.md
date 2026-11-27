@@ -9,10 +9,12 @@ One active implementation branch per assigned member, executed sequentially (**B
 
 | Member | Role | Assigned Branch |
 |---|---|---|
-| Member 1 | Backend | `feature/backend` |
-| Member 2 | Portal | `feature/portal` |
-| Member 3 | Workflow & Security | `feature/workflow` |
-| Member 4 | AI Integration | `feature/ai` |
+| Member 1 (Emman) | Backend | `feature/backend` |
+| Member 2 (Rence) | Portal | `feature/portal` |
+| Member 3 (Kean / Emman Reconciliation) | Workflow & Security | `feature/workflow` *(created and integrated by Emman during post-Member-3 SDK reconciliation)* |
+| Member 4 (Jeremiah) | AI Integration | `feature/ai` |
+
+- **Native ServiceNow Source Control Disconnected:** Never connect the shared PDI directly to GitHub via Studio/Fluent Source Control. GitHub `main` remains the single authoritative integration baseline.
 
 - Do **not** create separate branches for every widget, page, phase, defect, or minor edit.
 - Always branch from the latest verified, fast-forwarded `main`.

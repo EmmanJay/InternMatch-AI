@@ -21,10 +21,12 @@ Ang **InternMatch AI** kay usa ka ServiceNow scoped application (`x_2320703_inte
 
 | Member | Role | Assigned Branch | Folder | Preceding Gate |
 |---|---|---|---|---|
-| **Member 1** | Backend (Tables, Business Rules, Script Includes, ACLs) | `feature/backend` | `project-guide/MEMBER_1_BACKEND/` | `00_GATE_0.md` *(Completed & Approved for Member 2 Handoff)* |
-| **Member 2** | Service Portal (Student, Adviser & Admin Pages/Widgets) | `feature/portal` | `project-guide/MEMBER_2_PORTAL/` | `01_MEMBER_1_HANDOFF.md` |
-| **Member 3** | Workflow & Security (Flows, UI Actions, Notifications, Reminders, Security Hardening) | `feature/workflow` | `project-guide/MEMBER_3_WORKFLOW/` | `02_MEMBER_2_HANDOFF.md` |
-| **Member 4** | AI Integration (Document Extraction, Matching, Eligibility & Final Integration) | `feature/ai` | `project-guide/MEMBER_4_AI/` | `03_MEMBER_3_HANDOFF.md` |
+| **Member 1 (Emman)** | Backend (Tables, Business Rules, Script Includes, ACLs) | `feature/backend` | `project-guide/MEMBER_1_BACKEND/` | `00_GATE_0.md` *(Completed & Integrated)* |
+| **Member 2 (Rence)** | Service Portal (Student, Adviser & Admin Pages/Widgets) | `feature/portal` | `project-guide/MEMBER_2_PORTAL/` | `01_MEMBER_1_HANDOFF.md` *(Completed & Integrated — PR #3, #4, #5)* |
+| **Member 3 (Kean)** | Workflow & Security (Native PDI + Update Set; Emman SDK Reconciliation) | `feature/workflow` *(Emman)* | `project-guide/MEMBER_3_WORKFLOW/` | `02_MEMBER_2_HANDOFF.md` *(Ready — use standalone ZIP guide)* |
+| **Member 4 (Jeremiah)** | AI Integration (Document Extraction, Matching, Eligibility & Final Integration) | `feature/ai` | `project-guide/MEMBER_4_AI/` | `03_MEMBER_3_HANDOFF.md` *(Starts ONLY after Emman reconciles Member 3 to `main`)* |
+
+> **Approved Member 3 Manual Development Exception:** Si **Kean (Member 3)** mogamit sa native ServiceNow PDI interface + dedicated Update Set (`IM_M3_Workflow_Security_v1`) ug sa standalone 5-file ZIP (`InternMatch_AI_Member_3_Manual_Guide.zip`) uban sa iyang preferred AI assistant. Dili siya kinahanglan mag-install ug Antigravity/SDK or mag-GitHub. Pagkahuman ni Kean, si **Emman** ang mo-reconcile sa Update Set paingon sa SDK ug GitHub `main` before magsugod si **Jeremiah (Member 4)**. Ayaw i-connect ang native ServiceNow Source Control sa GitHub.
 
 ---
 
