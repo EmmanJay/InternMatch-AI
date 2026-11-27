@@ -21,14 +21,10 @@ export const imLoginWidget = SPWidget({
         <span class="im-login-brand-name">InternMatch</span>
         <span class="im-brand-tag">AI</span>
       </div>
-      <div class="im-hero-pill" style="margin-bottom:0;">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span>AY 2026&ndash;2027</span>
-      </div>
     </div>
 
-    <h1 class="im-login-title">Sign in to your portal</h1>
-    <p class="im-login-sub">Access your internship profile, AI-assisted matches, applications, and adviser review workspace.</p>
+    <h1 class="im-login-title">Welcome Back</h1>
+    <p class="im-login-sub">Log in to access your internship portal and workspace.</p>
 
     <div class="im-alert im-alert-danger" ng-if="c.errorMsg" role="alert">
       <strong>Sign-in failed:</strong> {{c.errorMsg}}
@@ -59,24 +55,26 @@ export const imLoginWidget = SPWidget({
       </div>
 
       <button type="submit" class="im-btn im-btn-primary im-login-btn" ng-disabled="c.submitting">
-        <span>{{c.submitting ? 'Signing in...' : 'Sign in to InternMatch AI'}}</span>
+        <span>{{c.submitting ? 'Logging in...' : 'Log in'}}</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </button>
     </form>
 
     <div class="im-login-foot">
-      Use your assigned ServiceNow Student, Adviser, or Administrator credentials.
+      Sign in with your assigned ServiceNow credentials.
     </div>
   </div>
 </div>`,
     customCss: `
 .im-login-stage {
-  min-height: calc(100vh - 160px);
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  overflow-y: auto;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 36px 16px;
-  border-radius: 16px;
   background-color: #f8fafc;
   background-image:
     radial-gradient(#cbd5e1 1.15px, transparent 1.15px),
@@ -86,18 +84,18 @@ export const imLoginWidget = SPWidget({
 }
 .im-login-card {
   width: 100%;
-  max-width: 430px;
+  max-width: 420px;
   background: #ffffff;
   border: 1px solid var(--im-border);
   border-radius: 16px;
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.07);
-  padding: 30px 28px 24px;
+  padding: 32px 28px 24px;
 }
 .im-login-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
+  justify-content: center;
+  margin-bottom: 18px;
 }
 .im-login-brand {
   display: inline-flex;
@@ -105,23 +103,25 @@ export const imLoginWidget = SPWidget({
   gap: 8px;
 }
 .im-login-brand-name {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--im-text);
   letter-spacing: -0.02em;
 }
 .im-login-title {
   margin: 0 0 6px;
-  font-size: 23px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--im-text);
+  text-align: center;
 }
 .im-login-sub {
   margin: 0 0 22px;
   font-size: 13.5px;
   color: var(--im-text-muted);
   line-height: 1.5;
+  text-align: center;
 }
 .im-login-field { margin-bottom: 16px; }
 .im-login-field label {
