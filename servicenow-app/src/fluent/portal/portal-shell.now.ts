@@ -269,11 +269,19 @@ export const imPortalHeader = SPHeaderFooter({
   }
   .im-nav-links.open { display: flex; }
 }`,
-    clientScript: `api.controller = function($location, $document, $scope) {
+    clientScript: `api.controller = function($location, $document, $scope, $rootScope) {
   var c = this;
   c.menuOpen = false;
   c.userMenuOpen = false;
-  c.currentPage = ($location.search() && $location.search().id) ? $location.search().id : 'im_home';
+
+  function syncCurrentPage() {
+    var s = $location.search() || {};
+    c.currentPage = s.id ? s.id : 'im_home';
+    c.menuOpen = false;
+  }
+  syncCurrentPage();
+
+  var unbindRoute = $rootScope.$on('$locationChangeSuccess', syncCurrentPage);
 
   function onDocClick(evt) {
     if (!c.userMenuOpen) return;
@@ -285,6 +293,7 @@ export const imPortalHeader = SPHeaderFooter({
   }
   $document.on('click', onDocClick);
   $scope.$on('$destroy', function() {
+    if (unbindRoute) unbindRoute();
     $document.off('click', onDocClick);
   });
 };`,
