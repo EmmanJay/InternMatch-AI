@@ -11,8 +11,10 @@ export const imAdviserReviewWidget = SPWidget({
     htmlTemplate: `
 <div class="im-wrap">
   <div class="im-page-header">
-    <h2>Adviser Review Queue</h2>
-    <p>Only applications explicitly assigned to you (or all applications for Scoped Admin) are displayed via server-side ACLs.</p>
+    <div>
+      <h2>Adviser Review Queue</h2>
+      <p>Only applications explicitly assigned to you (or all applications for Scoped Admin) are displayed via server-side ACLs.</p>
+    </div>
   </div>
 
   <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
@@ -28,7 +30,11 @@ export const imAdviserReviewWidget = SPWidget({
 
   <div class="im-card" ng-if="data.authorized" ng-repeat="app in data.applications track by app.sys_id">
     <div class="im-card-header">
-      <h3 class="im-card-title">{{::app.number}} &mdash; {{::app.student_name}} <span class="text-muted" style="font-weight:400;">({{::app.placement_title}})</span></h3>
+      <h3 class="im-card-title im-title-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="im-mono">{{::app.number}}</span>
+        <span>&mdash; {{::app.student_name}} <span class="text-muted" style="font-weight:400;">({{::app.placement_title}})</span></span>
+      </h3>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <span class="im-pill im-pill-primary">State: {{::app.state_display}}</span>
         <span class="im-pill im-pill-neutral">Outcome: {{::app.outcome_display}}</span>
@@ -60,7 +66,7 @@ export const imAdviserReviewWidget = SPWidget({
     </div>
   </div>
 </div>`,
-    customCss: ``,
+    customCss: `.im-title-icon { display: inline-flex; align-items: center; gap: 8px; } .im-title-icon svg { color: var(--im-primary); flex-shrink: 0; }`,
     serverScript: `(function() {
   var isAdviser = gs.hasRole('${ROLES.ADVISER}');
   var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');

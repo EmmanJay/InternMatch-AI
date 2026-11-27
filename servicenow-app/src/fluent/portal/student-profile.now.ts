@@ -3,16 +3,18 @@ import { SPPage, SPWidget } from '@servicenow/sdk/core'
 import { ROLES, TABLES } from '../constants'
 
 export const imStudentProfileWidget = SPWidget({
-    $id: Now.ID['im_widget_student_profile'],
-    name: 'InternMatch Student Profile',
-    id: 'im-student-profile',
-    category: 'custom',
-    description: 'Authenticated student profile form, client/server validation, and PDF resume upload surface.',
-    htmlTemplate: `
+  $id: Now.ID['im_widget_student_profile'],
+  name: 'InternMatch Student Profile',
+  id: 'im-student-profile',
+  category: 'custom',
+  description: 'Authenticated student profile form, client/server validation, and PDF resume upload surface.',
+  htmlTemplate: `
 <div class="im-wrap">
   <div class="im-page-header">
-    <h2>My Student Profile &amp; Resume</h2>
-    <p>Complete your academic profile and upload your PDF resume so you are ready for review and placement matching.</p>
+    <div>
+      <h2>My Student Profile &amp; Resume</h2>
+      <p>Complete your academic profile and upload your PDF resume so you are ready for review and placement matching.</p>
+    </div>
   </div>
 
   <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">
@@ -29,7 +31,10 @@ export const imStudentProfileWidget = SPWidget({
     <div class="col-md-8">
       <div class="im-card">
         <div class="im-card-header">
-          <h3 class="im-card-title">Profile Details</h3>
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Profile Details</span>
+          </h3>
           <span class="im-pill im-pill-primary" ng-if="data.profile.sys_id">Status: {{data.profile.profile_status_display || data.profile.profile_status}}</span>
           <span class="im-pill im-pill-neutral" ng-if="!data.profile.sys_id">New Profile</span>
         </div>
@@ -95,7 +100,7 @@ export const imStudentProfileWidget = SPWidget({
             </div>
 
             <button type="submit" class="im-btn im-btn-primary" ng-disabled="c.saving">
-              <span class="fa fa-save" aria-hidden="true"></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
               <span>{{c.saving ? 'Saving...' : 'Save Profile'}}</span>
             </button>
           </form>
@@ -106,7 +111,10 @@ export const imStudentProfileWidget = SPWidget({
     <div class="col-md-4">
       <div class="im-card">
         <div class="im-card-header">
-          <h3 class="im-card-title">Resume &amp; Documents (PDF)</h3>
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Resume &amp; Documents (PDF)</span>
+          </h3>
         </div>
         <div class="im-card-body">
           <div class="im-empty" style="padding:18px;" ng-if="!data.profile.sys_id">
@@ -120,8 +128,8 @@ export const imStudentProfileWidget = SPWidget({
                      onchange="angular.element(this).scope().c.onFileSelected(this)" />
             </div>
             <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="c.uploadResume()" ng-disabled="!c.selectedFile || c.uploading">
-              <span class="fa fa-upload" aria-hidden="true"></span>
-              {{c.uploading ? 'Uploading...' : 'Upload PDF Resume'}}
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>{{c.uploading ? 'Uploading...' : 'Upload PDF Resume'}}</span>
             </button>
 
             <hr style="border-color: var(--im-border); margin: 18px 0;" />
@@ -148,7 +156,10 @@ export const imStudentProfileWidget = SPWidget({
 
       <div class="im-card">
         <div class="im-card-header">
-          <h3 class="im-card-title">AI Extraction Status</h3>
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>AI Extraction Status</span>
+          </h3>
           <span class="im-pill im-pill-neutral">{{data.profile.extraction_status_display || data.profile.extraction_status || 'Not Started'}}</span>
         </div>
         <div class="im-card-body">
@@ -161,7 +172,7 @@ export const imStudentProfileWidget = SPWidget({
     </div>
   </div>
 </div>`,
-    customCss: `
+  customCss: `
 .im-consent-box {
   background: var(--im-surface-subtle);
   border: 1px solid var(--im-border);
@@ -192,7 +203,7 @@ export const imStudentProfileWidget = SPWidget({
 .im-att-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .im-att-name { font-weight: 600; font-size: 13px; word-break: break-word; }
 .im-att-meta { font-size: 11.5px; color: var(--im-text-muted); }`,
-    clientScript: `api.controller = function($scope) {
+  clientScript: `api.controller = function($scope) {
   var c = this;
   c.saving = false;
   c.uploading = false;
@@ -355,7 +366,7 @@ export const imStudentProfileWidget = SPWidget({
     });
   };
 };`,
-    serverScript: `(function() {
+  serverScript: `(function() {
   var isStudent = gs.hasRole('${ROLES.STUDENT}');
   var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
   data.authorized = isStudent || isAdmin;
@@ -529,31 +540,31 @@ export const imStudentProfileWidget = SPWidget({
 })
 
 export const imProfilePage = SPPage({
-    pageId: 'im_profile',
-    title: 'InternMatch AI — My Profile',
-    category: 'custom',
-    roles: [ROLES.STUDENT, ROLES.ADMIN],
-    containers: [
+  pageId: 'im_profile',
+  title: 'InternMatch AI — My Profile',
+  category: 'custom',
+  roles: [ROLES.STUDENT, ROLES.ADMIN],
+  containers: [
+    {
+      $id: Now.ID['im_profile_container'],
+      width: 'container',
+      rows: [
         {
-            $id: Now.ID['im_profile_container'],
-            width: 'container',
-            rows: [
+          $id: Now.ID['im_profile_row'],
+          columns: [
+            {
+              $id: Now.ID['im_profile_col'],
+              size: 12,
+              instances: [
                 {
-                    $id: Now.ID['im_profile_row'],
-                    columns: [
-                        {
-                            $id: Now.ID['im_profile_col'],
-                            size: 12,
-                            instances: [
-                                {
-                                    $id: Now.ID['im_profile_inst'],
-                                    widget: imStudentProfileWidget,
-                                },
-                            ],
-                        },
-                    ],
+                  $id: Now.ID['im_profile_inst'],
+                  widget: imStudentProfileWidget,
                 },
-            ],
+              ],
+            },
+          ],
         },
-    ],
+      ],
+    },
+  ],
 })

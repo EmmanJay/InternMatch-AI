@@ -11,8 +11,10 @@ export const imPlacementsBrowseWidget = SPWidget({
     htmlTemplate: `
 <div class="im-wrap">
   <div class="im-page-header">
-    <h2>Approved Internships &amp; Recommendations</h2>
-    <p>Only approved, active internship placements are shown. Eligibility is checked deterministically before submission.</p>
+    <div>
+      <h2>Internship Opportunities</h2>
+      <p>Explore your recommended and approved internship placements. Eligibility is checked deterministically before submission.</p>
+    </div>
   </div>
 
   <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
@@ -23,141 +25,276 @@ export const imPlacementsBrowseWidget = SPWidget({
     <strong>Profile Required:</strong> Please complete and save your <a href="?id=im_profile">Student Profile</a> to check eligibility and apply.
   </div>
 
+  <!-- Top KPI Strip -->
+  <div class="im-kpi-strip" ng-if="data.isStudent">
+    <div class="im-kpi-mini">
+      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+      <div>
+        <div class="im-kpi-mini-val im-mono">{{data.recommendations.length}}</div>
+        <div class="im-kpi-mini-lbl">Recommendations</div>
+      </div>
+    </div>
+    <div class="im-kpi-mini">
+      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+      <div>
+        <div class="im-kpi-mini-val im-mono">{{c.countEligible()}}</div>
+        <div class="im-kpi-mini-lbl">Eligible Matches</div>
+      </div>
+    </div>
+    <div class="im-kpi-mini">
+      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+      <div>
+        <div class="im-kpi-mini-val im-mono">{{c.countActiveApps()}}</div>
+        <div class="im-kpi-mini-lbl">Active Applications</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommended for you -->
   <div class="im-card" ng-if="data.isStudent">
     <div class="im-card-header">
-      <h3 class="im-card-title">Recommendations</h3>
+      <div>
+        <h3 class="im-card-title im-title-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Recommended for you</span>
+        </h3>
+        <div class="im-card-sub">Ranked internship opportunities based on your eligibility and qualifications.</div>
+      </div>
       <span class="im-pill im-pill-warning" ng-if="data.recommendationsAreMock">MOCK PREVIEW (Member 4 AI Pending)</span>
       <span class="im-pill im-pill-success" ng-if="!data.recommendationsAreMock">AI Recommendations</span>
     </div>
-    <div class="im-card-body">
-      <div class="im-alert im-alert-info" ng-if="data.recommendationsAreMock" style="font-size:13px;">
-        <strong>Notice:</strong> Live AI matching (Member 4) is not yet connected. The ranked preview below is a <strong>mock/deterministic eligibility preview</strong> for UI testing and does not submit applications automatically.
-      </div>
-      <div class="im-empty" ng-if="data.recommendations.length === 0">
-        <span class="fa fa-lightbulb-o" aria-hidden="true"></span>
+    <div class="im-card-body" style="padding:0;">
+      <div class="im-empty" style="border:none;" ng-if="data.recommendations.length === 0">
         No recommendations available yet. Complete your profile or browse approved placements below.
       </div>
-      <div class="im-grid-2" ng-if="data.recommendations.length > 0">
-        <div class="im-rec-card" ng-repeat="rec in data.recommendations track by rec.placement_id">
-            <div class="im-rec-top">
-              <div>
-                <div class="im-rec-title">{{::rec.title}}</div>
-                <div class="im-rec-org" ng-if="rec.organization">{{::rec.organization}}</div>
-              </div>
-              <span class="im-pill im-pill-primary im-mono">{{::rec.score}}% Match</span>
-            </div>
-            <p class="im-rec-exp">{{::rec.explanation}}</p>
-            <div class="im-alert im-alert-danger" ng-if="rec.missing_requirements" style="padding:8px 12px; font-size:12.5px; margin-bottom:10px;">
-              <strong>Missing / Gaps:</strong> {{::rec.missing_requirements}}
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
-                {{rec.eligible ? 'Eligible' : 'Ineligible'}}
-              </span>
-              <span class="im-pill im-pill-warning" ng-if="rec.is_mock">Mock Preview</span>
-            </div>
+      <div class="im-list-row im-rec-row" ng-repeat="rec in data.recommendations track by rec.placement_id">
+        <div class="im-row-left">
+          <div class="im-org-badge im-mono">{{($index + 1) < 10 ? '0' + ($index + 1) : ($index + 1)}}</div>
+          <div>
+            <div class="im-row-org" ng-if="rec.organization">{{::rec.organization}}</div>
+            <div class="im-row-title">{{::rec.title}}</div>
+          </div>
+        </div>
+        <div class="im-row-mid">
+          <div class="im-row-desc" ng-if="!rec.missing_requirements">{{::rec.explanation}}</div>
+          <div class="im-gap-box" ng-if="rec.missing_requirements">
+            <strong>Eligibility Gap:</strong> {{::rec.missing_requirements}}
+          </div>
+        </div>
+        <div class="im-row-right">
+          <div class="im-score-col">
+            <div class="im-score-val im-mono">{{::rec.score}}%</div>
+            <div class="im-score-lbl">Match Score</div>
+          </div>
+          <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
+            {{rec.eligible ? 'Eligible' : 'Ineligible'}}
+          </span>
+          <span class="im-pill im-pill-warning" ng-if="rec.is_mock">Mock</span>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Approved Internship Placements -->
   <div class="im-card">
     <div class="im-card-header">
-      <h3 class="im-card-title">Approved Placements ({{filteredPlacements.length}})</h3>
-      <div class="im-filter-bar">
-        <input type="text" class="im-input im-search-input" ng-model="c.searchText" placeholder="Search title, org, skill..." />
-        <label class="im-filter-check" ng-if="data.isStudent && data.hasProfile">
-          <input type="checkbox" ng-model="c.eligibleOnly" /> Eligible only
-        </label>
+      <div>
+        <h3 class="im-card-title im-title-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Approved Internship Placements</span>
+        </h3>
+        <div class="im-card-sub">Browse active opportunities approved by the institution.</div>
       </div>
+      <span class="im-pill im-pill-neutral im-mono">{{filteredPlacements.length}} shown</span>
     </div>
-    <div class="im-card-body">
-      <div class="im-empty" ng-if="data.placements.length === 0">
-        <span class="fa fa-briefcase" aria-hidden="true"></span>
+    <div class="im-toolbar">
+      <div class="im-search-wrap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" class="im-search-bare" ng-model="c.searchText" placeholder="Search by organization, title, or skill..." />
+      </div>
+      <label class="im-filter-check" ng-if="data.isStudent && data.hasProfile">
+        <input type="checkbox" ng-model="c.eligibleOnly" /> Eligible only
+      </label>
+    </div>
+    <div class="im-card-body" style="padding:0;">
+      <div class="im-empty" style="border:none;" ng-if="data.placements.length === 0">
         No approved and active internship placements are currently available.
       </div>
-      <div class="im-grid-2" ng-if="data.placements.length > 0">
-        <div class="im-card im-card-hover im-plc-card" style="margin-bottom:0;" ng-repeat="p in filteredPlacements = (data.placements | filter:c.filterPlacement) track by p.sys_id">
-            <div class="im-card-body im-plc-body">
-              <div class="im-plc-top">
-                <div>
-                  <h4 class="im-plc-title">{{::p.title}}</h4>
-                  <div class="im-plc-org">{{::p.organization}} &middot; {{::p.location || 'Unspecified location'}}</div>
-                </div>
-                <span class="im-pill" ng-if="data.hasProfile" ng-class="p.eligible ? 'im-pill-success' : 'im-pill-danger'">
-                  {{p.eligible ? 'Eligible' : 'Ineligible'}}
-                </span>
-              </div>
-              <p class="im-plc-desc">{{::p.description}}</p>
-              <div class="im-meta-grid">
-                <div><span class="im-meta-lbl">Required Skills</span><br />{{::p.skills_required}}</div>
-                <div><span class="im-meta-lbl">Program &amp; Year</span><br />{{::p.program_required || 'Any'}} &middot; Yr {{::p.min_year_level}}+</div>
-                <div><span class="im-meta-lbl">Deadline</span><br /><span class="im-mono">{{::p.deadline}}</span></div>
-                <div><span class="im-meta-lbl">Slots Remaining</span><br /><span class="im-mono">{{::p.remaining_capacity}} / {{::p.capacity}}</span></div>
-              </div>
-              <div class="im-alert im-alert-danger" ng-if="p.missing && p.missing.length > 0" style="padding:10px 12px; font-size:12.5px;">
-                <strong>Unmet Requirements:</strong>
-                <ul style="margin:4px 0 0; padding-left:18px;">
-                  <li ng-repeat="m in p.missing track by $index">{{::m}}</li>
-                </ul>
-              </div>
-              <div class="im-plc-actions" ng-if="data.isStudent && data.hasProfile">
-                <button type="button" class="im-btn im-btn-primary im-btn-sm"
-                        ng-if="!p.active_app_number"
-                        ng-disabled="!p.eligible || c.applyingId === p.sys_id"
-                        ng-click="c.apply(p)">
-                  {{c.applyingId === p.sys_id ? 'Submitting...' : 'Apply for Internship'}}
-                </button>
-                <span class="im-pill im-pill-primary im-mono" ng-if="p.active_app_number">
-                  Active: {{::p.active_app_number}} ({{::p.active_app_state}})
-                </span>
+      <div class="im-plc-row-wrap" ng-repeat="p in filteredPlacements = (data.placements | filter:c.filterPlacement) track by p.sys_id">
+        <div class="im-list-row im-plc-row">
+          <div class="im-row-left">
+            <div class="im-org-badge">{{::(p.organization || 'IM').substring(0,2).toUpperCase()}}</div>
+            <div>
+              <div class="im-row-title">{{::p.title}}</div>
+              <div class="im-row-org">{{::p.organization}} &middot; {{::p.location || 'Unspecified'}}</div>
+              <div class="im-chip-row">
+                <span class="im-chip">{{::p.skills_required}}</span>
               </div>
             </div>
+          </div>
+          <div class="im-plc-cols">
+            <div><span class="im-meta-lbl">Program &amp; Year</span><br /><strong>{{::p.program_required || 'Any'}}</strong> &middot; Yr {{::p.min_year_level}}+</div>
+            <div><span class="im-meta-lbl">Deadline</span><br /><strong class="im-mono">{{::p.deadline}}</strong></div>
+            <div><span class="im-meta-lbl">Slots</span><br /><strong class="im-mono">{{::p.remaining_capacity}} / {{::p.capacity}}</strong></div>
+          </div>
+          <div class="im-row-right">
+            <span class="im-pill" ng-if="data.hasProfile" ng-class="p.eligible ? 'im-pill-success' : 'im-pill-danger'">
+              {{p.eligible ? 'Eligible' : 'Ineligible'}}
+            </span>
+            <div ng-if="data.isStudent && data.hasProfile">
+              <button type="button" class="im-btn im-btn-primary im-btn-sm"
+                      ng-if="!p.active_app_number"
+                      ng-disabled="!p.eligible || c.applyingId === p.sys_id"
+                      ng-click="c.apply(p)">
+                <span>{{c.applyingId === p.sys_id ? 'Submitting...' : 'Apply for Internship'}}</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </button>
+              <span class="im-pill im-pill-primary im-mono" ng-if="p.active_app_number">
+                {{::p.active_app_number}} ({{::p.active_app_state}})
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="im-gap-box" style="margin:0 18px 14px;" ng-if="p.missing && p.missing.length > 0">
+          <strong>Unmet Requirements:</strong> {{p.missing.join(' ')}}
         </div>
       </div>
     </div>
   </div>
 </div>`,
     customCss: `
-.im-rec-card {
-  background: var(--im-bg);
-  border: 1px solid var(--im-border);
-  border-radius: 10px;
-  padding: 15px;
-  margin-bottom: 14px;
-}
-.im-rec-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.im-rec-title { font-weight: 600; font-size: 15px; color: var(--im-text); }
-.im-rec-org { font-size: 12.5px; color: var(--im-text-muted); }
-.im-rec-exp { font-size: 13px; color: var(--im-text-muted); margin: 8px 0 10px; line-height: 1.45; }
-.im-filter-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.im-search-input { width: 230px; padding: 6px 11px; font-size: 13px; }
-.im-filter-check { margin: 0; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.im-plc-card { min-height: 280px; display: flex; flex-direction: column; }
-.im-plc-body { display: flex; flex-direction: column; flex: 1; }
-.im-plc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
-.im-plc-title { margin: 0; font-size: 16.5px; font-weight: 600; color: var(--im-text); }
-.im-plc-org { font-size: 13px; color: var(--im-text-muted); font-weight: 500; }
-.im-plc-desc { font-size: 13px; color: var(--im-text-muted); line-height: 1.5; margin-bottom: 12px; }
-.im-meta-grid {
+.im-title-icon { display: inline-flex; align-items: center; gap: 8px; }
+.im-title-icon svg { color: var(--im-primary); flex-shrink: 0; }
+.im-card-sub { font-size: 12.5px; color: var(--im-text-muted); margin-top: 2px; }
+.im-kpi-strip {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 14px;
-  background: var(--im-bg);
-  border: 1px solid var(--im-border);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 12.5px;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
 }
-.im-meta-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--im-text-muted); font-weight: 600; }
-.im-plc-actions { margin-top: auto; }`,
+@media (max-width: 767px) { .im-kpi-strip { grid-template-columns: 1fr; } }
+.im-kpi-mini {
+  background: var(--im-surface);
+  border: 1px solid var(--im-border);
+  border-radius: var(--im-radius);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.im-kpi-mini-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--im-primary-soft);
+  color: var(--im-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.im-kpi-mini-val { font-size: 20px; font-weight: 700; color: var(--im-text); line-height: 1.2; }
+.im-kpi-mini-lbl { font-size: 12.5px; color: var(--im-text-muted); }
+.im-toolbar {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--im-border);
+  background: #fafafa;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.im-search-wrap {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--im-surface);
+  border: 1px solid var(--im-border-strong);
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: var(--im-text-muted);
+}
+.im-search-bare {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 13.5px;
+  color: var(--im-text);
+  background: transparent;
+}
+.im-filter-check { margin: 0; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.im-list-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(200px, 1.5fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--im-border);
+  transition: var(--im-transition);
+}
+.im-plc-row-wrap { border-bottom: 1px solid var(--im-border); }
+.im-plc-row-wrap .im-plc-row { border-bottom: none; }
+.im-plc-row-wrap:last-child, .im-rec-row:last-child { border-bottom: none; }
+.im-list-row:hover { background: #f8fafc; }
+@media (max-width: 900px) { .im-list-row { grid-template-columns: 1fr; align-items: start; } }
+.im-row-left { display: flex; align-items: flex-start; gap: 12px; }
+.im-org-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--im-surface-subtle);
+  border: 1px solid var(--im-border);
+  color: var(--im-primary);
+  font-weight: 700;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.im-row-title { font-weight: 600; font-size: 14.5px; color: var(--im-text); }
+.im-row-org { font-size: 12.5px; color: var(--im-text-muted); margin-top: 2px; }
+.im-row-desc { font-size: 13px; color: var(--im-text-muted); line-height: 1.45; }
+.im-gap-box {
+  background: var(--im-danger-soft);
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+.im-plc-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-size: 12.5px; }
+@media (max-width: 600px) { .im-plc-cols { grid-template-columns: 1fr; } }
+.im-meta-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--im-text-muted); font-weight: 600; }
+.im-row-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.im-score-col { text-align: right; margin-right: 4px; }
+.im-score-val { font-size: 16px; font-weight: 700; color: var(--im-primary); }
+.im-score-lbl { font-size: 10.5px; color: var(--im-text-muted); }
+.im-chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.im-chip { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--im-surface-subtle); border: 1px solid var(--im-border); color: var(--im-text-muted); }`,
     clientScript: `api.controller = function() {
   var c = this;
   c.searchText = '';
   c.eligibleOnly = false;
   c.applyingId = '';
   c.applySuccess = '';
+
+  c.countEligible = function() {
+    var list = c.data.placements || [];
+    var n = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].eligible) n++;
+    return n;
+  };
+
+  c.countActiveApps = function() {
+    var list = c.data.placements || [];
+    var n = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].active_app_number) n++;
+    return n;
+  };
 
   c.filterPlacement = function(p) {
     if (c.eligibleOnly && !p.eligible) return false;

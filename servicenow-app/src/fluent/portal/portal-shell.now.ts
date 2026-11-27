@@ -452,6 +452,8 @@ body, .sp-page-root, main.body {
   gap: 10px;
 }
 .im-card-title { font-size: 14.5px; font-weight: 600; color: var(--im-text); margin: 0; letter-spacing: -0.01em; }
+.im-title-icon { display: inline-flex; align-items: center; gap: 8px; }
+.im-title-icon svg { color: var(--im-primary); flex-shrink: 0; }
 .im-card-body { padding: 18px; }
 
 .im-btn {

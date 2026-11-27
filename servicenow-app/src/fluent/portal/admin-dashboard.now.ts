@@ -11,8 +11,10 @@ export const imAdminDashboardWidget = SPWidget({
     htmlTemplate: `
 <div class="im-wrap">
   <div class="im-page-header">
-    <h2>Admin Supervision Dashboard</h2>
-    <p>Operational visibility across student profiles, approved placements, application states, and AI processing.</p>
+    <div>
+      <h2>Admin Supervision Dashboard</h2>
+      <p>Operational visibility across student profiles, approved placements, application states, and AI processing.</p>
+    </div>
   </div>
 
   <div class="im-alert im-alert-danger" ng-if="!data.authorized" role="alert">
@@ -31,7 +33,12 @@ export const imAdminDashboardWidget = SPWidget({
 
     <div class="im-grid-2">
       <div class="im-card" style="margin-bottom:0;">
-        <div class="im-card-header"><h3 class="im-card-title">Applications by State</h3></div>
+        <div class="im-card-header">
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Applications by State</span>
+          </h3>
+        </div>
         <table class="im-table">
           <thead><tr><th>State</th><th class="text-right">Count</th></tr></thead>
           <tbody>
@@ -44,7 +51,12 @@ export const imAdminDashboardWidget = SPWidget({
       </div>
 
       <div class="im-card" style="margin-bottom:0;">
-        <div class="im-card-header"><h3 class="im-card-title">Operational &amp; AI Diagnostics</h3></div>
+        <div class="im-card-header">
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Operational &amp; AI Diagnostics</span>
+          </h3>
+        </div>
         <table class="im-table">
           <tbody>
             <tr>
@@ -69,6 +81,8 @@ export const imAdminDashboardWidget = SPWidget({
   </div>
 </div>`,
     customCss: `
+.im-title-icon { display: inline-flex; align-items: center; gap: 8px; }
+.im-title-icon svg { color: var(--im-primary); flex-shrink: 0; }
 .im-kpi-card { text-align: left; border-top: 3px solid var(--im-primary); }
 .im-kpi-val { font-size: 30px; font-weight: 700; color: var(--im-text); letter-spacing: -0.02em; }
 .im-kpi-lbl { font-size: 13px; color: var(--im-text-muted); margin-top: 4px; font-weight: 500; }`,

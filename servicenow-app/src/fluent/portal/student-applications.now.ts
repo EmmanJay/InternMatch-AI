@@ -11,8 +11,10 @@ export const imStudentApplicationsWidget = SPWidget({
     htmlTemplate: `
 <div class="im-wrap">
   <div class="im-page-header">
-    <h2>My Applications &amp; Outcomes</h2>
-    <p>Track adviser review states separately from final host placement confirmation and outcomes.</p>
+    <div>
+      <h2>My Applications &amp; Outcomes</h2>
+      <p>Track adviser review states separately from final host placement confirmation and outcomes.</p>
+    </div>
   </div>
 
   <div class="im-alert im-alert-danger" ng-if="data.errorMsg" role="alert">{{data.errorMsg}}</div>
@@ -20,75 +22,222 @@ export const imStudentApplicationsWidget = SPWidget({
     <span class="fa fa-check-circle" aria-hidden="true"></span> {{c.successMsg}}
   </div>
 
+  <!-- Top KPI Strip -->
+  <div class="im-kpi-strip" ng-if="!data.errorMsg">
+    <div class="im-kpi-mini">
+      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+      <div>
+        <div class="im-kpi-mini-val im-mono">{{data.applications.length}}</div>
+        <div class="im-kpi-mini-lbl">Total Applications</div>
+      </div>
+    </div>
+    <div class="im-kpi-mini">
+      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div>
+        <div class="im-kpi-mini-val im-mono">{{c.countByFilter('active')}}</div>
+        <div class="im-kpi-mini-lbl">Active / In Review</div>
+      </div>
+    </div>
+    <div class="im-kpi-mini">
+      <div class="im-kpi-mini-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+      <div>
+        <div class="im-kpi-mini-val im-mono">{{c.countByFilter('approved')}}</div>
+        <div class="im-kpi-mini-lbl">Approved / Confirmed</div>
+      </div>
+    </div>
+  </div>
+
   <div class="im-empty" ng-if="data.applications.length === 0 && !data.errorMsg">
-    <span class="fa fa-folder-open-o" aria-hidden="true"></span>
     You have not submitted any applications yet. Visit <a href="?id=im_placements">Placements &amp; Matches</a> to apply.
   </div>
 
-  <div class="im-card" ng-repeat="app in data.applications track by app.sys_id">
+  <div class="im-card" ng-if="data.applications.length > 0">
     <div class="im-card-header">
-      <h3 class="im-card-title">{{::app.number}} &mdash; {{::app.placement_title}}</h3>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <span class="im-pill im-pill-primary">State: {{::app.state_display}}</span>
-        <span class="im-pill" ng-class="app.outcome === 'placement_confirmed' || app.outcome === 'completed' ? 'im-pill-success' : 'im-pill-neutral'">
-          Outcome: {{::app.outcome_display}}
-        </span>
+      <div>
+        <h3 class="im-card-title im-title-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Your Applications</span>
+        </h3>
+        <div class="im-card-sub">View the status, outcomes, and details of your internship applications.</div>
+      </div>
+      <div class="im-tab-bar">
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'all'}" ng-click="c.statusFilter = 'all'">All ({{data.applications.length}})</button>
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'active'}" ng-click="c.statusFilter = 'active'">Active ({{c.countByFilter('active')}})</button>
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'approved'}" ng-click="c.statusFilter = 'approved'">Approved ({{c.countByFilter('approved')}})</button>
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'closed'}" ng-click="c.statusFilter = 'closed'">Withdrawn / Rejected ({{c.countByFilter('closed')}})</button>
       </div>
     </div>
-    <div class="im-card-body">
-      <div class="row">
-        <div class="col-md-6">
-          <p><strong>Submitted:</strong> {{::app.submitted_at || 'Not yet submitted'}}</p>
-          <p><strong>Assigned Adviser:</strong> {{::app.adviser_name || 'Pending assignment'}}</p>
-          <p ng-if="app.reason"><strong>Decision / Status Reason:</strong> {{::app.reason}}</p>
-          <p ng-if="app.withdrawal_reason"><strong>Withdrawal Reason:</strong> {{::app.withdrawal_reason}}</p>
+
+    <div class="im-card-body" style="padding:0;">
+      <div class="im-app-row-wrap" ng-repeat="app in data.applications | filter:c.filterApp track by app.sys_id">
+        <div class="im-app-row">
+          <div class="im-row-left">
+            <div class="im-org-badge im-mono">IM</div>
+            <div>
+              <div class="im-row-title">{{::app.placement_title}}</div>
+              <div class="im-row-org">Adviser: {{::app.adviser_name || 'Pending assignment'}}</div>
+            </div>
+          </div>
+          <div>
+            <span class="im-meta-lbl">Application ID</span><br />
+            <strong class="im-mono">{{::app.number}}</strong>
+          </div>
+          <div>
+            <span class="im-meta-lbl">Submitted On</span><br />
+            <span class="im-mono" style="font-size:12.5px;">{{::app.submitted_at || 'Not yet submitted'}}</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+            <span class="im-pill im-pill-primary">{{::app.state_display}}</span>
+            <span class="im-pill" ng-class="app.outcome === 'placement_confirmed' || app.outcome === 'completed' ? 'im-pill-success' : 'im-pill-neutral'">
+              Outcome: {{::app.outcome_display}}
+            </span>
+          </div>
+          <div style="text-align:right;">
+            <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="app._expanded = !app._expanded">
+              <span>{{app._expanded ? 'Hide Details' : 'View Details'}}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
         </div>
-        <div class="col-md-6">
-          <p><strong>Host Accepted:</strong> {{app.host_accepted ? 'Yes' : 'No'}} <span ng-if="app.host_acceptance_ref">({{::app.host_acceptance_ref}})</span></p>
-          <p><strong>Institutional Verified:</strong> {{app.institutional_verified ? 'Yes' : 'No'}}</p>
-          <p ng-if="app.confirmed_at"><strong>Confirmed At:</strong> {{::app.confirmed_at}}</p>
-          <div class="im-alert im-alert-warning" ng-if="app.state === 'approved' && app.outcome !== 'placement_confirmed'" style="padding:10px 12px; font-size:12.5px; margin-bottom:0;">
+
+        <div class="im-app-drawer" ng-if="app._expanded || app.state === 'awaiting_information'">
+          <div class="im-grid-2" style="margin-bottom:10px;">
+            <div>
+              <p style="margin:0 0 6px;"><strong>Host Accepted:</strong> {{app.host_accepted ? 'Yes' : 'No'}} <span ng-if="app.host_acceptance_ref">({{::app.host_acceptance_ref}})</span></p>
+              <p style="margin:0 0 6px;"><strong>Institutional Verified:</strong> {{app.institutional_verified ? 'Yes' : 'No'}}</p>
+              <p style="margin:0;" ng-if="app.confirmed_at"><strong>Confirmed At:</strong> {{::app.confirmed_at}}</p>
+            </div>
+            <div>
+              <p style="margin:0 0 6px;" ng-if="app.reason"><strong>Decision / Status Reason:</strong> {{::app.reason}}</p>
+              <p style="margin:0;" ng-if="app.withdrawal_reason"><strong>Withdrawal Reason:</strong> {{::app.withdrawal_reason}}</p>
+            </div>
+          </div>
+
+          <div class="im-alert im-alert-warning" ng-if="app.state === 'approved' && app.outcome !== 'placement_confirmed'" style="padding:10px 12px; font-size:12.5px;">
             <strong>Approved (Endorsed):</strong> Adviser approval is institutional endorsement only &mdash; your placement is <strong>not yet Placement Confirmed</strong> until host acceptance and requirements are verified.
           </div>
-        </div>
-      </div>
 
-      <!-- Phase 7: Resubmission Panel -->
-      <div class="im-subpanel" ng-if="app.state === 'awaiting_information'">
-        <h4 style="margin-top:0; font-size:15px; font-weight:600;">Action Required: Supply Missing Information</h4>
-        <p class="text-danger" ng-if="app.adviser_request_notes"><strong>Adviser Request:</strong> {{::app.adviser_request_notes}}</p>
-        <div class="form-group">
-          <label>Your Resubmission Response <span class="text-danger">*</span></label>
-          <textarea rows="2" class="form-control" ng-model="app._resubmissionNotes" placeholder="Describe the updated information or documents provided..."></textarea>
-        </div>
-        <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-click="c.submitResubmission(app)" ng-disabled="c.busyId === app.sys_id">
-          Save Resubmission Notes
-        </button>
-        <span class="small text-muted" style="margin-left:8px;">(Member 3 Flow will automate transition back to Under Adviser Review.)</span>
-      </div>
-
-      <!-- Phase 8: Withdrawal Panel -->
-      <div class="im-subpanel" ng-if="app.can_withdraw">
-        <div ng-if="!app._showWithdraw">
-          <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs" ng-click="app._showWithdraw = true">Withdraw Application</button>
-        </div>
-        <div ng-if="app._showWithdraw">
-          <div class="form-group">
-            <label>Withdrawal Reason <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" ng-model="app._withdrawReason" placeholder="Provide reason for withdrawing..." />
+          <!-- Phase 7: Resubmission Panel -->
+          <div class="im-subpanel" ng-if="app.state === 'awaiting_information'">
+            <h4 style="margin-top:0; font-size:14.5px; font-weight:600;">Action Required: Supply Missing Information</h4>
+            <p class="text-danger" ng-if="app.adviser_request_notes"><strong>Adviser Request:</strong> {{::app.adviser_request_notes}}</p>
+            <div class="form-group">
+              <label>Your Resubmission Response <span class="text-danger">*</span></label>
+              <textarea rows="2" class="form-control" ng-model="app._resubmissionNotes" placeholder="Describe the updated information or documents provided..."></textarea>
+            </div>
+            <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-click="c.submitResubmission(app)" ng-disabled="c.busyId === app.sys_id">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span>Save Resubmission Notes</span>
+            </button>
+            <span class="small text-muted" style="margin-left:8px;">(Member 3 Flow will automate transition back to Under Adviser Review.)</span>
           </div>
-          <button type="button" class="im-btn im-btn-danger im-btn-sm" ng-click="c.withdrawApp(app)" ng-disabled="c.busyId === app.sys_id">Confirm Withdrawal</button>
-          <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="app._showWithdraw = false">Cancel</button>
+
+          <!-- Phase 8: Withdrawal Panel -->
+          <div class="im-subpanel" ng-if="app.can_withdraw">
+            <div ng-if="!app._showWithdraw">
+              <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs" ng-click="app._showWithdraw = true">Withdraw Application</button>
+            </div>
+            <div ng-if="app._showWithdraw">
+              <div class="form-group">
+                <label>Withdrawal Reason <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" ng-model="app._withdrawReason" placeholder="Provide reason for withdrawing..." />
+              </div>
+              <button type="button" class="im-btn im-btn-danger im-btn-sm" ng-click="c.withdrawApp(app)" ng-disabled="c.busyId === app.sys_id">Confirm Withdrawal</button>
+              <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="app._showWithdraw = false">Cancel</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </div>`,
     customCss: `
+.im-title-icon { display: inline-flex; align-items: center; gap: 8px; }
+.im-title-icon svg { color: var(--im-primary); flex-shrink: 0; }
+.im-card-sub { font-size: 12.5px; color: var(--im-text-muted); margin-top: 2px; }
+.im-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+@media (max-width: 767px) { .im-kpi-strip { grid-template-columns: 1fr; } }
+.im-kpi-mini {
+  background: var(--im-surface);
+  border: 1px solid var(--im-border);
+  border-radius: var(--im-radius);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.im-kpi-mini-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--im-primary-soft);
+  color: var(--im-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.im-kpi-mini-val { font-size: 20px; font-weight: 700; color: var(--im-text); line-height: 1.2; }
+.im-kpi-mini-lbl { font-size: 12.5px; color: var(--im-text-muted); }
+.im-tab-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.im-tab-btn {
+  border: 1px solid var(--im-border);
+  background: var(--im-surface);
+  color: var(--im-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: var(--im-transition);
+}
+.im-tab-btn:hover { background: var(--im-surface-subtle); color: var(--im-text); }
+.im-tab-btn.active { background: var(--im-primary); border-color: var(--im-primary); color: #ffffff; }
+.im-app-row-wrap { border-bottom: 1px solid var(--im-border); }
+.im-app-row-wrap:last-child { border-bottom: none; }
+.im-app-row {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.5fr) 130px 160px 180px auto;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  transition: var(--im-transition);
+}
+.im-app-row:hover { background: #f8fafc; }
+@media (max-width: 900px) { .im-app-row { grid-template-columns: 1fr; align-items: start; } }
+.im-row-left { display: flex; align-items: center; gap: 12px; }
+.im-org-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--im-surface-subtle);
+  border: 1px solid var(--im-border);
+  color: var(--im-primary);
+  font-weight: 700;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.im-row-title { font-weight: 600; font-size: 14.5px; color: var(--im-text); }
+.im-row-org { font-size: 12.5px; color: var(--im-text-muted); margin-top: 2px; }
+.im-meta-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--im-text-muted); font-weight: 600; }
+.im-app-drawer {
+  padding: 14px 18px 18px;
+  background: #fafafa;
+  border-top: 1px dashed var(--im-border);
+  font-size: 13px;
+}
 .im-subpanel {
-  margin-top: 14px;
+  margin-top: 12px;
   padding: 14px 16px;
-  background: var(--im-bg);
+  background: var(--im-surface);
   border: 1px solid var(--im-border);
   border-radius: 10px;
 }`,
@@ -96,6 +245,28 @@ export const imStudentApplicationsWidget = SPWidget({
   var c = this;
   c.busyId = '';
   c.successMsg = '';
+  c.statusFilter = 'all';
+
+  c.countByFilter = function(kind) {
+    var list = c.data.applications || [];
+    var n = 0;
+    for (var i = 0; i < list.length; i++) {
+      var st = list[i].state;
+      if (kind === 'active' && (st === 'draft' || st === 'submitted' || st === 'under_adviser_review' || st === 'awaiting_information')) n++;
+      else if (kind === 'approved' && (st === 'approved' || st === 'placement_confirmed')) n++;
+      else if (kind === 'closed' && (st === 'withdrawn' || st === 'rejected')) n++;
+    }
+    return n;
+  };
+
+  c.filterApp = function(app) {
+    if (c.statusFilter === 'all') return true;
+    var st = app.state;
+    if (c.statusFilter === 'active') return st === 'draft' || st === 'submitted' || st === 'under_adviser_review' || st === 'awaiting_information';
+    if (c.statusFilter === 'approved') return st === 'approved' || st === 'placement_confirmed';
+    if (c.statusFilter === 'closed') return st === 'withdrawn' || st === 'rejected';
+    return true;
+  };
 
   c.submitResubmission = function(app) {
     c.data.errorMsg = '';
