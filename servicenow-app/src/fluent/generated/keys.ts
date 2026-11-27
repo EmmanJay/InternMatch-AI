@@ -461,6 +461,22 @@ declare global {
                         table: 'sp_row'
                         id: '5ee88dddf07b4530b77802f19516a42c'
                     }
+                    im_login_col: {
+                        table: 'sp_column'
+                        id: 'fd01d87200354b5cab3d1527e7683911'
+                    }
+                    im_login_container: {
+                        table: 'sp_container'
+                        id: 'd6142d47d46542348e42f20bd59ff20f'
+                    }
+                    im_login_inst: {
+                        table: 'sp_instance'
+                        id: '95d77db484264f508775cd65ce25676c'
+                    }
+                    im_login_row: {
+                        table: 'sp_row'
+                        id: '881193f5de3f4302a5d751c7f82ca2b5'
+                    }
                     im_mod_applications: {
                         table: 'sys_app_module'
                         id: '8a20c0720b73435790b9e110dbbe1012'
@@ -556,6 +572,10 @@ declare global {
                     im_widget_adviser_review: {
                         table: 'sp_widget'
                         id: '27393a74df81437aa04fc7808f015242'
+                    }
+                    im_widget_login: {
+                        table: 'sp_widget'
+                        id: '3ad7e40b6c1a40aab609a60982c38875'
                     }
                     im_widget_placements_browse: {
                         table: 'sp_widget'
@@ -3123,6 +3143,13 @@ declare global {
                             value: 'verified'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sp_page'
+                        id: '726ecf38ae27498ba4ed369648fe5f06'
+                        key: {
+                            id: 'im_login'
                         }
                     },
                     {

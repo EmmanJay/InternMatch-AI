@@ -2,9 +2,9 @@
 
 - **Member:** 2 (PORTAL)
 - **Git branch:** `feature/portal`
-- **Final Deployed Portal Commit SHA:** `0be345bd5f34ff03051b26cfca68b136fde26a98` (`feat(portal): add academic editorial hero header with stats strip across all pages`)
+- **Final Deployed Portal Commit SHA:** `316957c5efc4210839d3cec4cdc6c3993e4f3fba` (`feat(portal): style login page with layered teal corner arcs and password toggle`)
 - **PDI application scope (actual):** `x_2320703_internma` (`sys_id: d9a1a8db960f45ce9069ceacb22ba990`)
-- **PDI installed build/commit:** `0be345bd5f34ff03051b26cfca68b136fde26a98` (SDK `4.14.3`, `npx now-sdk install -a internmatch-pdi`, rollback context `88b6787983b093103bd6c7b6feaad3c9`)
+- **PDI installed build/commit:** `316957c5efc4210839d3cec4cdc6c3993e4f3fba` (SDK `4.14.3`, `npx now-sdk install -a internmatch-pdi`, rollback context `80844d75833493103bd6c7b6feaad3a5`)
 - **Portal URL:** `https://dev488399.service-now.com/internmatch` (`sp_portal` `sys_id: 11d402e146fa43949975104170103265`)
 - **Date/time:** `2026-11-27`
 - **Tester / test identities:** Human operator (`P01`–`P08`) + Automated PDI checks (`im_student_a`, `im_student_b`, `im_adviser_1`, `im_adviser_2`, `im_admin`)
@@ -25,8 +25,8 @@
 | **P06** | **PASS** | Application submitted once with `IMA` number & `Submitted` state; rendered in Applications | Live browser (`im_student_a`) |
 | **P07** | **PASS** | Role-specific menus/pages work for Student/Adviser/Admin; restricted direct URLs denied | Live browser (`im_student_a`, `im_adviser_1`, `im_admin`) |
 | **P08** | **PASS** | Responsive layout, mobile nav, empty states, and search filtering work cleanly | Live browser (`im_student_a`, `im_student_b`) |
-| **M2 Automated** | **PASS (24/24)** | Portal, 6 pages, 6 widgets, 6 `ws_access=false` tables, 5 retained users verified | Exec `f0e67cb983b093103bd6c7b6feaad3ee` |
-| **M1 Regressions** | **PASS** | 4/4 `package_private` SIs blocked from `global`; 11/11 backend invariants PASS | Exec `c2e6fcb9...` & `9fe6fcb9...` |
+| **M2 Automated** | **PASS (26/26)** | Portal, 7 pages (incl. `im_login`), 7 widgets (incl. `im-login`), 6 `ws_access=false` tables, 5 retained users verified | Exec `a8b481f5833493103bd6c7b6feaad31b` |
+| **M1 Regressions** | **PASS** | 4/4 `package_private` SIs blocked from `global`; 11/11 backend invariants PASS | Exec `8ab441bd...` & `dfb4c1f5...` |
 
 ---
 
@@ -40,6 +40,7 @@
   - `im_applications` (`im-student-applications`, roles: `.student`, `.admin`) — Applications, Outcomes, Resubmission (`awaiting_information`), & Withdrawal
   - `im_adviser` (`im-adviser-review`, roles: `.adviser`, `.admin`) — Assigned Adviser Review Queue
   - `im_admin` (`im-admin-dashboard`, roles: `.admin`) — Admin Supervision Dashboard
+  - `im_login` (`im-login`, `public: true`) — Custom public login page wired to `ServicePortal.loginPage`
 - **Security Contract Preserved:** All widgets use server-side `GlideRecordSecure` and `InternMatch*` Script Includes (`allowWebServiceAccess: false` preserved on all 6 tables).
 
 ---
@@ -53,7 +54,7 @@
 
 ## 4. Mandatory Sign-Off
 
-- [x] All critical PDI tests PASS (`P01`–`P08`, 24/24 Member 2 checks)
+- [x] All critical PDI tests PASS (`P01`–`P08`, custom login page, 26/26 Member 2 checks)
 - [x] Previous-member regression tests PASS (4/4 SI isolation, 11/11 backend invariants)
 - [x] Portal widgets use server-side `GlideRecordSecure` / shared Script Includes only (`ws_access=false` preserved)
 - [x] Git changes reviewed and committed; no secrets or raw screenshots in repository

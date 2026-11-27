@@ -27,6 +27,7 @@
 - `servicenow-app/src/fluent/portal/student-applications.now.ts`: `im_applications` (`im-student-applications`) — Hero header with stats, status filter tabs (`All`, `Active`, `Approved`, `Withdrawn / Rejected`), distinct `Approved` vs. `Placement Confirmed` / `placement_outcome` display, expandable detail drawer, `awaiting_information` resubmission panel, and `InternMatchStateGuard` withdrawal panel.
 - `servicenow-app/src/fluent/portal/adviser-review.now.ts`: `im_adviser` (`im-adviser-review`) — Restricted to `.adviser`/`.admin`, scoped via `GlideRecordSecure` to assigned applications, displaying applicant qualifications, evidence verification status, and Member 3 Workflow UI Action dependency notice.
 - `servicenow-app/src/fluent/portal/admin-dashboard.now.ts`: `im_admin` (`im-admin-dashboard`) — Server-side `.admin` enforcement, operational KPIs in hero strip, applications breakdown by state, and unassigned/AI failure diagnostics.
+- `servicenow-app/src/fluent/portal/login-page.now.ts`: `im_login` (`im-login`, `public: true`) — Custom full-bleed public login page wired to `ServicePortal.loginPage` with layered teal corner arcs, password visibility toggle, and standard `/login.do` authentication.
 - `servicenow-app/src/fluent/generated/keys.ts`: Updated and locked via `--frozenKeys`.
 - `testing/member_2/01_test_portal_metadata_and_security.js` & `testing/member_2/README.md`.
 
@@ -35,21 +36,21 @@
 ## 3. Build & Controlled Deployment History
 
 - **Final `now-sdk build` & `now-sdk build --frozenKeys`:** **PASS** (`2026-11-27`)
-- **Final Deployed Candidate SHA:** `0be345bd5f34ff03051b26cfca68b136fde26a98`
+- **Final Deployed Candidate SHA:** `316957c5efc4210839d3cec4cdc6c3993e4f3fba`
 - **Deployment Method:** `npx now-sdk install -a internmatch-pdi` (no `--reinstall`)
-- **Final Rollback Context:** `88b6787983b093103bd6c7b6feaad3c9`
+- **Final Rollback Context:** `80844d75833493103bd6c7b6feaad3a5`
 - **External Recovery Bundles:** `C:\Users\Florence\Documents\InternMatch-AI-Backups\member2-pre-deploy-*.bundle` (verified OK; stored outside Git)
-- **Earlier Checkpoint History on `feature/portal`:** `16381b4` (initial portal deploy, rollback `a3700b2d...`) → `d2b37e6` (remove attachment) → `c2e17e9` (initial UI overhaul) → `9c83a17` (Bento workspace) → `2a442f9` (profile dropdown) → `3313a3a` (white bg & navbar) → `a4237c3` (SPA active underline) → `e1156a6` (dashboard icons) → `0be345b` (academic hero headers across all 6 pages).
+- **Earlier Checkpoint History on `feature/portal`:** `16381b4` (initial portal deploy, rollback `a3700b2d...`) → `d2b37e6` (remove attachment) → `c2e17e9` (initial UI overhaul) → `9c83a17` (Bento workspace) → `2a442f9` (profile dropdown) → `3313a3a` (white bg & navbar) → `a4237c3` (SPA active underline) → `e1156a6` (dashboard icons) → `0be345b` (academic hero headers, rollback `88b67879...`) → `40a8160` (custom login page) → `1e0a1f4` (full-bleed login) → `316957c` (layered teal corner arcs & password toggle).
 
 ---
 
-## 4. Automated & Regression Verification (Final Build `0be345b`)
+## 4. Automated & Regression Verification (Final Build `316957c`)
 
 | Check | Scope / Identity | Result | Execution Record (`sys_script_execution_history`) |
 |---|---|---|---|
-| `testing/member_2/01_test_portal_metadata_and_security.js` | `x_2320703_internma` | **24/24 PASS** (`internmatch` portal, 6 pages, 6 widgets, 6 `ws_access=false` tables, 5 retained users) | `f0e67cb983b093103bd6c7b6feaad3ee` |
-| `testing/member_1/02_test_cross_scope_global.js` | `global` | **4/4 Script Includes blocked** (`package_private` isolation preserved) | `c2e6fcb983b093103bd6c7b6feaad35e` |
-| `testing/member_1/03_test_invariants_scoped.js` | `x_2320703_internma` | **11/11 PASS** (Member 1 BRs, eligibility, unique constraints, state guards) | `9fe6fcb983b093103bd6c7b6feaad38b` |
+| `testing/member_2/01_test_portal_metadata_and_security.js` | `x_2320703_internma` | **26/26 PASS** (`internmatch` portal, 7 pages incl. `im_login`, 7 widgets incl. `im-login`, 6 `ws_access=false` tables, 5 retained users) | `a8b481f5833493103bd6c7b6feaad31b` |
+| `testing/member_1/02_test_cross_scope_global.js` | `global` | **4/4 Script Includes blocked** (`package_private` isolation preserved) | `8ab441bd83f093103bd6c7b6feaad353` |
+| `testing/member_1/03_test_invariants_scoped.js` | `x_2320703_internma` | **11/11 PASS** (Member 1 BRs, eligibility, unique constraints, state guards) | `dfb4c1f5833493103bd6c7b6feaad3ef` |
 
 ---
 
