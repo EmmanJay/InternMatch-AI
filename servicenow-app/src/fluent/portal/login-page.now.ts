@@ -10,16 +10,18 @@ export const imLoginWidget = SPWidget({
     description: 'Custom public login page widget for InternMatch AI Service Portal with seamless geometric background.',
     htmlTemplate: `
 <div class="im-login-stage">
+  <div class="im-bg-arc im-bg-arc-tl" aria-hidden="true"></div>
+  <div class="im-bg-arc im-bg-arc-br" aria-hidden="true"></div>
   <div class="im-login-card">
     <div class="im-login-top">
       <div class="im-login-brand">
-        <span class="im-brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <span class="im-brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
           </svg>
         </span>
         <span class="im-login-brand-name">InternMatch</span>
-        <span class="im-brand-tag">AI</span>
+        <span class="im-login-brand-ai">AI</span>
       </div>
     </div>
 
@@ -49,8 +51,12 @@ export const imLoginWidget = SPWidget({
         <label for="im-login-pass">Password</label>
         <div class="im-login-input-wrap">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <input id="im-login-pass" name="user_password" type="password" ng-model="c.password"
+          <input id="im-login-pass" name="user_password" type="{{c.showPassword ? 'text' : 'password'}}" ng-model="c.password"
                  placeholder="Enter your password" autocomplete="current-password" required />
+          <button type="button" class="im-eye-btn" ng-click="c.showPassword = !c.showPassword" aria-label="Toggle password visibility">
+            <svg ng-if="!c.showPassword" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <svg ng-if="c.showPassword" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
         </div>
       </div>
 
@@ -75,39 +81,80 @@ export const imLoginWidget = SPWidget({
   align-items: center;
   justify-content: center;
   padding: 36px 16px;
-  background-color: #f8fafc;
-  background-image:
-    radial-gradient(#cbd5e1 1.15px, transparent 1.15px),
-    radial-gradient(at 85% 15%, rgba(15, 118, 110, 0.1) 0px, transparent 52%),
-    radial-gradient(at 15% 85%, rgba(13, 148, 136, 0.08) 0px, transparent 52%);
-  background-size: 24px 24px, 100% 100%, 100% 100%;
+  background-color: #f3faf9;
+  background-image: radial-gradient(#cbe3df 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.im-bg-arc {
+  position: fixed;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+}
+.im-bg-arc-tl {
+  width: 520px;
+  height: 520px;
+  top: -220px;
+  left: -180px;
+  background: radial-gradient(circle at center, rgba(15, 118, 110, 0.14) 0%, rgba(20, 184, 166, 0.08) 55%, transparent 72%);
+  box-shadow: 0 0 0 70px rgba(15, 118, 110, 0.045);
+}
+.im-bg-arc-br {
+  width: 560px;
+  height: 560px;
+  bottom: -240px;
+  right: -190px;
+  background: radial-gradient(circle at center, rgba(15, 118, 110, 0.15) 0%, rgba(20, 184, 166, 0.08) 55%, transparent 72%);
+  box-shadow: 0 0 0 80px rgba(15, 118, 110, 0.045);
 }
 .im-login-card {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 420px;
-  background: #ffffff;
-  border: 1px solid var(--im-border);
-  border-radius: 16px;
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.07);
-  padding: 32px 28px 24px;
+  background: linear-gradient(135deg, rgba(204, 251, 241, 0.38) 0%, #ffffff 28%, #ffffff 74%, rgba(204, 251, 241, 0.34) 100%);
+  border: 1px solid #e2ecea;
+  border-radius: 18px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+  padding: 34px 30px 26px;
 }
 .im-login-top {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 .im-login-brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+}
+.im-brand-icon {
+  color: var(--im-primary);
+  display: inline-flex;
+  align-items: center;
 }
 .im-login-brand-name {
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 700;
   color: var(--im-text);
   letter-spacing: -0.02em;
 }
+.im-login-brand-ai {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--im-primary);
+}
+.im-eye-btn {
+  border: none;
+  background: transparent;
+  padding: 2px;
+  color: var(--im-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.im-eye-btn:hover { color: var(--im-text); }
 .im-login-title {
   margin: 0 0 6px;
   font-size: 24px;
@@ -174,6 +221,7 @@ export const imLoginWidget = SPWidget({
   var c = this;
   c.username = '';
   c.password = '';
+  c.showPassword = false;
   c.submitting = false;
   c.gck = $window.g_ck || '';
 
