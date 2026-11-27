@@ -21,7 +21,7 @@ Wherever applicable and supported by SDK `4.14.3` and the PDI, automate:
 ## 2. Reusable Testing Utilities & Fixture Isolation
 
 - Member 1 utilities live in `testing/member_1/`.
-- Succeeding members create their utilities in `testing/member_2/`, `testing/member_3/`, and `testing/member_4/` when their work begins.
+- Succeeding members create their utilities in `testing/member_2/`, `testing/member_3/`, and `testing/member_4/` when their work begins. *(For Member 3's approved manual PDI workflow, Kean executes native ServiceNow tests and mandatory manual UI scenarios without requiring SDK CLI; Emman executes SDK-based Member 1/2/3 regression & ATF verification during post-Member-3 reconciliation.)*
 - Every utility must document: test identifiers, prerequisites, required identities, execution commands, expected outcomes, cleanup scope, and external log paths.
 - **Fixture isolation rule:** Use isolated disposable scratch fixtures (or ATF automatic rollback) for transactional/destructive tests. **Never** run cleanup scripts that delete retained shared fixtures (`im_*` test users, `[IM-TEST-FIXTURE]` placements/requirements, or preserved verification records) needed by downstream members.
 

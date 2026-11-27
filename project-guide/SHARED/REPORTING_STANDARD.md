@@ -9,7 +9,7 @@ To prevent report sprawl while preserving complete auditability, every member ma
 |---|---|---|
 | Member 1 (Backend) | `project-guide/HANDOFFS/01_MEMBER_1_TECHNICAL_REPORT.md` | `project-guide/HANDOFFS/01_MEMBER_1_HANDOFF.md` |
 | Member 2 (Portal) | `project-guide/HANDOFFS/02_MEMBER_2_TECHNICAL_REPORT.md` *(create at Stage 1)* | `project-guide/HANDOFFS/02_MEMBER_2_HANDOFF.md` *(finalize at Stage 7)* |
-| Member 3 (Workflow & Security) | `project-guide/HANDOFFS/03_MEMBER_3_TECHNICAL_REPORT.md` *(create at Stage 1)* | `project-guide/HANDOFFS/03_MEMBER_3_HANDOFF.md` *(finalize at Stage 7)* |
+| Member 3 (Workflow & Security) | `project-guide/HANDOFFS/03_MEMBER_3_TECHNICAL_REPORT.md` *(authored by Kean during manual dev; reconciliation & GitHub integration appended by Emman)* | `project-guide/HANDOFFS/03_MEMBER_3_HANDOFF.md` *(drafted by Kean at manual handoff; finalized by Emman after reconciliation & PR merge)* |
 | Member 4 (AI Integration) | `project-guide/HANDOFFS/04_MEMBER_4_TECHNICAL_REPORT.md` *(create at Stage 1)* | `project-guide/HANDOFFS/04_MEMBER_4_HANDOFF.md` *(finalize at Stage 7)* |
 
 Do **not** create empty or premature reports for future members before their work begins.

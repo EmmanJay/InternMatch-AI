@@ -10,6 +10,7 @@ This document defines the standardized seven-stage workflow, member authority mo
 **Member 1 (Backend, `feature/backend`) → Member 2 (Portal, `feature/portal`) → Member 3 (Workflow & Security, `feature/workflow`) → Member 4 (AI Integration, `feature/ai`) → Final System Integration**
 
 - Only **one** member actively implements and deploys to the shared PDI (`https://dev488399.service-now.com`) at a time.
+- **Approved Member 3 Manual PDI + Reconciliation Track:** Members 1, 2, and 4 follow the SDK-first workflow. Member 3 (Kean) implements natively on the shared PDI in dedicated scoped Update Set `IM_M3_Workflow_Security_v1` (with an independent AI assistant and `InternMatch_AI_Member_3_Manual_Guide.zip`), completes mandatory testing and reports, and hands exported Update Sets + inventory to Emman. Emman reconciles Member 3's configurations into `feature/workflow`, verifies SDK build/survival/regressions, and merges into `main` **before** Member 4 (Jeremiah) begins.
 - AI Integration is the **final member implementation stage** before coordinated team end-to-end verification and release.
 - Succeeding members may clone the repo and prepare local tools early, but **must not** branch for implementation or write to the PDI until the preceding member's handoff is signed, merged into `main`, verified, and confirmed.
 

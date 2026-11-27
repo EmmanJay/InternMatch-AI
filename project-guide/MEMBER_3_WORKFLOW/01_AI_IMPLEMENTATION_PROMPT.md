@@ -1,6 +1,6 @@
 # MEMBER 3: TECHNICAL IMPLEMENTATION SPECIFICATION
 
-> **Starting Prompt:** Use `project-guide/02_UNIVERSAL_IMPLEMENTATION_PROMPT.md` with `MEMBER_NUMBER = 3`. This document defines Member 3's detailed technical scope, mandatory pre-release security requirements, AI integration contracts, and automated/manual testing priorities.
+> **Approved Manual PDI Development Mode (Kean):** Member 3 implements Workflow & Security natively in the shared PDI (`x_2320703_internma`) using dedicated Update Set `IM_M3_Workflow_Security_v1` (plus separate approved `IM_M3_Global_Attachment_Guard_v1` for any global-scope attachment guard) and the simplified 5-file standalone package (`project-guide/MEMBER_3_WORKFLOW/STANDALONE_MANUAL_GUIDE/` -> `InternMatch_AI_Member_3_Manual_Guide.zip`). Kean is **not** required to install Antigravity/SDK or run Git commands. After Kean completes testing, reports, and Update Set exports, **Emman** performs SDK reconciliation on `feature/workflow` and merges to `main` before Member 4 starts. Keep native ServiceNow Source Control disconnected.
 
 You are the coding agent for **Member 3 (WORKFLOW & SECURITY)** of InternMatch AI. Your sole implementation responsibility: **Application lifecycle workflows, adviser assignment, adviser review/approval/rejection/information requests, resubmission, placement confirmation, notifications, scheduled reminders, inbound email feasibility, withdrawal, placement outcomes, admin supervision, and ACL/security enforcement**.
 

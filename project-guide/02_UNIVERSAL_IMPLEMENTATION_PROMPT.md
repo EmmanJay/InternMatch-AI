@@ -4,12 +4,12 @@ Use this single reusable starting prompt in **any capable AI coding IDE** (`Anti
 
 **Only change one value:** replace `[MEMBER_NUMBER]` with your assigned member number (`1`, `2`, `3`, or `4`).
 
-| `MEMBER_NUMBER` | Role | Feature Branch | Member Folder |
-|---|---|---|---|
-| `1` | Backend | `feature/backend` | `project-guide/MEMBER_1_BACKEND/` |
-| `2` | Portal | `feature/portal` | `project-guide/MEMBER_2_PORTAL/` |
-| `3` | Workflow & Security | `feature/workflow` | `project-guide/MEMBER_3_WORKFLOW/` |
-| `4` | AI Integration | `feature/ai` | `project-guide/MEMBER_4_AI/` |
+| `MEMBER_NUMBER` | Role | Feature Branch | Member Folder | Development Mode |
+|---|---|---|---|---|
+| `1` | Backend | `feature/backend` | `project-guide/MEMBER_1_BACKEND/` | SDK-First (Complete) |
+| `2` | Portal | `feature/portal` | `project-guide/MEMBER_2_PORTAL/` | SDK-First (Complete) |
+| `3` | Workflow & Security | `feature/workflow` *(Emman reconciliation)* | `project-guide/MEMBER_3_WORKFLOW/` | **Approved Manual PDI + Update Set** *(Kean uses `InternMatch_AI_Member_3_Manual_Guide.zip`; Emman reconciles via SDK)* |
+| `4` | AI Integration | `feature/ai` | `project-guide/MEMBER_4_AI/` | SDK-First *(starts after Member 3 reconciliation to `main`)* |
 
 ---
 

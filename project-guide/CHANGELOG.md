@@ -1,3 +1,8 @@
+# Revision — 28 November 2026 (Member 3 Manual Development Documentation & Standalone ZIP Package)
+- Recorded Member 2 PR #5 integration (`074a48f39f820722200642c3f8b4d2733a101e0b`) in `02_MEMBER_2_HANDOFF.md`, `02_MEMBER_2_TECHNICAL_REPORT.md`, `AGENTS.md`, and `RELEASE_CHECKLIST.md`.
+- Documented the approved Member 3 manual PDI development exception (Kean implements natively via scoped Update Set `IM_M3_Workflow_Security_v1` + independent AI assistant; Emman performs SDK reconciliation on `feature/workflow` before Member 4 starts; native ServiceNow Source Control remains disconnected) across `AGENTS.md`, `00_START_HERE.md`, `01_GITHUB_AND_PDI_SETUP.md`, `02_UNIVERSAL_IMPLEMENTATION_PROMPT.md`, `04_GIT_WORKFLOW.md`, `SHARED/*`, `MEMBER_3_WORKFLOW/*`, and `MEMBER_4_AI/*`.
+- Created the canonical 5-file consolidated standalone Member 3 manual guide under `project-guide/MEMBER_3_WORKFLOW/STANDALONE_MANUAL_GUIDE/` (`00_START_HERE.md`, `01_MASTER_PROMPT.md`, `02_IMPLEMENTATION_GUIDE.md`, `03_TECHNICAL_REFERENCE.md`, `04_TESTING_AND_HANDOFF.md`) and generated/validated external distribution ZIP `InternMatch_AI_Member_3_Manual_Guide.zip`.
+
 # Revision — 28 November 2026 (Member 2 Portal Corrective Verification & Hardening)
 - Resolved all findings from the Member 2 completion review on `fix/portal-verification` (deployed commit `247728f2841ac711e8aca6b1b45e3bf5c1b57be6`, rollback `75c4abfd83b4d3103bd6c7b6feaad3d4`):
   - Pinned `servicenow-app/src/fluent/generated/keys.ts` to LF in `.gitattributes` so `now-sdk build --frozenKeys` passes consistently across Windows/Unix (`M2-DEF-01`).
