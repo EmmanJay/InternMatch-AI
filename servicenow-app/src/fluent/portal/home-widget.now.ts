@@ -16,10 +16,22 @@ export const imRoleHomeWidget = SPWidget({
       <p>Signed in as <strong>{{data.userName}}</strong> &middot; Role: <span class="im-pill im-pill-success">{{data.primaryRole}}</span></p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;" ng-if="!data.noRole">
-      <a ng-if="data.isStudent || data.isAdmin" href="?id=im_profile" class="im-btn im-btn-secondary im-btn-sm">Edit Profile</a>
-      <a ng-if="data.isStudent || data.isAdviser || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-primary im-btn-sm">Browse Placements</a>
-      <a ng-if="data.isAdviser" href="?id=im_adviser" class="im-btn im-btn-primary im-btn-sm">Open Review Queue</a>
-      <a ng-if="data.isAdmin" href="?id=im_admin" class="im-btn im-btn-secondary im-btn-sm">Admin Metrics</a>
+      <a ng-if="data.isStudent || data.isAdmin" href="?id=im_profile" class="im-btn im-btn-secondary im-btn-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        <span>Edit Profile</span>
+      </a>
+      <a ng-if="data.isStudent || data.isAdviser || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-primary im-btn-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <span>Browse Placements</span>
+      </a>
+      <a ng-if="data.isAdviser" href="?id=im_adviser" class="im-btn im-btn-primary im-btn-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Open Review Queue</span>
+      </a>
+      <a ng-if="data.isAdmin" href="?id=im_admin" class="im-btn im-btn-secondary im-btn-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Admin Metrics</span>
+      </a>
     </div>
   </div>
 
@@ -33,7 +45,10 @@ export const imRoleHomeWidget = SPWidget({
       <!-- Student Readiness Stepper -->
       <div class="im-card" ng-if="data.isStudent">
         <div class="im-card-header">
-          <h3 class="im-card-title">Internship Readiness</h3>
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span>Internship Readiness</span>
+          </h3>
           <span class="im-mono im-pill im-pill-primary">{{data.completedSteps}} / 4 Complete</span>
         </div>
         <div class="im-card-body">
@@ -55,7 +70,10 @@ export const imRoleHomeWidget = SPWidget({
       <!-- Featured Approved Placements -->
       <div class="im-card">
         <div class="im-card-header">
-          <h3 class="im-card-title">Featured Approved Placements</h3>
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            <span>Featured Approved Placements</span>
+          </h3>
           <a href="?id=im_placements" class="im-link-sm">View all ({{::data.totalApprovedPlacements}}) &rarr;</a>
         </div>
         <div class="im-card-body" style="padding:0;">
@@ -97,7 +115,10 @@ export const imRoleHomeWidget = SPWidget({
       <!-- Recent Applications / Queue Activity -->
       <div class="im-card">
         <div class="im-card-header">
-          <h3 class="im-card-title">{{data.isAdviser && !data.isStudent ? 'Recent Assigned Review Queue' : 'Recent Applications'}}</h3>
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>{{data.isAdviser && !data.isStudent ? 'Recent Assigned Review Queue' : 'Recent Applications'}}</span>
+          </h3>
           <a ng-if="data.isStudent || data.isAdmin" href="?id=im_applications" class="im-link-sm">All applications &rarr;</a>
           <a ng-if="data.isAdviser && !data.isStudent" href="?id=im_adviser" class="im-link-sm">Open queue &rarr;</a>
         </div>
@@ -132,7 +153,10 @@ export const imRoleHomeWidget = SPWidget({
       <!-- Profile Snapshot -->
       <div class="im-card" ng-if="data.isStudent || data.isAdmin">
         <div class="im-card-header">
-          <h3 class="im-card-title">Profile Snapshot</h3>
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Profile Snapshot</span>
+          </h3>
           <span class="im-pill" ng-class="data.hasProfile ? 'im-pill-success' : 'im-pill-warning'">
             {{data.hasProfile ? (data.profile.status_display || 'Saved') : 'Incomplete'}}
           </span>
@@ -157,21 +181,30 @@ export const imRoleHomeWidget = SPWidget({
       <!-- AI Matching Status & Downstream Note -->
       <div class="im-card">
         <div class="im-card-header">
-          <h3 class="im-card-title">AI Matching Engine</h3>
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>AI Matching Engine</span>
+          </h3>
           <span class="im-pill im-pill-warning">Member 4 Pending</span>
         </div>
         <div class="im-card-body">
           <p style="font-size:13px; color:var(--im-text-muted); margin-bottom:10px;">
             Deterministic eligibility filtering is active. Automated AI resume extraction and compatibility scoring will connect in Member 4.
           </p>
-          <a ng-if="data.isStudent || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-secondary im-btn-xs">View Mock Preview</a>
+          <a ng-if="data.isStudent || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-secondary im-btn-xs">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>View Mock Preview</span>
+          </a>
         </div>
       </div>
 
       <!-- Role Quick Stats -->
       <div class="im-card">
         <div class="im-card-header">
-          <h3 class="im-card-title">Workspace Summary</h3>
+          <h3 class="im-card-title im-title-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Workspace Summary</span>
+          </h3>
         </div>
         <div class="im-card-body" style="padding:0;">
           <table class="im-table">
@@ -192,6 +225,15 @@ export const imRoleHomeWidget = SPWidget({
   grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
   gap: 20px;
   align-items: start;
+}
+.im-title-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.im-title-icon svg {
+  color: var(--im-primary);
+  flex-shrink: 0;
 }
 @media (max-width: 900px) {
   .im-bento { grid-template-columns: 1fr; }
