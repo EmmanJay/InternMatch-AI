@@ -13,7 +13,7 @@ export const imRoleHomeWidget = SPWidget({
   <div class="im-page-header">
     <div>
       <h2>Workspace Overview</h2>
-      <p>Signed in as <strong>{{::data.userName}}</strong> &middot; Role: <span class="im-pill im-pill-success">{{::data.primaryRole}}</span></p>
+      <p>Signed in as <strong>{{data.userName}}</strong> &middot; Role: <span class="im-pill im-pill-success">{{data.primaryRole}}</span></p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;" ng-if="!data.noRole">
       <a ng-if="data.isStudent || data.isAdmin" href="?id=im_profile" class="im-btn im-btn-secondary im-btn-sm">Edit Profile</a>

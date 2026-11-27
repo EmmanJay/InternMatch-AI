@@ -35,7 +35,6 @@ export const imPortalHeader = SPHeaderFooter({
         <button type="button" class="im-profile-trigger" ng-click="c.userMenuOpen = !c.userMenuOpen" aria-expanded="{{c.userMenuOpen}}" aria-haspopup="true">
           <span class="im-avatar" aria-hidden="true">{{::data.userInitials}}</span>
           <span class="im-user-name">{{::data.userName}}</span>
-          <span class="im-role-pill">{{::data.roleLabel}}</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="6 9 12 15 18 9"/>
           </svg>
@@ -337,7 +336,7 @@ export const imPortalTheme = SPTheme({
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-  --im-bg: #f8fafc;
+  --im-bg: #ffffff;
   --im-surface: #ffffff;
   --im-surface-subtle: #f1f5f9;
   --im-border: #e2e8f0;
@@ -363,9 +362,9 @@ export const imPortalTheme = SPTheme({
   --im-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-body {
+body, .sp-page-root, main.body {
   font-family: var(--im-font);
-  background-color: var(--im-bg);
+  background-color: #ffffff !important;
   color: var(--im-text);
   -webkit-font-smoothing: antialiased;
 }
