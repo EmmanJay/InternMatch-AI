@@ -2,6 +2,7 @@ import '@servicenow/sdk/global'
 import { SPHeaderFooter, SPTheme, ServicePortal } from '@servicenow/sdk/core'
 import { ROLES } from '../constants'
 import { imHomePage } from './home-widget.now'
+import { imLoginPage } from './login-page.now'
 
 export const imPortalHeader = SPHeaderFooter({
     $id: Now.ID['im_portal_header'],
@@ -21,7 +22,7 @@ export const imPortalHeader = SPHeaderFooter({
         <span class="im-brand-text">InternMatch</span>
         <span class="im-brand-tag">AI</span>
       </a>
-      <div class="im-nav-links" ng-class="{'open': c.menuOpen}">
+      <div class="im-nav-links" ng-if="data.loggedIn" ng-class="{'open': c.menuOpen}">
         <a href="?id=im_home" ng-class="{'active': c.currentPage === 'im_home'}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           <span>Home</span>
@@ -678,5 +679,6 @@ export const imPortal = ServicePortal({
     urlSuffix: 'internmatch',
     theme: imPortalTheme,
     homePage: imHomePage,
+    loginPage: imLoginPage,
     quickStartConfig: '[]',
 })

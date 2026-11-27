@@ -25,8 +25,8 @@
     portalGr.query();
     assert('M2-PORTAL-01', portalGr.next(), 'sp_portal internmatch exists');
 
-    // 2. Verify all 6 Pages exist
-    var pages = ['im_home', 'im_profile', 'im_placements', 'im_applications', 'im_adviser', 'im_admin'];
+    // 2. Verify all 7 Pages exist
+    var pages = ['im_home', 'im_profile', 'im_placements', 'im_applications', 'im_adviser', 'im_admin', 'im_login'];
     for (var i = 0; i < pages.length; i++) {
         var pg = new GlideRecord('sp_page');
         pg.addQuery('id', pages[i]);
@@ -34,7 +34,7 @@
         assert('M2-PAGE-' + pages[i], pg.next(), 'sp_page ' + pages[i] + ' exists');
     }
 
-    // 3. Verify all 6 Widgets exist
+    // 3. Verify all 7 Widgets exist
     var widgets = [
         'im-role-home',
         'im-student-profile',
@@ -42,6 +42,7 @@
         'im-student-applications',
         'im-adviser-review',
         'im-admin-dashboard',
+        'im-login',
     ];
     for (var j = 0; j < widgets.length; j++) {
         var wg = new GlideRecord('sp_widget');
