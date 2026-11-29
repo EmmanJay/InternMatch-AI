@@ -313,26 +313,82 @@
             new GlideImpersonate().impersonate(origUser);
         } catch (ignore) {}
 
-        for (var e = 0; e < cleanup.evIds.length; e++) {
-            var evDel = new GlideRecord(SCOPE + '_evidence');
-            evDel.setWorkflow(false);
-            if (evDel.get(cleanup.evIds[e])) evDel.deleteRecord();
+        var RETAINED_EV_ID = 'fe5cf16d833c13103bd6c7b6feaad34a';
+        var RETAINED_ATT_ID = '7e5cf16d833c13103bd6c7b6feaad363';
+        var cleanupFailures = [];
+
+        function recordCleanupFailure(kind, id, reason) {
+            var msg = kind + ':' + id + ' (' + reason + ')';
+            cleanupFailures.push(msg);
+            gs.error('[IM-M2-RT-CLEANUP-FAIL] ' + msg);
         }
+
+        // 1. Clear verified=false on scratch evidence only, delete scratch attachments first, then delete scratch evidence
+        for (var e = 0; e < cleanup.evIds.length; e++) {
+            var evId = String(cleanup.evIds[e] || '');
+            if (!evId || evId === RETAINED_EV_ID) continue;
+            var evDel = new GlideRecord(SCOPE + '_evidence');
+            if (evDel.get(evId)) {
+                if (String(evDel.getValue('verified') || '') === '1' || String(evDel.getValue('verified') || '') === 'true') {
+                    evDel.setValue('verified', false);
+                    if (!evDel.update()) {
+                        recordCleanupFailure('evidence_unverify', evId, evDel.getLastErrorMessage() || 'update failed');
+                    }
+                }
+                var attGr = new GlideRecord('sys_attachment');
+                attGr.addQuery('table_name', SCOPE + '_evidence');
+                attGr.addQuery('table_sys_id', evId);
+                attGr.query();
+                while (attGr.next()) {
+                    var attId = attGr.getUniqueValue();
+                    if (attId === RETAINED_ATT_ID) continue;
+                    if (!attGr.deleteRecord()) {
+                        recordCleanupFailure('attachment', attId, attGr.getLastErrorMessage() || 'delete failed');
+                    }
+                }
+                evDel.setWorkflow(false);
+                if (!evDel.deleteRecord()) {
+                    recordCleanupFailure('evidence', evId, evDel.getLastErrorMessage() || 'delete failed');
+                }
+            }
+        }
+
+        // 2. Delete scratch applications, recommendations, and profiles in dependency order
         for (var a = 0; a < cleanup.appIds.length; a++) {
+            var appId = String(cleanup.appIds[a] || '');
+            if (!appId) continue;
             var appDel = new GlideRecord(SCOPE + '_app');
-            appDel.setWorkflow(false);
-            if (appDel.get(cleanup.appIds[a])) appDel.deleteRecord();
+            if (appDel.get(appId)) {
+                appDel.setWorkflow(false);
+                if (!appDel.deleteRecord()) {
+                    recordCleanupFailure('app', appId, appDel.getLastErrorMessage() || 'delete failed');
+                }
+            }
         }
         for (var r = 0; r < cleanup.recIds.length; r++) {
+            var recId = String(cleanup.recIds[r] || '');
+            if (!recId) continue;
             var recDel = new GlideRecord(SCOPE + '_rec');
-            recDel.setWorkflow(false);
-            if (recDel.get(cleanup.recIds[r])) recDel.deleteRecord();
+            if (recDel.get(recId)) {
+                recDel.setWorkflow(false);
+                if (!recDel.deleteRecord()) {
+                    recordCleanupFailure('rec', recId, recDel.getLastErrorMessage() || 'delete failed');
+                }
+            }
         }
         for (var p = 0; p < cleanup.profIds.length; p++) {
+            var profId = String(cleanup.profIds[p] || '');
+            if (!profId) continue;
             var profDel = new GlideRecord(SCOPE + '_profile');
-            profDel.setWorkflow(false);
-            if (profDel.get(cleanup.profIds[p])) profDel.deleteRecord();
+            if (profDel.get(profId)) {
+                profDel.setWorkflow(false);
+                if (!profDel.deleteRecord()) {
+                    recordCleanupFailure('profile', profId, profDel.getLastErrorMessage() || 'delete failed');
+                }
+            }
         }
+
+        gs.info('[IM-M2-RT-CLEANUP] failures=' + cleanupFailures.length + (cleanupFailures.length ? ' detail=' + cleanupFailures.join('; ') : ''));
     }
 
     var passed = 0;
