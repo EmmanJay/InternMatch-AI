@@ -1,11 +1,15 @@
 # InternMatch AI — Portal Performance Optimization Report (Local Phase 2)
 
 - **Date:** `2026-11-30`
-- **Branch:** `feature/portal-performance` (stacked directly from Local Phase 1 checkpoint `recovery/member-3` at `a078c50cc3cbe622ca888fde618cb18e913fce7c`)
+- **Contribution Ownership:** **Kean (Member 3)** — credited for identifying the portal performance bottlenecks and initiating the portal performance optimization effort; **Project Lead & Antigravity** assisted with reconciliation, implementation, testing, and optimization.
+- **Branch:** `feature/portal-performance` (stacked directly from Local Phase 1 checkpoint `feature/workflow-security` *(renamed from `recovery/member-3`)* at `a078c50cc3cbe622ca888fde618cb18e913fce7c`; future PR title: `perf: Portal performance and scalability optimization`)
 - **Preserved `main` Baseline:** `ac83132ac912a3c668f6cfba9cc4d01434cbcadd` (unchanged)
 - **Historical Audit Baseline:** [`PORTAL_PERFORMANCE_AUDIT.md`](PORTAL_PERFORMANCE_AUDIT.md) (preserved untouched)
 - **Target PDI:** `https://dev488399.service-now.com` (`internmatch-pdi`, scope `x_2320703_internma`, `d9a1a8db960f45ce9069ceacb22ba990`, SDK `4.14.3`)
-- **Controlled Deployment Rollback Context:** `https://dev488399.service-now.com/sys_rollback_context.do?sys_id=29ae4e2283741b103bd6c7b6feaad33a` (NO `--reinstall`)
+- **Controlled Deployment Rollback Contexts (NO `--reinstall`):**
+  - Initial Phase 2 Optimization Deploy: `https://dev488399.service-now.com/sys_rollback_context.do?sys_id=29ae4e2283741b103bd6c7b6feaad33a`
+  - 500-Placement Truncation Fix Deploy: `https://dev488399.service-now.com/sys_rollback_context.do?sys_id=ea9356ea83741b103bd6c7b6feaad358`
+- **Acceptance Status:** **FINALIZED & ACCEPTED LOCALLY** (all automated regressions, corrective checks, and all 3 essential manual browser walkthroughs **PASS**; manual fixtures cleaned up)
 - **Remote GitHub Integration:** **DEFERRED** (per Local-First Development Masterplan; zero remote Git operations performed)
 
 ---
@@ -50,36 +54,45 @@
 - **`student-profile.now.ts`:** Added promise rejection handlers and `FileReader.onerror` to `saveProfile`, `uploadResume`, and `removeAttachment`.
 
 ### 2.3 Validated Composite Database Indexes (P3.2)
-All 8 non-unique composite indexes were added declaratively via Fluent `Table({ index })` (preserving both existing unique indexes and all `keys.ts` IDs):
+All 8 non-unique composite indexes were added declaratively via Fluent `Table({ index })` (preserving both existing unique indexes `idx_im_profile_user_unique` and `idx_im_app_active_pair_unique`, plus all existing `keys.ts` IDs):
 1. `x_2320703_internma_app`: `idx_im_app_student_created` `(student, sys_created_on)`, `idx_im_app_adviser_updated` `(adviser, sys_updated_on)`, `idx_im_app_placement_state` `(placement, state)`, `idx_im_app_state_updated` `(state, sys_updated_on)`
 2. `x_2320703_internma_placement`: `idx_im_plc_status_active_dl` `(approval_status, active, deadline)`
 3. `x_2320703_internma_req`: `idx_im_req_plc_mandatory` `(placement, mandatory)`
 4. `x_2320703_internma_evidence`: `idx_im_ev_app_req` `(application, requirement)`
 5. `x_2320703_internma_rec`: `idx_im_rec_student_score` `(student, score)`
 
+**Index Verification Distinction:**
+- **Compiled Dictionary Metadata & Deployment (VERIFIED):** All 10 `<index>` definitions (2 unique + 8 new composite) are verified present in `servicenow-app/dist/app/dictionary/x_2320703_internma_*.xml`, registered in `servicenow-app/src/fluent/generated/keys.ts`, and deployed via `29ae4e2283741b103bd6c7b6feaad33a`.
+- **Live `sys_index` & Physical Query-Plan Verification (NOT RUN / Platform Behavior):** On this PDI, `sys_index` returns `0` rows for dictionary-XML-installed scoped indexes (including the verified-active Member 1 unique indexes). Actual database query-plan (`EXPLAIN`) execution was **not** run.
+
 ---
 
 ## 3. Measured Before-and-After Runtime Benchmark (Phase P0 vs. P5)
 
-Measured on the identical isolated synthetic dataset (`IM-PERF-BENCH-*`: `35` placements, `70` requirements, `25` applications, `50` evidence records; total active catalog = `40` approved placements, `49` applications) via `GlideScopedEvaluator` impersonated widget execution (`1` cold + `3` warm runs, reporting warm median).
+**Measurement Definitions (Strict Accuracy):**
+- **Server-side widget execution time (ms):** Measured directly via `GlideScopedEvaluator` executing live `sp_widget.script` (`1` cold + `3` warm runs; warm median reported). This is **not** end-to-end browser latency.
+- **Serialized JSON string length (chars):** Measured directly via `JSON.stringify(data).length` (JavaScript UTF-16 string length, equal to UTF-8 byte size for ASCII benchmark payloads). This is **not** actual HTTP network transfer size (headers/compression excluded).
+- **End-to-end browser latency, actual network transfer size, and measured SQL query counts:** **NOT RUN** (query count reductions stated in Section 2 are source-derived from code structure, not SQL-trace measured).
+
+Dataset: `IM-PERF-BENCH-*` (`35` placements, `70` requirements, `25` applications, `50` evidence records; total active catalog = `40` approved placements, `49` applications).
 - **Before Execution:** `44bcc22683f8d7103bd6c7b6feaad389` (pre-optimization `a078c50`)
 - **After Execution:** `0efec6a283741b103bd6c7b6feaad352` (post-deploy `29ae4e2283741b103bd6c7b6feaad33a`)
 
 | Page (Actor) | Metric | Before | After | Improvement | Measurement Method |
 |---|---|---:|---:|---:|---|
-| `im_applications` (`im_student_a`) | Warm median server time | `490 ms` | `53 ms` | **-89.2%** | `GlideScopedEvaluator` (3 warm runs) |
-| `im_applications` (`im_student_a`) | Initial JSON payload | `50,601 B` | `5,248 B` | **-89.6%** | `JSON.stringify(data).length` |
+| `im_applications` (`im_student_a`) | Server-side warm median time | `490 ms` | `53 ms` | **-89.2%** | `GlideScopedEvaluator` (3 warm runs) |
+| `im_applications` (`im_student_a`) | Serialized JSON string length | `50,601 chars` | `5,248 chars` | **-89.6%** | `JSON.stringify(data).length` |
 | `im_applications` (`im_student_a`) | Eager nested children (reqs/ev/atts) | `72 / 59 / 4` | `0 / 0 / 0` | **-100%** | Response DTO inspection (`10` rows/page) |
-| `im_placements` (`im_student_a`) | Warm median server time | `274 ms` | `67 ms` | **-75.5%** | `GlideScopedEvaluator` (3 warm runs) |
-| `im_placements` (`im_student_a`) | Initial JSON payload | `74,875 B` | `6,112 B` | **-91.8%** | `JSON.stringify(data).length` |
+| `im_placements` (`im_student_a`) | Server-side warm median time | `274 ms` | `67 ms` | **-75.5%** | `GlideScopedEvaluator` (3 warm runs) |
+| `im_placements` (`im_student_a`) | Serialized JSON string length | `74,875 chars` | `6,112 chars` | **-91.8%** | `JSON.stringify(data).length` |
 | `im_placements` (`im_student_a`) | Initial rendered rows / `description` | `40` / `true` | `10` / `false` | **-75.0% rows** | Response DTO inspection (`32` eligible accurate) |
-| `im_adviser` (`im_adviser_1`) | Warm median server time | `199 ms` | `31 ms` | **-84.4%** | `GlideScopedEvaluator` (3 warm runs) |
-| `im_adviser` (`im_adviser_1`) | Initial JSON payload | `18,728 B` | `4,795 B` | **-74.4%** | `JSON.stringify(data).length` (`0` eager evidence) |
-| `im_adviser` (`im_admin`) | Warm median server time | `348 ms` | `26 ms` | **-92.5%** | `GlideScopedEvaluator` (3 warm runs) |
-| `im_adviser` (`im_admin`) | Initial JSON payload | `30,838 B` | `4,751 B` | **-84.6%** | `JSON.stringify(data).length` (`0` eager evidence) |
-| `im_admin` (`im_admin`) | Warm median server time | `25 ms` | `9 ms` | **-64.0%** | `GlideScopedEvaluator` (exact same KPIs/diag) |
-| `im_home` (`im_student_a`) | Warm median server time | `223 ms` | `42 ms` | **-81.2%** | `GlideScopedEvaluator` (exact `32` eligible) |
-| `im_home` (`im_admin`) | Warm median server time | `41 ms` | `16 ms` | **-61.0%** | `GlideScopedEvaluator` (exact KPIs) |
+| `im_adviser` (`im_adviser_1`) | Server-side warm median time | `199 ms` | `31 ms` | **-84.4%** | `GlideScopedEvaluator` (3 warm runs) |
+| `im_adviser` (`im_adviser_1`) | Serialized JSON string length | `18,728 chars` | `4,795 chars` | **-74.4%** | `JSON.stringify(data).length` (`0` eager evidence) |
+| `im_adviser` (`im_admin`) | Server-side warm median time | `348 ms` | `26 ms` | **-92.5%** | `GlideScopedEvaluator` (3 warm runs) |
+| `im_adviser` (`im_admin`) | Serialized JSON string length | `30,838 chars` | `4,751 chars` | **-84.6%** | `JSON.stringify(data).length` (`0` eager evidence) |
+| `im_admin` (`im_admin`) | Server-side warm median time | `25 ms` | `9 ms` | **-64.0%** | `GlideScopedEvaluator` (exact same KPIs/diag) |
+| `im_home` (`im_student_a`) | Server-side warm median time | `223 ms` | `42 ms` | **-81.2%** | `GlideScopedEvaluator` (exact `32` eligible) |
+| `im_home` (`im_admin`) | Server-side warm median time | `41 ms` | `16 ms` | **-61.0%** | `GlideScopedEvaluator` (exact KPIs) |
 
 - **Synthetic Fixture Cleanup (`745f06e283741b103bd6c7b6feaad3ad`):** Scoped cleanup deleted all `50` evidence, `25` apps, `70` reqs, and `35` placements, restoring exact pre-seed table counts (`profile=2, placement=6, req=3, app=24, evidence=9, rec=0`).
 
@@ -92,20 +105,30 @@ Measured on the identical isolated synthetic dataset (`IM-PERF-BENCH-*`: `35` pl
 | `now-sdk build` & `now-sdk build --frozenKeys` (`4.14.3`) | **PASS** | Local CLI (`exit 0`, all `keys.ts` & `sys_id`s preserved) |
 | Phase 2 Performance, Pagination & Authorization (`03_test_portal_performance_and_pagination.js`) | **PASS (24/24)** | `f83fcea283741b103bd6c7b6feaad364` |
 | Scoped Batch-vs-Single Eligibility Parity (`03b_test_batch_eligibility_parity_scoped.js`) | **PASS (3/3; 22 placements, 0 mismatches)** | `f23f02e283741b103bd6c7b6feaad360` |
+| Targeted Member 3 Workflow Regression (Fresh post-Phase-2: apply elig, dup, capacity, req-info, resub, evidence, verified guard, withdraw, adviser isolation, approve/confirm) | **PASS (12/12; clean teardown)** | `907192e683741b103bd6c7b6feaad3a2` / cleanup `ca7116e683741b103bd6c7b6feaad30b` |
 | Member 2 Portal Metadata & Security (`01_test_portal_metadata_and_security.js`) | **PASS (41/41)** | `8b5f86e283741b103bd6c7b6feaad3e0` |
-| Member 2 Impersonated Runtime Security (`02_test_portal_runtime_security.js` + `02b` cleanup) | **PASS (21/21; 0 cleanup failures)** | `fdaf022683741b103bd6c7b6feaad386` / `a4bf422683741b103bd6c7b6feaad3f4` |
+| Member 2 Impersonated Runtime Security (Post-Fix Re-Run, `02` + `02b` cleanup) | **PASS (21/21; 0 cleanup failures)** | `c3f3126e83741b103bd6c7b6feaad3c8` / `f904926e83741b103bd6c7b6feaad3af` |
 | Member 1 Cross-Scope SI Isolation (`02_test_cross_scope_global.js`) | **PASS (4/4 SIs blocked)** | `747f4ae283741b103bd6c7b6feaad3fe` |
 | Member 1 Backend Invariants (`03_test_invariants_scoped.js`) | **PASS (11/11)** | `0a7f8ae283741b103bd6c7b6feaad3dc` |
+| 500-Placement Fix — Local Simulated Boundary Test (`N=0, 100, 500, 625` normal & `eligibleOnly`) | **PASS (5/5 simulated)** | Local Node.js simulation (`0` duplicates, `0` skipped) — *distinct from live PDI testing* |
+| 500-Placement Fix — Live PDI Corrective Verification (12 placements across 2 pages, `eligibleOnly`, `im_home`, `CloudOps` search, mock recs) | **PASS (4/4 live)** | `65f3de2e83741b103bd6c7b6feaad3ca` |
 | Native Exception XML Validation (`project-guide/NATIVE_EXCEPTIONS/*.xml`) | **PASS (12/12)** | Local Python XML validation |
-| Manual Browser DevTools / Visual Walkthrough | **NOT RUN** | Optional browser spot-check instructions below |
+| Essential Manual Browser Testing (`im_applications`, `im_placements`, `im_adviser` + DevTools pagination/lazy-load check) | **PASS (3/3 pages)** | Human operator manual walkthrough (`2026-11-30`) |
 
-### Optional Manual Browser Verification Instructions (No Screenshots Required)
-1. Log in as `im_student_a` at `/internmatch?id=im_applications` → open DevTools Network tab → confirm initial payload contains no nested `evidence`/`placement_requirements`, click **View Details** to confirm 1 `loadAppDetails` call, and test tab switching & Previous/Next pagination.
-2. Open `/internmatch?id=im_placements` → test debounced search input, toggle **Eligible only**, and test pagination.
-3. Log in as `im_adviser_1` at `/internmatch?id=im_adviser` → test state dropdown filter, search, pagination, and clicking **View Evidence**.
+### 4.1 Manual Browser Testing Summary (Completed `2026-11-30`, Accepted)
+1. **Student Applications (`im_applications` as `im_student_a`) — PASS:** `24` applications, `10`/page across `3` pages; forward/backward pagination; `Active`, `Approved`, `Withdrawn / Rejected`, and `All` filters; detail expansion with lazy-loaded evidence section and applicable withdrawal controls.
+2. **Browse Placements (`im_placements` as `im_student_a`) — PASS:** `12` approved active placements (`9` eligible, `3` ineligible) during manual test with `4` mock recommendations; forward/backward pagination (`10` on Page 1, `2` on Page 2); `CloudOps` search returned `1` match; combined search + `Eligible only` passed; clearing search with `Eligible only` returned `9` matches; eligible/ineligible controls and existing application statuses displayed properly without duplicate Apply buttons.
+3. **Adviser Review (`im_adviser` as `im_adviser_1`) — PASS (with DevTools verification):** `13` assigned applications; forward/backward pagination; application number search; `Under Adviser Review` state filter returned `2` matches; empty evidence state and actual evidence expansion (`IMA01316` / `IM-REQ-DOC-1`) passed. **Browser DevTools confirmed:** initial collection had exactly `10` records (`pageSize=10`, `totalPages=2` despite `13` total); clicking **View Evidence** fired a separate widget request returning the requested `appId` + evidence details with `applications: []` (confirming the list was not resent) and empty `errorMsg`.
+4. **Manual Fixture Cleanup (`6b89dea683b41b103bd6c7b6feaad3e1`):** Scoped cleanup deleted all `7` temporary `IM-MANUAL-P2-PLC-01..07` placements (`0` remaining, `0` dependent synthetic records), restoring `approved_active_plcs=5`, `retained_verified_ev=true` (`fe5cf16d833c13103bd6c7b6feaad34a`), and exact table counts (`profile=1, placement=6, req=3, app=24, evidence=9, rec=0`).
 
 ---
 
-## 5. Compatibility & Remaining Limitations
-- **Phase 3–5 Compatibility:** All Member 1–3 ACLs (`ws_access=false`, `package_private`), Business Rules, `checkEligibility()` / `saveValidatedRecommendation()` contracts, and all 12 native exceptions remain intact.
-- **Limitations:** `im_placements` caps matching catalog evaluation at 500 approved active placements per request (more than sufficient for institutional scale; revisit if catalog exceeds 500); non-atomic capacity confirmation concurrency remains a documented architectural limitation; manual browser DevTools latency was not separately timed (server-side `GlideScopedEvaluator` times and exact JSON byte sizes were measured directly).
+## 5. 500-Placement Truncation Resolution & Remaining Limitations
+
+- **500-Placement Hard Truncation — RESOLVED (`ea9356ea83741b103bd6c7b6feaad358`):**
+  - Removed `setLimit(500)` from both `placements-browse.now.ts` and `home-widget.now.ts`.
+  - **Normal browsing (`eligibleOnly === false`):** Uses `GlideAggregate` for exact total count + `chooseWindow(startRow, startRow + pageSize)` for the current page only + `checkEligibilityBatch()` on the current page's rows, plus bounded 100-record chunked evaluation for exact catalog-wide `eligibleCount`.
+  - **Eligible-only browsing (`eligibleOnly === true`) and `im_home` `eligibleCount`:** Streams matching placements in bounded 100-record `chooseWindow` chunks via `checkEligibilityBatch()`, retaining only IDs until slicing the requested page (zero silent truncation, zero full-catalog DTO accumulation).
+  - **Computational Cost Note:** Computing exact catalog-wide eligibility counts still requires evaluating all matching placements; bounded 100-record chunking caps per-batch memory and query size but does not eliminate total evaluation cost at very large catalog sizes.
+- **Scope of Techniques:** All Phase 2 improvements are application-level optimizations (**server-side pagination, lazy loading, batched queries, `GlideAggregate` aggregation, and declarative database index definitions**) — **not** infrastructure-level load balancing.
+- **Unverified / Remaining Limitations:** Attachment downloads in-browser, measured SQL query counts, physical database query plans (`EXPLAIN`), comprehensive end-to-end browser latency benchmarks, and non-atomic placement capacity confirmation concurrency remain unverified/documented limitations. Low-priority items (`InternMatchPendingService` cooldown query and Google Fonts `@import`) remain intentionally deferred.
