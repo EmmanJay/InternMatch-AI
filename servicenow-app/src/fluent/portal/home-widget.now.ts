@@ -378,7 +378,7 @@ export const imRoleHomeWidget = SPWidget({
     }
   }
 
-  // Approved placements: bounded featured 4 + accurate totalApprovedPlacements + batched total eligibleCount
+  // Approved placements: bounded featured 4 + accurate totalApprovedPlacements + chunked total eligibleCount (no 500-cap truncation)
   var plcGa = new GlideAggregate('${TABLES.PLACEMENT}');
   plcGa.addQuery('approval_status', 'approved');
   plcGa.addQuery('active', true);
@@ -386,24 +386,8 @@ export const imRoleHomeWidget = SPWidget({
   plcGa.query();
   data.totalApprovedPlacements = plcGa.next() ? (parseInt(String(plcGa.getAggregate('COUNT') || '0'), 10) || 0) : 0;
 
-  var eligibleCount = 0;
-  var batchEligMap = {};
-  if (profileId && data.totalApprovedPlacements > 0) {
-    var allPlcIds = [];
-    var idGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
-    idGr.addQuery('approval_status', 'approved');
-    idGr.addQuery('active', true);
-    idGr.setLimit(500);
-    idGr.query();
-    while (idGr.next()) allPlcIds.push(idGr.getUniqueValue());
-    if (allPlcIds.length > 0) {
-      batchEligMap = eligSvc.checkEligibilityBatch(profileId, allPlcIds);
-      for (var bi = 0; bi < allPlcIds.length; bi++) {
-        if (batchEligMap[allPlcIds[bi]] && batchEligMap[allPlcIds[bi]].eligible) eligibleCount++;
-      }
-    }
-  }
-
+  var featRows = [];
+  var featIds = {};
   var featGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
   featGr.addQuery('approval_status', 'approved');
   featGr.addQuery('active', true);
@@ -412,17 +396,58 @@ export const imRoleHomeWidget = SPWidget({
   featGr.setLimit(4);
   featGr.query();
   while (featGr.next()) {
-    var pid = featGr.getUniqueValue();
-    var elig = profileId
-      ? (batchEligMap[pid] || { eligible: false, remainingCapacity: 0 })
-      : { eligible: false, remainingCapacity: parseInt(String(featGr.getValue('capacity') || '0'), 10) || 0 };
-    data.featuredPlacements.push({
-      sys_id: pid,
+    var fpid = featGr.getUniqueValue();
+    featIds[fpid] = true;
+    featRows.push({
+      sys_id: fpid,
       title: String(featGr.getValue('title') || ''),
       organization: String(featGr.getValue('organization') || ''),
       location: String(featGr.getValue('location') || ''),
       deadline: String(featGr.getDisplayValue('deadline') || ''),
-      capacity: String(featGr.getValue('capacity') || '1'),
+      capacity: String(featGr.getValue('capacity') || '1')
+    });
+  }
+
+  var eligibleCount = 0;
+  var featEligMap = {};
+  if (profileId && data.totalApprovedPlacements > 0) {
+    var CHUNK = 100;
+    var offset = 0;
+    while (offset < data.totalApprovedPlacements) {
+      var idGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+      idGr.addQuery('approval_status', 'approved');
+      idGr.addQuery('active', true);
+      idGr.orderBy('deadline');
+      idGr.orderBy('sys_id');
+      idGr.chooseWindow(offset, offset + CHUNK);
+      idGr.query();
+      var chunkIds = [];
+      while (idGr.next()) chunkIds.push(idGr.getUniqueValue());
+      if (chunkIds.length === 0) break;
+      var cMap = eligSvc.checkEligibilityBatch(profileId, chunkIds);
+      for (var bi = 0; bi < chunkIds.length; bi++) {
+        var cid = chunkIds[bi];
+        var res = cMap[cid];
+        if (res && res.eligible) eligibleCount++;
+        if (featIds[cid] && res) featEligMap[cid] = res;
+      }
+      offset += chunkIds.length;
+      if (chunkIds.length < CHUNK) break;
+    }
+  }
+
+  for (var fi = 0; fi < featRows.length; fi++) {
+    var fr = featRows[fi];
+    var elig = profileId
+      ? (featEligMap[fr.sys_id] || { eligible: false, remainingCapacity: 0 })
+      : { eligible: false, remainingCapacity: parseInt(fr.capacity || '0', 10) || 0 };
+    data.featuredPlacements.push({
+      sys_id: fr.sys_id,
+      title: fr.title,
+      organization: fr.organization,
+      location: fr.location,
+      deadline: fr.deadline,
+      capacity: fr.capacity,
       remaining_capacity: elig.remainingCapacity,
       eligible: elig.eligible
     });
