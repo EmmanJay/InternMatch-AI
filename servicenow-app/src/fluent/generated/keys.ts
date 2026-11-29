@@ -429,6 +429,10 @@ declare global {
                         table: 'sys_script'
                         id: '491d30027f5b418b972fe89483d4caea'
                     }
+                    im_br_handle_resubmission: {
+                        table: 'sys_script'
+                        id: 'e6dbd41683b857103bd6c7b6feaad399'
+                    }
                     im_br_placement_before: {
                         table: 'sys_script'
                         id: '4b173001d50f45708bba4a02e2d3f5bd'
@@ -444,6 +448,18 @@ declare global {
                     im_br_requirement_before: {
                         table: 'sys_script'
                         id: '93c3a56b81fe432ea8dfdd8c14e0d69e'
+                    }
+                    im_evt_adviser_review_assign: {
+                        table: 'sysevent_register'
+                        id: '028f824683b817103bd6c7b6feaad333'
+                    }
+                    im_evt_review_reminder: {
+                        table: 'sysevent_register'
+                        id: 'a4eee01a833c57103bd6c7b6feaad3ee'
+                    }
+                    im_evt_student_resubmitted: {
+                        table: 'sysevent_register'
+                        id: '70d514d6837857103bd6c7b6feaad3ed'
                     }
                     im_home_col: {
                         table: 'sp_column'
@@ -501,6 +517,46 @@ declare global {
                         table: 'sys_app_module'
                         id: 'c788499f553b4dbca221080c4668f64e'
                     }
+                    im_notif_adviser_assigned: {
+                        table: 'sysevent_email_action'
+                        id: '43b19e0a83b817103bd6c7b6feaad355'
+                    }
+                    im_notif_app_approved: {
+                        table: 'sysevent_email_action'
+                        id: '9ee6c85e83f457103bd6c7b6feaad300'
+                    }
+                    im_notif_app_rejected: {
+                        table: 'sysevent_email_action'
+                        id: '5f6a4cd2833857103bd6c7b6feaad307'
+                    }
+                    im_notif_app_withdrawn: {
+                        table: 'sysevent_email_action'
+                        id: 'e2d7e4da83f857103bd6c7b6feaad3b2'
+                    }
+                    im_notif_info_requested: {
+                        table: 'sysevent_email_action'
+                        id: 'b63bc056833857103bd6c7b6feaad3e6'
+                    }
+                    im_notif_outcome_recorded: {
+                        table: 'sysevent_email_action'
+                        id: '88496c5e83f857103bd6c7b6feaad3bd'
+                    }
+                    im_notif_placement_confirmed: {
+                        table: 'sysevent_email_action'
+                        id: 'a5b3201683f857103bd6c7b6feaad3e8'
+                    }
+                    im_notif_reminder_adviser: {
+                        table: 'sysevent_email_action'
+                        id: 'ac5f6096833c57103bd6c7b6feaad3b3'
+                    }
+                    im_notif_reminder_student: {
+                        table: 'sysevent_email_action'
+                        id: '0b00fc5a833c57103bd6c7b6feaad33e'
+                    }
+                    im_notif_student_resubmitted: {
+                        table: 'sysevent_email_action'
+                        id: 'e6369856837857103bd6c7b6feaad380'
+                    }
                     im_placements_col: {
                         table: 'sp_column'
                         id: 'f620fbdc1ea347c6876ef554c19d7277'
@@ -533,6 +589,10 @@ declare global {
                         table: 'sp_theme'
                         id: 'b7457f99fcc445c4b69f4651a7f8ec22'
                     }
+                    im_priv_event_mgmt: {
+                        table: 'sys_scope_privilege'
+                        id: '9562789e833c57103bd6c7b6feaad395'
+                    }
                     im_profile_col: {
                         table: 'sp_column'
                         id: '0ce14d0767f24e85b5e7e9ae1e35e5cd'
@@ -549,6 +609,14 @@ declare global {
                         table: 'sp_row'
                         id: '1840df0a78454e1ca65bca83cc142851'
                     }
+                    im_sched_pending_sla_reminder: {
+                        table: 'sysauto_script'
+                        id: '3ba0f4da833c57103bd6c7b6feaad352'
+                    }
+                    im_si_document_processor: {
+                        table: 'sys_script_include'
+                        id: 'a2ea6ad283b897103bd6c7b6feaad36a'
+                    }
                     im_si_eligibility_service: {
                         table: 'sys_script_include'
                         id: '2a7744e09bf243df9c001597842b81df'
@@ -564,6 +632,38 @@ declare global {
                     im_si_utils: {
                         table: 'sys_script_include'
                         id: '2965e5b4944f472eb6616eae4cb5367c'
+                    }
+                    im_uia_approve_app: {
+                        table: 'sys_ui_action'
+                        id: '9803449683f457103bd6c7b6feaad349'
+                    }
+                    im_uia_assign_adviser: {
+                        table: 'sys_ui_action'
+                        id: '23ee420683b817103bd6c7b6feaad32c'
+                    }
+                    im_uia_confirm_placement: {
+                        table: 'sys_ui_action'
+                        id: 'f36328d283f857103bd6c7b6feaad303'
+                    }
+                    im_uia_mark_completed: {
+                        table: 'sys_ui_action'
+                        id: 'c6e5ecd683f857103bd6c7b6feaad34e'
+                    }
+                    im_uia_mark_not_placed: {
+                        table: 'sys_ui_action'
+                        id: '8c26641a83f857103bd6c7b6feaad3ff'
+                    }
+                    im_uia_reject_app: {
+                        table: 'sys_ui_action'
+                        id: 'cf1f441e833857103bd6c7b6feaad305'
+                    }
+                    im_uia_request_info: {
+                        table: 'sys_ui_action'
+                        id: '746ecc9a833857103bd6c7b6feaad376'
+                    }
+                    im_uia_withdraw_app: {
+                        table: 'sys_ui_action'
+                        id: '0b8564d683f857103bd6c7b6feaad376'
                     }
                     im_widget_admin_dashboard: {
                         table: 'sp_widget'
@@ -613,6 +713,10 @@ declare global {
                         table: 'sys_module'
                         id: '44f8014d62304aae94a58b7b10983144'
                     }
+                    'src_server_business-rules_resubmission-before_ts': {
+                        table: 'sys_module'
+                        id: 'a073d3f8b33e415b84ff2de77e3066f7'
+                    }
                     src_server_lib_auth_ts: {
                         table: 'sys_module'
                         id: '687adaa1ab7347869962b8da0d0348c3'
@@ -624,6 +728,10 @@ declare global {
                     src_server_lib_eligibility_ts: {
                         table: 'sys_module'
                         id: 'dbaa01e17628481598f4f1df166fb794'
+                    }
+                    'src_server_script-includes_InternMatchDocumentProcessor_js': {
+                        table: 'sys_module'
+                        id: '887439637d074d3f98a7a623da0b3724'
                     }
                     'src_server_script-includes_InternMatchEligibilityService_js': {
                         table: 'sys_module'
@@ -640,6 +748,10 @@ declare global {
                     'src_server_script-includes_InternMatchUtils_js': {
                         table: 'sys_module'
                         id: '6381418352084b8a97f4cb8555f446c4'
+                    }
+                    'src_server_workflow_pending-sla-reminder_js': {
+                        table: 'sys_module'
+                        id: '0548ee70b6784c98ae9988fe39522e11'
                     }
                 }
                 composite: [
