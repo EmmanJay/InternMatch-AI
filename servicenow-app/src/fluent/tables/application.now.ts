@@ -32,6 +32,26 @@ export const x_2320703_internma_app = Table({
             unique: true,
             element: 'active_pair_key',
         },
+        {
+            name: 'idx_im_app_student_created',
+            unique: false,
+            element: ['student', 'sys_created_on'],
+        },
+        {
+            name: 'idx_im_app_adviser_updated',
+            unique: false,
+            element: ['adviser', 'sys_updated_on'],
+        },
+        {
+            name: 'idx_im_app_placement_state',
+            unique: false,
+            element: ['placement', 'state'],
+        },
+        {
+            name: 'idx_im_app_state_updated',
+            unique: false,
+            element: ['state', 'sys_updated_on'],
+        },
     ],
     schema: {
         number: StringColumn({

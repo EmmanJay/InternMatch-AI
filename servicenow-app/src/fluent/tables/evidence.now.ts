@@ -20,6 +20,13 @@ export const x_2320703_internma_evidence = Table({
         update: true,
         delete: false,
     },
+    index: [
+        {
+            name: 'idx_im_ev_app_req',
+            unique: false,
+            element: ['application', 'requirement'],
+        },
+    ],
     schema: {
         application: ReferenceColumn({
             label: 'Placement Application',

@@ -20,6 +20,13 @@ export const x_2320703_internma_placement = Table({
         update: true,
         delete: false,
     },
+    index: [
+        {
+            name: 'idx_im_plc_status_active_dl',
+            unique: false,
+            element: ['approval_status', 'active', 'deadline'],
+        },
+    ],
     schema: {
         organization: StringColumn({
             label: 'Host Organization',
