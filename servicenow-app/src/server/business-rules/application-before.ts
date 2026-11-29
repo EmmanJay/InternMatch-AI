@@ -4,6 +4,7 @@ import {
     buildActivePairKey,
     isActiveApplication,
     PLACEMENT_OUTCOME,
+    ROLES,
     TABLES,
     TERMINAL_OUTCOMES,
     WITHDRAWABLE_STATES,
@@ -131,6 +132,27 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
     if (!placementId) {
         abortWithError(current, 'A valid Internship Placement is required.')
         return
+    }
+    if (assignedAdviserId && (isNew || isFieldChanged(current, previous, 'adviser'))) {
+        const advUser = new GlideRecord('sys_user')
+        const advActive = advUser.get(assignedAdviserId) && isTruthy(advUser.getValue('active'))
+        let hasAdvRole = false
+        if (advActive) {
+            const roleGr = new GlideRecord('sys_user_has_role')
+            roleGr.addQuery('user', assignedAdviserId)
+            roleGr.addQuery('role.name', ROLES.ADVISER)
+            roleGr.addQuery('state', 'active')
+            roleGr.setLimit(1)
+            roleGr.query()
+            hasAdvRole = roleGr.next()
+        }
+        if (!advActive || !hasAdvRole) {
+            abortWithError(
+                current,
+                'Assigned Adviser must be an active user with the InternMatch Adviser role (x_2320703_internma.adviser).'
+            )
+            return
+        }
     }
 
     // 2. Keep state and placement_outcome strictly separate
