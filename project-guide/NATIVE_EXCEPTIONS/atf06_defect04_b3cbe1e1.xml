@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<unload unload_date="2026-11-29 12:14:30">
+<sys_atf_test><active>true</active><copied_from/><description>Verifies DEFECT-04 new-record ACLs (empty, own, other-student denial), default profile user, cross-student isolation, ownership reassignment blocks, privileged field blocks, and evidence state/ownership blocks.</description><enable_parameterized_testing>false</enable_parameterized_testing><fail_on_server_error>false</fail_on_server_error><name>[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation</name><parameters/><sys_variable_value action="delete_multiple" query="document_key=b3cbe1e183b813103bd6c7b6feaad3b3"/><remember/><sn_atf_tg_generated>false</sn_atf_tg_generated><sys_class_name>sys_atf_test</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 15:52:28</sys_created_on><sys_id>b3cbe1e183b813103bd6c7b6feaad3b3</sys_id><sys_mod_count>0</sys_mod_count><sys_name>[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_test_b3cbe1e183b813103bd6c7b6feaad3b3</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 15:52:28</sys_updated_on><test_origin>manual</test_origin></sys_atf_test>
+<sys_atf_step><active>true</active><callable_outputs/><sys_variable_value action="delete_multiple" query="document_key=e2a1a86a8338d7103bd6c7b6feaad3ed"/><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>e2a1a86a8338d7103bd6c7b6feaad3ed</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-29 13:02:27</sys_created_on><sys_id>76a1e86a8338d7103bd6c7b6feaad335</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:02:27</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var actor = gs.getUserName();
+    var isAdmin = gs.hasRole("admin") || gs.hasRole("x_2320703_internma.admin");
+    var refPlc = new GlideRecord("x_2320703_internma_placement");
+    var plcScratchId = "";
+    if (isAdmin &amp;&amp; refPlc.get("f0aa012183b413103bd6c7b6feaad36d")) {
+        var sp = new GlideRecord("x_2320703_internma_placement");
+        sp.initialize();
+        var els = refPlc.getElements();
+        for (var i = 0; i &lt; els.length; i++) {
+            var fn = els[i].getName();
+            if (fn.indexOf("sys_") === 0 || fn === "title" || fn === "company_name" || fn === "number") continue;
+            sp.setValue(fn, refPlc.getValue(fn));
+        }
+        sp.setValue("title", "IM-ATF06-SCRATCH-PLC");
+        sp.setValue("company_name", "ATF06 Scratch Co");
+        plcScratchId = String(sp.insert() || "");
+    }
+    outputs.table = "x_2320703_internma_placement";
+    outputs.record_id = plcScratchId;
+    var ok = isAdmin &amp;&amp; Boolean(plcScratchId);
+    stepResult.setOutputMessage(JSON.stringify({ actor: actor, isAdmin: isAdmin, plcScratchId: plcScratchId }));
+    assertEqual({ name: "setupAdminScratchPlacement", shouldbe: true, value: ok });
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>e2a1a86a8338d7103bd6c7b6feaad3ed</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-29 13:02:27</sys_created_on><sys_id>f2a1e86a8338d7103bd6c7b6feaad334</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:02:27</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value><copied_from/><description>Run Server Side Validation Script</description><display_name>Run Server Side Script</display_name><inputs/><mugshots_cache_json/><notes/><order>1</order><snapshot/><step_config display_value="Run Server Side Script">41de4a935332120028bc29cac2dc349a</step_config><sys_class_name>sys_atf_step</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-29 13:02:26</sys_created_on><sys_id>e2a1a86a8338d7103bd6c7b6feaad3ed</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Run Server Side Script</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_step_e2a1a86a8338d7103bd6c7b6feaad3ed</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:02:26</sys_updated_on><table/><test display_value="[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation">b3cbe1e183b813103bd6c7b6feaad3b3</test><timeout/><warning_message/></sys_atf_step>
+<sys_atf_step><active>true</active><callable_outputs/><sys_variable_value action="delete_multiple" query="document_key=01dbf5a9833c13103bd6c7b6feaad39c"/><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>01dbf5a9833c13103bd6c7b6feaad39c</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>4ddbf5a9833c13103bd6c7b6feaad39d</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>df9acded837413103bd6c7b6feaad311</value><variable display_value="User">586e2c4253e0220002c6435723dc3415</variable></sys_variable_value><copied_from/><description>Impersonate the user: IM Test Student B with user Id: im_student_b</description><display_name>Impersonate</display_name><inputs/><sys_element_mapping action="delete_multiple" query="table=var__m_atf_input_variable_071ee5b253331200040729cac2dc348d^id=01dbf5a9833c13103bd6c7b6feaad39c"/><mugshots_cache_json/><notes/><order>2</order><snapshot/><step_config display_value="Impersonate">071ee5b253331200040729cac2dc348d</step_config><sys_class_name>sys_atf_step</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>01dbf5a9833c13103bd6c7b6feaad39c</sys_id><sys_mod_count>4</sys_mod_count><sys_name>Impersonate</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_step_01dbf5a9833c13103bd6c7b6feaad39c</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:03:13</sys_updated_on><table/><test display_value="[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation">b3cbe1e183b813103bd6c7b6feaad3b3</test><timeout/><warning_message/></sys_atf_step>
+<sys_atf_step><active>true</active><callable_outputs/><sys_variable_value action="delete_multiple" query="document_key=01dbf5a9833c13103bd6c7b6feaad3b0"/><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>01dbf5a9833c13103bd6c7b6feaad3b0</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>15dbf5a9833c13103bd6c7b6feaad3b2</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var plcElig1 = "b8aa012183b413103bd6c7b6feaad367";
+    var reqDoc1 = "38aa012183b413103bd6c7b6feaad36a";
+    var pB = new GlideRecordSecure("x_2320703_internma_profile");
+    pB.newRecord();
+    var defUser = String(pB.getValue("user") || "");
+    pB.setValue("program", "BS Computer Science");
+    pB.setValue("year_level", 3);
+    pB.setValue("skills", "JavaScript, SQL");
+    pB.setValue("interests", "Data");
+    pB.setValue("availability", "May-Aug");
+    var profBId = String(pB.insert() || "");
+    var aB = new GlideRecordSecure("x_2320703_internma_app");
+    aB.newRecord(); aB.setValue("student", profBId); aB.setValue("placement", plcElig1); aB.setValue("state", "submitted");
+    var appBId = String(aB.insert() || "");
+    var eB = new GlideRecordSecure("x_2320703_internma_evidence");
+    eB.newRecord(); eB.setValue("application", appBId); eB.setValue("requirement", reqDoc1); eB.setValue("submitted_notes", "Student B doc");
+    var evBId = String(eB.insert() || "");
+    var ok = defUser === gs.getUserID() &amp;&amp; Boolean(profBId) &amp;&amp; Boolean(appBId) &amp;&amp; Boolean(evBId);
+    stepResult.setOutputMessage(JSON.stringify({ actor: gs.getUserName(), defUser: defUser, profBId: profBId, appBId: appBId, evBId: evBId }));
+    assertEqual({ name: "setupStudentB", shouldbe: true, value: ok });
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>01dbf5a9833c13103bd6c7b6feaad3b0</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>d9dbf5a9833c13103bd6c7b6feaad3b1</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value><copied_from/><description>Run Server Side Validation Script</description><display_name>Run Server Side Script</display_name><inputs/><mugshots_cache_json/><notes/><order>3</order><snapshot/><step_config display_value="Run Server Side Script">41de4a935332120028bc29cac2dc349a</step_config><sys_class_name>sys_atf_step</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>01dbf5a9833c13103bd6c7b6feaad3b0</sys_id><sys_mod_count>4</sys_mod_count><sys_name>Run Server Side Script</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_step_01dbf5a9833c13103bd6c7b6feaad3b0</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:03:13</sys_updated_on><table/><test display_value="[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation">b3cbe1e183b813103bd6c7b6feaad3b3</test><timeout/><warning_message/></sys_atf_step>
+<sys_atf_step><active>true</active><callable_outputs/><sys_variable_value action="delete_multiple" query="document_key=d1dbf5a9833c13103bd6c7b6feaad3b8"/><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>d1dbf5a9833c13103bd6c7b6feaad3b8</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>9ddbf5a9833c13103bd6c7b6feaad3d2</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>cb9a8ded837413103bd6c7b6feaad3d7</value><variable display_value="User">586e2c4253e0220002c6435723dc3415</variable></sys_variable_value><copied_from/><description>Impersonate the user: IM Test Student A with user Id: im_student_a</description><display_name>Impersonate</display_name><inputs/><sys_element_mapping action="delete_multiple" query="table=var__m_atf_input_variable_071ee5b253331200040729cac2dc348d^id=d1dbf5a9833c13103bd6c7b6feaad3b8"/><mugshots_cache_json/><notes/><order>4</order><snapshot/><step_config display_value="Impersonate">071ee5b253331200040729cac2dc348d</step_config><sys_class_name>sys_atf_step</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>d1dbf5a9833c13103bd6c7b6feaad3b8</sys_id><sys_mod_count>4</sys_mod_count><sys_name>Impersonate</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_step_d1dbf5a9833c13103bd6c7b6feaad3b8</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:03:13</sys_updated_on><table/><test display_value="[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation">b3cbe1e183b813103bd6c7b6feaad3b3</test><timeout/><warning_message/></sys_atf_step>
+<sys_atf_step><active>true</active><callable_outputs/><sys_variable_value action="delete_multiple" query="document_key=99dbf5a9833c13103bd6c7b6feaad3d8"/><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>99dbf5a9833c13103bd6c7b6feaad3d8</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>55dbf5a9833c13103bd6c7b6feaad3da</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>99dbf5a9833c13103bd6c7b6feaad3d8</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>9ddbf5a9833c13103bd6c7b6feaad3da</sys_id><sys_mod_count>4</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:02:27</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var checks = [];
+    function rec(id, pass, detail) { checks.push({ id: id, status: pass ? "PASS" : "FAIL", detail: detail }); }
+    function cw(gr, f) { return Boolean(gr[f].canWrite()); }
+    function cr(gr, f) { return Boolean(gr[f].canRead()); }
+    var userA = gs.getUserID();
+    var userB = "df9acded837413103bd6c7b6feaad311";
+    var plcElig1 = "b8aa012183b413103bd6c7b6feaad367";
+    var reqDoc1 = "38aa012183b413103bd6c7b6feaad36a";
+    var gPB = new GlideRecord("x_2320703_internma_profile"); gPB.addQuery("user", userB); gPB.query(); gPB.next(); var profBId = gPB.getUniqueValue();
+    var gAB = new GlideRecord("x_2320703_internma_app"); gAB.addQuery("student", profBId); gAB.query(); gAB.next(); var appBId = gAB.getUniqueValue();
+    var gEB = new GlideRecord("x_2320703_internma_evidence"); gEB.addQuery("application", appBId); gEB.query(); gEB.next(); var evBId = gEB.getUniqueValue();
+    // 1. Profile newRecord(): default user populated, read/write/field-write allowed, privileged fields denied
+    var pDef = new GlideRecord("x_2320703_internma_profile"); pDef.newRecord();
+    var pDefPrivDenied = !cw(pDef, "profile_status") &amp;&amp; !cw(pDef, "consent_timestamp") &amp;&amp; !cw(pDef, "extraction_status") &amp;&amp; !cw(pDef, "extraction_error") &amp;&amp; !cw(pDef, "extracted_data_json") &amp;&amp; !cw(pDef, "last_extracted_at");
+    rec("D04_PROF_NEW_DEFAULT_OWN", pDef.isNewRecord() &amp;&amp; String(pDef.getValue("user")) === userA &amp;&amp; pDef.canRead() &amp;&amp; pDef.canWrite() &amp;&amp; cr(pDef, "program") &amp;&amp; cw(pDef, "user") &amp;&amp; cw(pDef, "program") &amp;&amp; cw(pDef, "skills") &amp;&amp; cw(pDef, "availability") &amp;&amp; pDefPrivDenied, "isNew=" + pDef.isNewRecord() + ",user=" + pDef.getValue("user") + ",r=" + pDef.canRead() + ",w=" + pDef.canWrite() + ",uW=" + cw(pDef, "user") + ",pW=" + cw(pDef, "program") + ",privDenied=" + pDefPrivDenied);
+    // 2. Profile newRecord() with empty user: read/write allowed, privileged fields denied
+    var pEmpty = new GlideRecord("x_2320703_internma_profile"); pEmpty.newRecord(); pEmpty.setValue("user", "");
+    rec("D04_PROF_NEW_EMPTY", pEmpty.canRead() &amp;&amp; pEmpty.canWrite() &amp;&amp; cw(pEmpty, "user") &amp;&amp; cw(pEmpty, "program") &amp;&amp; !cw(pEmpty, "profile_status"), "r=" + pEmpty.canRead() + ",w=" + pEmpty.canWrite() + ",uW=" + cw(pEmpty, "user") + ",pW=" + cw(pEmpty, "program"));
+    // 3. Profile newRecord() with OTHER student user: ACL DENIED + BR ABORT
+    var pOther = new GlideRecord("x_2320703_internma_profile"); pOther.newRecord(); pOther.setValue("user", userB);
+    var pOtherAclDenied = !pOther.canRead() &amp;&amp; !pOther.canWrite() &amp;&amp; !cw(pOther, "user") &amp;&amp; !cw(pOther, "program");
+    var pOtherBr = new GlideRecord("x_2320703_internma_profile"); pOtherBr.newRecord(); pOtherBr.setValue("user", userB); pOtherBr.setValue("program", "CS"); pOtherBr.setValue("year_level", 3); pOtherBr.setValue("skills", "JS"); pOtherBr.setValue("interests", "AI"); pOtherBr.setValue("availability", "May");
+    var pOtherId = String(pOtherBr.insert() || "");
+    rec("D04_PROF_NEW_OTHER_DENIED", pOtherAclDenied &amp;&amp; !pOtherId &amp;&amp; pOtherBr.isActionAborted(), "aclDenied=" + pOtherAclDenied + ",brAborted=" + pOtherBr.isActionAborted());
+    // 4. Reuse existing Profile A if present (e.g. preserved S01 fixture) or create valid Profile A + verify duplicate blocked
+    var pExist = new GlideRecordSecure("x_2320703_internma_profile"); pExist.addQuery("user", userA); pExist.query();
+    var profAId = "";
+    if (pExist.next()) { profAId = pExist.getUniqueValue(); } else {
+        var pA = new GlideRecordSecure("x_2320703_internma_profile"); pA.newRecord(); pA.setValue("program", "BS Computer Science"); pA.setValue("year_level", 3); pA.setValue("skills", "ServiceNow, JavaScript, SQL"); pA.setValue("interests", "Backend"); pA.setValue("availability", "Full-time"); pA.setValue("consent_given", true);
+        profAId = String(pA.insert() || "");
+    }
+    var pDup = new GlideRecordSecure("x_2320703_internma_profile"); pDup.newRecord(); pDup.setValue("program", "BS Computer Science"); pDup.setValue("year_level", 3); pDup.setValue("skills", "SQL"); pDup.setValue("interests", "AI"); pDup.setValue("availability", "May");
+    var dupPId = String(pDup.insert() || "");
+    rec("D04_PROF_CREATE_AND_DUP_BLOCK", Boolean(profAId) &amp;&amp; !dupPId &amp;&amp; pDup.isActionAborted(), "profA=" + profAId + ",dupBlocked=" + pDup.isActionAborted());
+    // 5. App newRecord(): empty student allowed, own student allowed, other student DENIED, privileged fields denied
+    var aEmpty = new GlideRecord("x_2320703_internma_app"); aEmpty.newRecord();
+    var aPrivDenied = !cw(aEmpty, "adviser") &amp;&amp; !cw(aEmpty, "number") &amp;&amp; !cw(aEmpty, "placement_outcome") &amp;&amp; !cw(aEmpty, "adviser_request_notes") &amp;&amp; !cw(aEmpty, "reason") &amp;&amp; !cw(aEmpty, "host_accepted") &amp;&amp; !cw(aEmpty, "institutional_verified") &amp;&amp; !cw(aEmpty, "active_pair_key");
+    rec("D04_APP_NEW_EMPTY", aEmpty.canRead() &amp;&amp; aEmpty.canWrite() &amp;&amp; cr(aEmpty, "student") &amp;&amp; cw(aEmpty, "student") &amp;&amp; cw(aEmpty, "placement") &amp;&amp; aPrivDenied, "r=" + aEmpty.canRead() + ",w=" + aEmpty.canWrite() + ",stuW=" + cw(aEmpty, "student") + ",plcW=" + cw(aEmpty, "placement") + ",privDenied=" + aPrivDenied);
+    var aOwn = new GlideRecord("x_2320703_internma_app"); aOwn.newRecord(); aOwn.setValue("student", profAId);
+    rec("D04_APP_NEW_OWN", aOwn.canRead() &amp;&amp; aOwn.canWrite() &amp;&amp; cw(aOwn, "student") &amp;&amp; cw(aOwn, "placement"), "r=" + aOwn.canRead() + ",w=" + aOwn.canWrite() + ",stuW=" + cw(aOwn, "student"));
+    var aOther = new GlideRecord("x_2320703_internma_app"); aOther.newRecord(); aOther.setValue("student", profBId);
+    var aOtherAclDenied = !aOther.canRead() &amp;&amp; !aOther.canWrite() &amp;&amp; !cw(aOther, "student");
+    var aOtherBr = new GlideRecord("x_2320703_internma_app"); aOtherBr.newRecord(); aOtherBr.setValue("student", profBId); aOtherBr.setValue("placement", plcElig1); aOtherBr.setValue("state", "submitted");
+    var aOtherId = String(aOtherBr.insert() || "");
+    rec("D04_APP_NEW_OTHER_DENIED", aOtherAclDenied &amp;&amp; !aOtherId &amp;&amp; aOtherBr.isActionAborted(), "aclDenied=" + aOtherAclDenied + ",brAborted=" + aOtherBr.isActionAborted());
+    // 6. Create valid App A on isolated admin-created scratch placement from Order 1 (auto-rolled back by ATF) + duplicate active app blocked
+    var plcScratchId = String(steps("e2a1a86a8338d7103bd6c7b6feaad3ed").record_id || "");
+    rec("D04_SCRATCH_PLC_RESOLVED", Boolean(plcScratchId), "plcScratch=" + plcScratchId);
+    var aA = new GlideRecordSecure("x_2320703_internma_app"); aA.newRecord(); aA.setValue("student", profAId); aA.setValue("placement", plcScratchId); aA.setValue("state", "submitted");
+    var appAId = String(aA.insert() || "");
+    var aDup = new GlideRecordSecure("x_2320703_internma_app"); aDup.newRecord(); aDup.setValue("student", profAId); aDup.setValue("placement", plcScratchId); aDup.setValue("state", "submitted");
+    var aDupId = String(aDup.insert() || "");
+    rec("D04_APP_CREATE_AND_DUP_BLOCK", Boolean(appAId) &amp;&amp; !aDupId &amp;&amp; aDup.isActionAborted(), "appA=" + appAId + ",dupBlocked=" + aDup.isActionAborted());
+    // 7. Evidence newRecord(): empty app allowed, own app allowed, other app DENIED, privileged fields denied
+    var eEmpty = new GlideRecord("x_2320703_internma_evidence"); eEmpty.newRecord();
+    var ePrivDenied = !cw(eEmpty, "verified") &amp;&amp; !cw(eEmpty, "reviewer") &amp;&amp; !cw(eEmpty, "verified_at") &amp;&amp; !cw(eEmpty, "notes");
+    rec("D04_EV_NEW_EMPTY", eEmpty.canRead() &amp;&amp; eEmpty.canWrite() &amp;&amp; cr(eEmpty, "application") &amp;&amp; cw(eEmpty, "application") &amp;&amp; cw(eEmpty, "requirement") &amp;&amp; cw(eEmpty, "submitted_notes") &amp;&amp; ePrivDenied, "r=" + eEmpty.canRead() + ",w=" + eEmpty.canWrite() + ",appW=" + cw(eEmpty, "application") + ",privDenied=" + ePrivDenied);
+    var eOwn = new GlideRecord("x_2320703_internma_evidence"); eOwn.newRecord(); eOwn.setValue("application", appAId);
+    rec("D04_EV_NEW_OWN", eOwn.canRead() &amp;&amp; eOwn.canWrite() &amp;&amp; cw(eOwn, "submitted_notes"), "r=" + eOwn.canRead() + ",w=" + eOwn.canWrite());
+    var eOther = new GlideRecord("x_2320703_internma_evidence"); eOther.newRecord(); eOther.setValue("application", appBId);
+    var eOtherAclDenied = !eOther.canRead() &amp;&amp; !eOther.canWrite();
+    var eOtherBr = new GlideRecord("x_2320703_internma_evidence"); eOtherBr.newRecord(); eOtherBr.setValue("application", appBId); eOtherBr.setValue("requirement", reqDoc1); eOtherBr.setValue("submitted_notes", "Injected");
+    var eOtherId = String(eOtherBr.insert() || "");
+    rec("D04_EV_NEW_OTHER_DENIED", eOtherAclDenied &amp;&amp; !eOtherId &amp;&amp; eOtherBr.isActionAborted(), "aclDenied=" + eOtherAclDenied + ",brAborted=" + eOtherBr.isActionAborted());
+    // 8. Cross-student persisted record isolation
+    var sPB = new GlideRecordSecure("x_2320703_internma_profile"); var canGetPB = sPB.get(profBId);
+    var sAB = new GlideRecordSecure("x_2320703_internma_app"); var canGetAB = sAB.get(appBId);
+    var sEB = new GlideRecordSecure("x_2320703_internma_evidence"); var canGetEB = sEB.get(evBId);
+    rec("D04_CROSS_STUDENT_PERSISTED_DENIED", !canGetPB &amp;&amp; !canGetAB &amp;&amp; !canGetEB, "pB=" + canGetPB + ",aB=" + canGetAB + ",eB=" + canGetEB);
+    // 9. Ownership reassignment blocked on persisted Profile &amp; App (Evidence reassignment tested in Test 08)
+    var pSaved = new GlideRecord("x_2320703_internma_profile"); pSaved.get(profAId);
+    var pReassignBr = new GlideRecord("x_2320703_internma_profile"); pReassignBr.get(profAId); pReassignBr.setValue("user", userB); var pReOk = Boolean(pReassignBr.update());
+    var aSaved = new GlideRecord("x_2320703_internma_app"); aSaved.get(appAId);
+    var aReassignBr = new GlideRecord("x_2320703_internma_app"); aReassignBr.get(appAId); aReassignBr.setValue("student", profBId); var aReOk = Boolean(aReassignBr.update());
+    rec("D04_REASSIGNMENT_BLOCKED", !cw(pSaved, "user") &amp;&amp; !pReOk &amp;&amp; !cw(aSaved, "student") &amp;&amp; !cw(aSaved, "placement") &amp;&amp; !aReOk, "pW=" + cw(pSaved, "user") + ",pRe=" + pReOk + ",aStuW=" + cw(aSaved, "student") + ",aRe=" + aReOk);
+    // 10. Server-side privileged field write blocked on persisted Profile &amp; App
+    var pPrivBr = new GlideRecord("x_2320703_internma_profile"); pPrivBr.get(profAId); pPrivBr.setValue("extraction_status", "verified"); var pPrivOk = Boolean(pPrivBr.update());
+    var aPrivBr = new GlideRecord("x_2320703_internma_app"); aPrivBr.get(appAId); aPrivBr.setValue("host_accepted", true); var aPrivOk = Boolean(aPrivBr.update());
+    rec("D04_PRIV_FIELD_BR_BLOCKED", !pPrivOk &amp;&amp; !aPrivOk, "pPriv=" + pPrivOk + ",aPriv=" + aPrivOk);
+    outputs.table = "x_2320703_internma_app"; outputs.record_id = appAId;
+    var allPass = true; for (var i = 0; i &lt; checks.length; i++) { if (checks[i].status !== "PASS") allPass = false; }
+    stepResult.setOutputMessage(JSON.stringify({ actor: gs.getUserName(), checks: checks }));
+    assertEqual({ name: "allDefect04ChecksPass", shouldbe: true, value: allPass });
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value><copied_from/><description>Run Server Side Validation Script</description><display_name>Run Server Side Script</display_name><inputs/><mugshots_cache_json/><notes/><order>5</order><snapshot/><step_config display_value="Run Server Side Script">41de4a935332120028bc29cac2dc349a</step_config><sys_class_name>sys_atf_step</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>99dbf5a9833c13103bd6c7b6feaad3d8</sys_id><sys_mod_count>4</sys_mod_count><sys_name>Run Server Side Script</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_step_99dbf5a9833c13103bd6c7b6feaad3d8</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:03:13</sys_updated_on><table/><test display_value="[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation">b3cbe1e183b813103bd6c7b6feaad3b3</test><timeout/><warning_message/></sys_atf_step>
+<sys_atf_step><active>true</active><callable_outputs/><sys_variable_value action="delete_multiple" query="document_key=5ddbf5a9833c13103bd6c7b6feaad3e0"/><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>5ddbf5a9833c13103bd6c7b6feaad3e0</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>99dbf5a9833c13103bd6c7b6feaad3e2</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>579acded837413103bd6c7b6feaad32e</value><variable display_value="User">586e2c4253e0220002c6435723dc3415</variable></sys_variable_value><copied_from/><description>Impersonate the user: IM Test Admin with user Id: im_admin</description><display_name>Impersonate</display_name><inputs/><sys_element_mapping action="delete_multiple" query="table=var__m_atf_input_variable_071ee5b253331200040729cac2dc348d^id=5ddbf5a9833c13103bd6c7b6feaad3e0"/><mugshots_cache_json/><notes/><order>6</order><snapshot/><step_config display_value="Impersonate">071ee5b253331200040729cac2dc348d</step_config><sys_class_name>sys_atf_step</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>5ddbf5a9833c13103bd6c7b6feaad3e0</sys_id><sys_mod_count>4</sys_mod_count><sys_name>Impersonate</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_step_5ddbf5a9833c13103bd6c7b6feaad3e0</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:03:13</sys_updated_on><table/><test display_value="[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation">b3cbe1e183b813103bd6c7b6feaad3b3</test><timeout/><warning_message/></sys_atf_step>
+<sys_atf_step><active>true</active><callable_outputs/><sys_variable_value action="delete_multiple" query="document_key=95dbf5a9833c13103bd6c7b6feaad3e8"/><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>95dbf5a9833c13103bd6c7b6feaad3e8</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>51dbf5a9833c13103bd6c7b6feaad3ea</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>95dbf5a9833c13103bd6c7b6feaad3e8</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>99dbf5a9833c13103bd6c7b6feaad3ea</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:28</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var userA = "cb9a8ded837413103bd6c7b6feaad3d7";
+    var adv1 = "579acded837413103bd6c7b6feaad31b";
+    var gP = new GlideRecord("x_2320703_internma_profile"); gP.addQuery("user", userA); gP.query(); gP.next();
+    var gA = new GlideRecord("x_2320703_internma_app"); gA.addQuery("student", gP.getUniqueValue()); gA.addQuery("state", "submitted"); gA.query(); gA.next();
+    gA.setValue("adviser", adv1); gA.setValue("state", "under_adviser_review");
+    var ok = Boolean(gA.update());
+    stepResult.setOutputMessage(JSON.stringify({ actor: gs.getUserName(), appAId: gA.getUniqueValue(), movedToReview: ok }));
+    if (ok) stepResult.setSuccess(); else stepResult.setFailed();
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value><copied_from/><description>Run Server Side Validation Script</description><display_name>Run Server Side Script</display_name><inputs/><mugshots_cache_json/><notes/><order>7</order><snapshot/><step_config display_value="Run Server Side Script">41de4a935332120028bc29cac2dc349a</step_config><sys_class_name>sys_atf_step</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>95dbf5a9833c13103bd6c7b6feaad3e8</sys_id><sys_mod_count>4</sys_mod_count><sys_name>Run Server Side Script</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_step_95dbf5a9833c13103bd6c7b6feaad3e8</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:03:13</sys_updated_on><table/><test display_value="[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation">b3cbe1e183b813103bd6c7b6feaad3b3</test><timeout/><warning_message/></sys_atf_step>
+<sys_atf_step><active>true</active><callable_outputs/><sys_variable_value action="delete_multiple" query="document_key=11dbf5a9833c13103bd6c7b6feaad3fd"/><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>11dbf5a9833c13103bd6c7b6feaad3fd</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:28</sys_created_on><sys_id>5ddbf5a9833c13103bd6c7b6feaad3fe</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:28</sys_updated_on><value>cb9a8ded837413103bd6c7b6feaad3d7</value><variable display_value="User">586e2c4253e0220002c6435723dc3415</variable></sys_variable_value><copied_from/><description>Impersonate the user: IM Test Student A with user Id: im_student_a</description><display_name>Impersonate</display_name><inputs/><sys_element_mapping action="delete_multiple" query="table=var__m_atf_input_variable_071ee5b253331200040729cac2dc348d^id=11dbf5a9833c13103bd6c7b6feaad3fd"/><mugshots_cache_json/><notes/><order>8</order><snapshot/><step_config display_value="Impersonate">071ee5b253331200040729cac2dc348d</step_config><sys_class_name>sys_atf_step</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:28</sys_created_on><sys_id>11dbf5a9833c13103bd6c7b6feaad3fd</sys_id><sys_mod_count>5</sys_mod_count><sys_name>Impersonate</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_step_11dbf5a9833c13103bd6c7b6feaad3fd</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:03:13</sys_updated_on><table/><test display_value="[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation">b3cbe1e183b813103bd6c7b6feaad3b3</test><timeout/><warning_message/></sys_atf_step>
+<sys_atf_step><active>true</active><callable_outputs/><sys_variable_value action="delete_multiple" query="document_key=11db39a9833c13103bd6c7b6feaad311"/><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>11db39a9833c13103bd6c7b6feaad311</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:28</sys_created_on><sys_id>15db39a9833c13103bd6c7b6feaad313</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:28</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var reqOther1 = "34aa012183b413103bd6c7b6feaad36c";
+    var gP = new GlideRecordSecure("x_2320703_internma_profile"); gP.addQuery("user", gs.getUserID()); gP.query(); gP.next();
+    var gA = new GlideRecordSecure("x_2320703_internma_app"); gA.addQuery("student", gP.getUniqueValue()); gA.query(); gA.next();
+    var eProhib = new GlideRecordSecure("x_2320703_internma_evidence");
+    eProhib.initialize(); eProhib.setValue("application", gA.getUniqueValue()); eProhib.setValue("requirement", reqOther1); eProhib.setValue("submitted_notes", "Prohibited state");
+    var eid = String(eProhib.insert() || "");
+    var ok = !eid &amp;&amp; eProhib.isActionAborted();
+    stepResult.setOutputMessage(JSON.stringify({ actor: gs.getUserName(), appState: String(gA.getValue("state")), evProhibitedStateBlocked: ok, eid: eid }));
+    if (ok) stepResult.setSuccess(); else stepResult.setFailed();
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value><sys_variable_value action="INSERT_OR_UPDATE"><document>sys_atf_step</document><document_key>11db39a9833c13103bd6c7b6feaad311</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:28</sys_created_on><sys_id>d9db39a9833c13103bd6c7b6feaad312</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:28</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value><copied_from/><description>Run Server Side Validation Script</description><display_name>Run Server Side Script</display_name><inputs/><mugshots_cache_json/><notes/><order>9</order><snapshot/><step_config display_value="Run Server Side Script">41de4a935332120028bc29cac2dc349a</step_config><sys_class_name>sys_atf_step</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:28</sys_created_on><sys_id>11db39a9833c13103bd6c7b6feaad311</sys_id><sys_mod_count>18</sys_mod_count><sys_name>Run Server Side Script</sys_name><sys_package display_value="InternMatch AI" source="x_2320703_internma">d9a1a8db960f45ce9069ceacb22ba990</sys_package><sys_policy/><sys_scope display_value="InternMatch AI">d9a1a8db960f45ce9069ceacb22ba990</sys_scope><sys_update_name>sys_atf_step_11db39a9833c13103bd6c7b6feaad311</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:03:13</sys_updated_on><table/><test display_value="[IM-ATF-M1] 06 DEFECT-04 New-Record ACLs and Ownership Isolation">b3cbe1e183b813103bd6c7b6feaad3b3</test><timeout/><warning_message/></sys_atf_step>
+<sys_variable_value><document>sys_atf_step</document><document_key>e2a1a86a8338d7103bd6c7b6feaad3ed</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-29 13:02:27</sys_created_on><sys_id>f2a1e86a8338d7103bd6c7b6feaad334</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:02:27</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>e2a1a86a8338d7103bd6c7b6feaad3ed</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-29 13:02:27</sys_created_on><sys_id>76a1e86a8338d7103bd6c7b6feaad335</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:02:27</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var actor = gs.getUserName();
+    var isAdmin = gs.hasRole("admin") || gs.hasRole("x_2320703_internma.admin");
+    var refPlc = new GlideRecord("x_2320703_internma_placement");
+    var plcScratchId = "";
+    if (isAdmin &amp;&amp; refPlc.get("f0aa012183b413103bd6c7b6feaad36d")) {
+        var sp = new GlideRecord("x_2320703_internma_placement");
+        sp.initialize();
+        var els = refPlc.getElements();
+        for (var i = 0; i &lt; els.length; i++) {
+            var fn = els[i].getName();
+            if (fn.indexOf("sys_") === 0 || fn === "title" || fn === "company_name" || fn === "number") continue;
+            sp.setValue(fn, refPlc.getValue(fn));
+        }
+        sp.setValue("title", "IM-ATF06-SCRATCH-PLC");
+        sp.setValue("company_name", "ATF06 Scratch Co");
+        plcScratchId = String(sp.insert() || "");
+    }
+    outputs.table = "x_2320703_internma_placement";
+    outputs.record_id = plcScratchId;
+    var ok = isAdmin &amp;&amp; Boolean(plcScratchId);
+    stepResult.setOutputMessage(JSON.stringify({ actor: actor, isAdmin: isAdmin, plcScratchId: plcScratchId }));
+    assertEqual({ name: "setupAdminScratchPlacement", shouldbe: true, value: ok });
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>01dbf5a9833c13103bd6c7b6feaad39c</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>4ddbf5a9833c13103bd6c7b6feaad39d</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>df9acded837413103bd6c7b6feaad311</value><variable display_value="User">586e2c4253e0220002c6435723dc3415</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>01dbf5a9833c13103bd6c7b6feaad3b0</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>d9dbf5a9833c13103bd6c7b6feaad3b1</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>01dbf5a9833c13103bd6c7b6feaad3b0</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>15dbf5a9833c13103bd6c7b6feaad3b2</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var plcElig1 = "b8aa012183b413103bd6c7b6feaad367";
+    var reqDoc1 = "38aa012183b413103bd6c7b6feaad36a";
+    var pB = new GlideRecordSecure("x_2320703_internma_profile");
+    pB.newRecord();
+    var defUser = String(pB.getValue("user") || "");
+    pB.setValue("program", "BS Computer Science");
+    pB.setValue("year_level", 3);
+    pB.setValue("skills", "JavaScript, SQL");
+    pB.setValue("interests", "Data");
+    pB.setValue("availability", "May-Aug");
+    var profBId = String(pB.insert() || "");
+    var aB = new GlideRecordSecure("x_2320703_internma_app");
+    aB.newRecord(); aB.setValue("student", profBId); aB.setValue("placement", plcElig1); aB.setValue("state", "submitted");
+    var appBId = String(aB.insert() || "");
+    var eB = new GlideRecordSecure("x_2320703_internma_evidence");
+    eB.newRecord(); eB.setValue("application", appBId); eB.setValue("requirement", reqDoc1); eB.setValue("submitted_notes", "Student B doc");
+    var evBId = String(eB.insert() || "");
+    var ok = defUser === gs.getUserID() &amp;&amp; Boolean(profBId) &amp;&amp; Boolean(appBId) &amp;&amp; Boolean(evBId);
+    stepResult.setOutputMessage(JSON.stringify({ actor: gs.getUserName(), defUser: defUser, profBId: profBId, appBId: appBId, evBId: evBId }));
+    assertEqual({ name: "setupStudentB", shouldbe: true, value: ok });
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>d1dbf5a9833c13103bd6c7b6feaad3b8</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>9ddbf5a9833c13103bd6c7b6feaad3d2</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>cb9a8ded837413103bd6c7b6feaad3d7</value><variable display_value="User">586e2c4253e0220002c6435723dc3415</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>99dbf5a9833c13103bd6c7b6feaad3d8</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>55dbf5a9833c13103bd6c7b6feaad3da</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>99dbf5a9833c13103bd6c7b6feaad3d8</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>9ddbf5a9833c13103bd6c7b6feaad3da</sys_id><sys_mod_count>4</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-29 13:02:27</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var checks = [];
+    function rec(id, pass, detail) { checks.push({ id: id, status: pass ? "PASS" : "FAIL", detail: detail }); }
+    function cw(gr, f) { return Boolean(gr[f].canWrite()); }
+    function cr(gr, f) { return Boolean(gr[f].canRead()); }
+    var userA = gs.getUserID();
+    var userB = "df9acded837413103bd6c7b6feaad311";
+    var plcElig1 = "b8aa012183b413103bd6c7b6feaad367";
+    var reqDoc1 = "38aa012183b413103bd6c7b6feaad36a";
+    var gPB = new GlideRecord("x_2320703_internma_profile"); gPB.addQuery("user", userB); gPB.query(); gPB.next(); var profBId = gPB.getUniqueValue();
+    var gAB = new GlideRecord("x_2320703_internma_app"); gAB.addQuery("student", profBId); gAB.query(); gAB.next(); var appBId = gAB.getUniqueValue();
+    var gEB = new GlideRecord("x_2320703_internma_evidence"); gEB.addQuery("application", appBId); gEB.query(); gEB.next(); var evBId = gEB.getUniqueValue();
+    // 1. Profile newRecord(): default user populated, read/write/field-write allowed, privileged fields denied
+    var pDef = new GlideRecord("x_2320703_internma_profile"); pDef.newRecord();
+    var pDefPrivDenied = !cw(pDef, "profile_status") &amp;&amp; !cw(pDef, "consent_timestamp") &amp;&amp; !cw(pDef, "extraction_status") &amp;&amp; !cw(pDef, "extraction_error") &amp;&amp; !cw(pDef, "extracted_data_json") &amp;&amp; !cw(pDef, "last_extracted_at");
+    rec("D04_PROF_NEW_DEFAULT_OWN", pDef.isNewRecord() &amp;&amp; String(pDef.getValue("user")) === userA &amp;&amp; pDef.canRead() &amp;&amp; pDef.canWrite() &amp;&amp; cr(pDef, "program") &amp;&amp; cw(pDef, "user") &amp;&amp; cw(pDef, "program") &amp;&amp; cw(pDef, "skills") &amp;&amp; cw(pDef, "availability") &amp;&amp; pDefPrivDenied, "isNew=" + pDef.isNewRecord() + ",user=" + pDef.getValue("user") + ",r=" + pDef.canRead() + ",w=" + pDef.canWrite() + ",uW=" + cw(pDef, "user") + ",pW=" + cw(pDef, "program") + ",privDenied=" + pDefPrivDenied);
+    // 2. Profile newRecord() with empty user: read/write allowed, privileged fields denied
+    var pEmpty = new GlideRecord("x_2320703_internma_profile"); pEmpty.newRecord(); pEmpty.setValue("user", "");
+    rec("D04_PROF_NEW_EMPTY", pEmpty.canRead() &amp;&amp; pEmpty.canWrite() &amp;&amp; cw(pEmpty, "user") &amp;&amp; cw(pEmpty, "program") &amp;&amp; !cw(pEmpty, "profile_status"), "r=" + pEmpty.canRead() + ",w=" + pEmpty.canWrite() + ",uW=" + cw(pEmpty, "user") + ",pW=" + cw(pEmpty, "program"));
+    // 3. Profile newRecord() with OTHER student user: ACL DENIED + BR ABORT
+    var pOther = new GlideRecord("x_2320703_internma_profile"); pOther.newRecord(); pOther.setValue("user", userB);
+    var pOtherAclDenied = !pOther.canRead() &amp;&amp; !pOther.canWrite() &amp;&amp; !cw(pOther, "user") &amp;&amp; !cw(pOther, "program");
+    var pOtherBr = new GlideRecord("x_2320703_internma_profile"); pOtherBr.newRecord(); pOtherBr.setValue("user", userB); pOtherBr.setValue("program", "CS"); pOtherBr.setValue("year_level", 3); pOtherBr.setValue("skills", "JS"); pOtherBr.setValue("interests", "AI"); pOtherBr.setValue("availability", "May");
+    var pOtherId = String(pOtherBr.insert() || "");
+    rec("D04_PROF_NEW_OTHER_DENIED", pOtherAclDenied &amp;&amp; !pOtherId &amp;&amp; pOtherBr.isActionAborted(), "aclDenied=" + pOtherAclDenied + ",brAborted=" + pOtherBr.isActionAborted());
+    // 4. Reuse existing Profile A if present (e.g. preserved S01 fixture) or create valid Profile A + verify duplicate blocked
+    var pExist = new GlideRecordSecure("x_2320703_internma_profile"); pExist.addQuery("user", userA); pExist.query();
+    var profAId = "";
+    if (pExist.next()) { profAId = pExist.getUniqueValue(); } else {
+        var pA = new GlideRecordSecure("x_2320703_internma_profile"); pA.newRecord(); pA.setValue("program", "BS Computer Science"); pA.setValue("year_level", 3); pA.setValue("skills", "ServiceNow, JavaScript, SQL"); pA.setValue("interests", "Backend"); pA.setValue("availability", "Full-time"); pA.setValue("consent_given", true);
+        profAId = String(pA.insert() || "");
+    }
+    var pDup = new GlideRecordSecure("x_2320703_internma_profile"); pDup.newRecord(); pDup.setValue("program", "BS Computer Science"); pDup.setValue("year_level", 3); pDup.setValue("skills", "SQL"); pDup.setValue("interests", "AI"); pDup.setValue("availability", "May");
+    var dupPId = String(pDup.insert() || "");
+    rec("D04_PROF_CREATE_AND_DUP_BLOCK", Boolean(profAId) &amp;&amp; !dupPId &amp;&amp; pDup.isActionAborted(), "profA=" + profAId + ",dupBlocked=" + pDup.isActionAborted());
+    // 5. App newRecord(): empty student allowed, own student allowed, other student DENIED, privileged fields denied
+    var aEmpty = new GlideRecord("x_2320703_internma_app"); aEmpty.newRecord();
+    var aPrivDenied = !cw(aEmpty, "adviser") &amp;&amp; !cw(aEmpty, "number") &amp;&amp; !cw(aEmpty, "placement_outcome") &amp;&amp; !cw(aEmpty, "adviser_request_notes") &amp;&amp; !cw(aEmpty, "reason") &amp;&amp; !cw(aEmpty, "host_accepted") &amp;&amp; !cw(aEmpty, "institutional_verified") &amp;&amp; !cw(aEmpty, "active_pair_key");
+    rec("D04_APP_NEW_EMPTY", aEmpty.canRead() &amp;&amp; aEmpty.canWrite() &amp;&amp; cr(aEmpty, "student") &amp;&amp; cw(aEmpty, "student") &amp;&amp; cw(aEmpty, "placement") &amp;&amp; aPrivDenied, "r=" + aEmpty.canRead() + ",w=" + aEmpty.canWrite() + ",stuW=" + cw(aEmpty, "student") + ",plcW=" + cw(aEmpty, "placement") + ",privDenied=" + aPrivDenied);
+    var aOwn = new GlideRecord("x_2320703_internma_app"); aOwn.newRecord(); aOwn.setValue("student", profAId);
+    rec("D04_APP_NEW_OWN", aOwn.canRead() &amp;&amp; aOwn.canWrite() &amp;&amp; cw(aOwn, "student") &amp;&amp; cw(aOwn, "placement"), "r=" + aOwn.canRead() + ",w=" + aOwn.canWrite() + ",stuW=" + cw(aOwn, "student"));
+    var aOther = new GlideRecord("x_2320703_internma_app"); aOther.newRecord(); aOther.setValue("student", profBId);
+    var aOtherAclDenied = !aOther.canRead() &amp;&amp; !aOther.canWrite() &amp;&amp; !cw(aOther, "student");
+    var aOtherBr = new GlideRecord("x_2320703_internma_app"); aOtherBr.newRecord(); aOtherBr.setValue("student", profBId); aOtherBr.setValue("placement", plcElig1); aOtherBr.setValue("state", "submitted");
+    var aOtherId = String(aOtherBr.insert() || "");
+    rec("D04_APP_NEW_OTHER_DENIED", aOtherAclDenied &amp;&amp; !aOtherId &amp;&amp; aOtherBr.isActionAborted(), "aclDenied=" + aOtherAclDenied + ",brAborted=" + aOtherBr.isActionAborted());
+    // 6. Create valid App A on isolated admin-created scratch placement from Order 1 (auto-rolled back by ATF) + duplicate active app blocked
+    var plcScratchId = String(steps("e2a1a86a8338d7103bd6c7b6feaad3ed").record_id || "");
+    rec("D04_SCRATCH_PLC_RESOLVED", Boolean(plcScratchId), "plcScratch=" + plcScratchId);
+    var aA = new GlideRecordSecure("x_2320703_internma_app"); aA.newRecord(); aA.setValue("student", profAId); aA.setValue("placement", plcScratchId); aA.setValue("state", "submitted");
+    var appAId = String(aA.insert() || "");
+    var aDup = new GlideRecordSecure("x_2320703_internma_app"); aDup.newRecord(); aDup.setValue("student", profAId); aDup.setValue("placement", plcScratchId); aDup.setValue("state", "submitted");
+    var aDupId = String(aDup.insert() || "");
+    rec("D04_APP_CREATE_AND_DUP_BLOCK", Boolean(appAId) &amp;&amp; !aDupId &amp;&amp; aDup.isActionAborted(), "appA=" + appAId + ",dupBlocked=" + aDup.isActionAborted());
+    // 7. Evidence newRecord(): empty app allowed, own app allowed, other app DENIED, privileged fields denied
+    var eEmpty = new GlideRecord("x_2320703_internma_evidence"); eEmpty.newRecord();
+    var ePrivDenied = !cw(eEmpty, "verified") &amp;&amp; !cw(eEmpty, "reviewer") &amp;&amp; !cw(eEmpty, "verified_at") &amp;&amp; !cw(eEmpty, "notes");
+    rec("D04_EV_NEW_EMPTY", eEmpty.canRead() &amp;&amp; eEmpty.canWrite() &amp;&amp; cr(eEmpty, "application") &amp;&amp; cw(eEmpty, "application") &amp;&amp; cw(eEmpty, "requirement") &amp;&amp; cw(eEmpty, "submitted_notes") &amp;&amp; ePrivDenied, "r=" + eEmpty.canRead() + ",w=" + eEmpty.canWrite() + ",appW=" + cw(eEmpty, "application") + ",privDenied=" + ePrivDenied);
+    var eOwn = new GlideRecord("x_2320703_internma_evidence"); eOwn.newRecord(); eOwn.setValue("application", appAId);
+    rec("D04_EV_NEW_OWN", eOwn.canRead() &amp;&amp; eOwn.canWrite() &amp;&amp; cw(eOwn, "submitted_notes"), "r=" + eOwn.canRead() + ",w=" + eOwn.canWrite());
+    var eOther = new GlideRecord("x_2320703_internma_evidence"); eOther.newRecord(); eOther.setValue("application", appBId);
+    var eOtherAclDenied = !eOther.canRead() &amp;&amp; !eOther.canWrite();
+    var eOtherBr = new GlideRecord("x_2320703_internma_evidence"); eOtherBr.newRecord(); eOtherBr.setValue("application", appBId); eOtherBr.setValue("requirement", reqDoc1); eOtherBr.setValue("submitted_notes", "Injected");
+    var eOtherId = String(eOtherBr.insert() || "");
+    rec("D04_EV_NEW_OTHER_DENIED", eOtherAclDenied &amp;&amp; !eOtherId &amp;&amp; eOtherBr.isActionAborted(), "aclDenied=" + eOtherAclDenied + ",brAborted=" + eOtherBr.isActionAborted());
+    // 8. Cross-student persisted record isolation
+    var sPB = new GlideRecordSecure("x_2320703_internma_profile"); var canGetPB = sPB.get(profBId);
+    var sAB = new GlideRecordSecure("x_2320703_internma_app"); var canGetAB = sAB.get(appBId);
+    var sEB = new GlideRecordSecure("x_2320703_internma_evidence"); var canGetEB = sEB.get(evBId);
+    rec("D04_CROSS_STUDENT_PERSISTED_DENIED", !canGetPB &amp;&amp; !canGetAB &amp;&amp; !canGetEB, "pB=" + canGetPB + ",aB=" + canGetAB + ",eB=" + canGetEB);
+    // 9. Ownership reassignment blocked on persisted Profile &amp; App (Evidence reassignment tested in Test 08)
+    var pSaved = new GlideRecord("x_2320703_internma_profile"); pSaved.get(profAId);
+    var pReassignBr = new GlideRecord("x_2320703_internma_profile"); pReassignBr.get(profAId); pReassignBr.setValue("user", userB); var pReOk = Boolean(pReassignBr.update());
+    var aSaved = new GlideRecord("x_2320703_internma_app"); aSaved.get(appAId);
+    var aReassignBr = new GlideRecord("x_2320703_internma_app"); aReassignBr.get(appAId); aReassignBr.setValue("student", profBId); var aReOk = Boolean(aReassignBr.update());
+    rec("D04_REASSIGNMENT_BLOCKED", !cw(pSaved, "user") &amp;&amp; !pReOk &amp;&amp; !cw(aSaved, "student") &amp;&amp; !cw(aSaved, "placement") &amp;&amp; !aReOk, "pW=" + cw(pSaved, "user") + ",pRe=" + pReOk + ",aStuW=" + cw(aSaved, "student") + ",aRe=" + aReOk);
+    // 10. Server-side privileged field write blocked on persisted Profile &amp; App
+    var pPrivBr = new GlideRecord("x_2320703_internma_profile"); pPrivBr.get(profAId); pPrivBr.setValue("extraction_status", "verified"); var pPrivOk = Boolean(pPrivBr.update());
+    var aPrivBr = new GlideRecord("x_2320703_internma_app"); aPrivBr.get(appAId); aPrivBr.setValue("host_accepted", true); var aPrivOk = Boolean(aPrivBr.update());
+    rec("D04_PRIV_FIELD_BR_BLOCKED", !pPrivOk &amp;&amp; !aPrivOk, "pPriv=" + pPrivOk + ",aPriv=" + aPrivOk);
+    outputs.table = "x_2320703_internma_app"; outputs.record_id = appAId;
+    var allPass = true; for (var i = 0; i &lt; checks.length; i++) { if (checks[i].status !== "PASS") allPass = false; }
+    stepResult.setOutputMessage(JSON.stringify({ actor: gs.getUserName(), checks: checks }));
+    assertEqual({ name: "allDefect04ChecksPass", shouldbe: true, value: allPass });
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>5ddbf5a9833c13103bd6c7b6feaad3e0</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>99dbf5a9833c13103bd6c7b6feaad3e2</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>579acded837413103bd6c7b6feaad32e</value><variable display_value="User">586e2c4253e0220002c6435723dc3415</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>95dbf5a9833c13103bd6c7b6feaad3e8</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>51dbf5a9833c13103bd6c7b6feaad3ea</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:27</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>95dbf5a9833c13103bd6c7b6feaad3e8</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:27</sys_created_on><sys_id>99dbf5a9833c13103bd6c7b6feaad3ea</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:28</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var userA = "cb9a8ded837413103bd6c7b6feaad3d7";
+    var adv1 = "579acded837413103bd6c7b6feaad31b";
+    var gP = new GlideRecord("x_2320703_internma_profile"); gP.addQuery("user", userA); gP.query(); gP.next();
+    var gA = new GlideRecord("x_2320703_internma_app"); gA.addQuery("student", gP.getUniqueValue()); gA.addQuery("state", "submitted"); gA.query(); gA.next();
+    gA.setValue("adviser", adv1); gA.setValue("state", "under_adviser_review");
+    var ok = Boolean(gA.update());
+    stepResult.setOutputMessage(JSON.stringify({ actor: gs.getUserName(), appAId: gA.getUniqueValue(), movedToReview: ok }));
+    if (ok) stepResult.setSuccess(); else stepResult.setFailed();
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>11dbf5a9833c13103bd6c7b6feaad3fd</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:28</sys_created_on><sys_id>5ddbf5a9833c13103bd6c7b6feaad3fe</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:28</sys_updated_on><value>cb9a8ded837413103bd6c7b6feaad3d7</value><variable display_value="User">586e2c4253e0220002c6435723dc3415</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>11db39a9833c13103bd6c7b6feaad311</document_key><order>100</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:28</sys_created_on><sys_id>d9db39a9833c13103bd6c7b6feaad312</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:28</sys_updated_on><value>3.1</value><variable display_value="Jasmine version">42f2564b73031300440211d8faf6a777</variable></sys_variable_value>
+<sys_variable_value><document>sys_atf_step</document><document_key>11db39a9833c13103bd6c7b6feaad311</document_key><order>200</order><sys_class_name>sys_variable_value</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-26 17:02:28</sys_created_on><sys_id>15db39a9833c13103bd6c7b6feaad313</sys_id><sys_mod_count>1</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-26 17:02:28</sys_updated_on><value>(function(outputs, steps, params, stepResult, assertEqual) {
+    var reqOther1 = "34aa012183b413103bd6c7b6feaad36c";
+    var gP = new GlideRecordSecure("x_2320703_internma_profile"); gP.addQuery("user", gs.getUserID()); gP.query(); gP.next();
+    var gA = new GlideRecordSecure("x_2320703_internma_app"); gA.addQuery("student", gP.getUniqueValue()); gA.query(); gA.next();
+    var eProhib = new GlideRecordSecure("x_2320703_internma_evidence");
+    eProhib.initialize(); eProhib.setValue("application", gA.getUniqueValue()); eProhib.setValue("requirement", reqOther1); eProhib.setValue("submitted_notes", "Prohibited state");
+    var eid = String(eProhib.insert() || "");
+    var ok = !eid &amp;&amp; eProhib.isActionAborted();
+    stepResult.setOutputMessage(JSON.stringify({ actor: gs.getUserName(), appState: String(gA.getValue("state")), evProhibitedStateBlocked: ok, eid: eid }));
+    if (ok) stepResult.setSuccess(); else stepResult.setFailed();
+})(outputs, steps, params, stepResult, assertEqual);</value><variable display_value="Test script">989d9e235324220002c6435723dc3484</variable></sys_variable_value>
+</unload>

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<unload unload_date="2026-11-29 12:14:30">
+<sys_remote_update_set action="INSERT_OR_UPDATE">
+<application display_value="Global">global</application>
+<application_name>Global</application_name>
+<application_scope>global</application_scope>
+<application_version/>
+<collisions/>
+<commit_date/>
+<deleted/>
+<description>InternMatch AI M3-11 (M3-AUD-01): Global Before Business Rules protecting verified x_2320703_internma_evidence attachments and attachment content.</description>
+<inserted/>
+<name>IM_M3_Global_Attachment_Guard_v1</name>
+<origin_sys_id>585944e28374d7103bd6c7b6feaad327</origin_sys_id>
+<parent/>
+<release_date/>
+<remote_base_update_set/>
+<remote_parent_id/>
+<remote_sys_id>585944e28374d7103bd6c7b6feaad327</remote_sys_id>
+<state>loaded</state>
+<summary/>
+<sys_class_name>sys_remote_update_set</sys_class_name>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-29 11:16:04</sys_created_on>
+<sys_id>585944e28374d7103bd6c7b6feaad327</sys_id>
+<sys_mod_count>1</sys_mod_count>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-29 11:25:25</sys_updated_on>
+<update_guid>585944e28374d7103bd6c7b6feaad327</update_guid>
+<update_guid_history/>
+<update_set/>
+<updated/>
+</sys_remote_update_set>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application>global</application>
+<category>customer</category>
+<comments></comments>
+<name>sys_script_145944e28374d7103bd6c7b6feaad32d</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_script"&gt;&lt;sys_script action="INSERT_OR_UPDATE"&gt;&lt;abort_action&gt;false&lt;/abort_action&gt;&lt;access&gt;package_private&lt;/access&gt;&lt;action_delete&gt;true&lt;/action_delete&gt;&lt;action_insert&gt;true&lt;/action_insert&gt;&lt;action_query&gt;false&lt;/action_query&gt;&lt;action_update&gt;true&lt;/action_update&gt;&lt;active&gt;true&lt;/active&gt;&lt;add_message&gt;false&lt;/add_message&gt;&lt;advanced&gt;true&lt;/advanced&gt;&lt;change_fields&gt;false&lt;/change_fields&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;collection&gt;sys_attachment&lt;/collection&gt;&lt;condition&gt;current.table_name == 'x_2320703_internma_evidence' || (previous &amp;amp;&amp;amp; previous.table_name == 'x_2320703_internma_evidence')&lt;/condition&gt;&lt;description&gt;M3-11 (M3-AUD-01): Blocks attachment insert, metadata update, rename, reassociation (current or previous parent), and deletion on verified x_2320703_internma_evidence records. Fail-closed on lookup error.&lt;/description&gt;&lt;execute_function&gt;false&lt;/execute_function&gt;&lt;filter_condition/&gt;&lt;is_rest&gt;false&lt;/is_rest&gt;&lt;message/&gt;&lt;name&gt;IM - Protect Verified Evidence Attachmen&lt;/name&gt;&lt;order&gt;50&lt;/order&gt;&lt;priority&gt;100&lt;/priority&gt;&lt;rest_method/&gt;&lt;rest_method_text/&gt;&lt;rest_service/&gt;&lt;rest_service_text/&gt;&lt;rest_variables/&gt;&lt;role_conditions/&gt;&lt;script&gt;&lt;![CDATA[(function executeRule(current, previous /*null when async*/) {
+    var EV_TABLE = 'x_2320703_internma_evidence';
+    var currTable = String(current.getValue('table_name') || '');
+    var prevTable = previous ? String(previous.getValue('table_name') || '') : '';
+    if (currTable !== EV_TABLE &amp;&amp; prevTable !== EV_TABLE) {
+        return;
+    }
+
+    function isVerifiedFailClosed(evId) {
+        if (!evId) return true;
+        try {
+            var ev = new GlideRecord(EV_TABLE);
+            if (!ev.get(evId)) return true;
+            var v = String(ev.getValue('verified') || '');
+            return v === '1' || v === 'true';
+        } catch (ex) {
+            gs.warn('[IM-ATT-GUARD] Fail-closed on evidence lookup error: ' + String(ex));
+            return true;
+        }
+    }
+
+    var currId = String(current.getValue('table_sys_id') || '');
+    var prevId = previous ? String(previous.getValue('table_sys_id') || '') : '';
+    var blocked = (currTable === EV_TABLE &amp;&amp; isVerifiedFailClosed(currId)) ||
+                  (prevTable === EV_TABLE &amp;&amp; isVerifiedFailClosed(prevId));
+
+    if (blocked) {
+        gs.addErrorMessage('Attachments on verified Application Evidence are locked and cannot be added, modified, reassociated, or deleted until an authorized adviser clears Verified = false.');
+        current.setAbortAction(true);
+    }
+})(current, previous);]]&gt;&lt;/script&gt;&lt;sys_class_name&gt;sys_script&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-11-29 11:16:04&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;145944e28374d7103bd6c7b6feaad32d&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;IM - Protect Verified Evidence Attachmen&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_145944e28374d7103bd6c7b6feaad32d&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-11-29 11:16:04&lt;/sys_updated_on&gt;&lt;template/&gt;&lt;when&gt;before&lt;/when&gt;&lt;/sys_script&gt;&lt;sys_translated_text action="delete_multiple" query="documentkey=145944e28374d7103bd6c7b6feaad32d"/&gt;&lt;/record_update&gt;</payload>
+<payload_hash>1426319963</payload_hash>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-29 11:16:04</sys_created_on>
+<sys_id>1c5944e28374d7103bd6c7b6feaad358</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a22704ee620000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-29 11:16:04</sys_updated_on>
+<table>sys_attachment</table>
+<target_name>IM - Protect Verified Evidence Attachmen</target_name>
+<type>Business Rule</type>
+<update_domain>global</update_domain>
+<update_guid>905944e29474d71049b929687491d058</update_guid>
+<update_guid_history>905944e29474d71049b929687491d058:1426319963</update_guid_history>
+<view></view>
+<remote_update_set display_value="IM_M3_Global_Attachment_Guard_v1">585944e28374d7103bd6c7b6feaad327</remote_update_set>
+<update_set display_value=""/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application>global</application>
+<category>customer</category>
+<comments></comments>
+<name>sys_script_dc5944e28374d7103bd6c7b6feaad35a</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_script"&gt;&lt;sys_script action="INSERT_OR_UPDATE"&gt;&lt;abort_action&gt;false&lt;/abort_action&gt;&lt;access&gt;package_private&lt;/access&gt;&lt;action_delete&gt;true&lt;/action_delete&gt;&lt;action_insert&gt;true&lt;/action_insert&gt;&lt;action_query&gt;false&lt;/action_query&gt;&lt;action_update&gt;true&lt;/action_update&gt;&lt;active&gt;true&lt;/active&gt;&lt;add_message&gt;false&lt;/add_message&gt;&lt;advanced&gt;true&lt;/advanced&gt;&lt;change_fields&gt;false&lt;/change_fields&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;collection&gt;sys_attachment_doc&lt;/collection&gt;&lt;condition/&gt;&lt;description&gt;M3-11 (M3-AUD-01): Blocks attachment content (sys_attachment_doc) insert, update, delete, and reassociation for verified x_2320703_internma_evidence attachments. Zero impact on unrelated platform attachments.&lt;/description&gt;&lt;execute_function&gt;false&lt;/execute_function&gt;&lt;filter_condition/&gt;&lt;is_rest&gt;false&lt;/is_rest&gt;&lt;message/&gt;&lt;name&gt;IM - Protect Verified Evidence Attachmen&lt;/name&gt;&lt;order&gt;50&lt;/order&gt;&lt;priority&gt;100&lt;/priority&gt;&lt;rest_method/&gt;&lt;rest_method_text/&gt;&lt;rest_service/&gt;&lt;rest_service_text/&gt;&lt;rest_variables/&gt;&lt;role_conditions/&gt;&lt;script&gt;&lt;![CDATA[(function executeRule(current, previous /*null when async*/) {
+    var EV_TABLE = 'x_2320703_internma_evidence';
+
+    function isVerifiedEvidenceAttachment(attId) {
+        if (!attId) return false;
+        var att = new GlideRecord('sys_attachment');
+        if (!att.get(attId)) return false;
+        if (String(att.getValue('table_name') || '') !== EV_TABLE) return false;
+        var evId = String(att.getValue('table_sys_id') || '');
+        if (!evId) return true;
+        try {
+            var ev = new GlideRecord(EV_TABLE);
+            if (!ev.get(evId)) return true;
+            var v = String(ev.getValue('verified') || '');
+            return v === '1' || v === 'true';
+        } catch (ex) {
+            gs.warn('[IM-ATTDOC-GUARD] Fail-closed on evidence lookup error: ' + String(ex));
+            return true;
+        }
+    }
+
+    var currAttId = String(current.getValue('sys_attachment') || '');
+    var prevAttId = previous ? String(previous.getValue('sys_attachment') || '') : '';
+    var blocked = isVerifiedEvidenceAttachment(currAttId) ||
+                  (prevAttId &amp;&amp; prevAttId !== currAttId &amp;&amp; isVerifiedEvidenceAttachment(prevAttId));
+
+    if (blocked) {
+        gs.addErrorMessage('Attachment content on verified Application Evidence is locked until an authorized adviser clears Verified = false.');
+        current.setAbortAction(true);
+    }
+})(current, previous);]]&gt;&lt;/script&gt;&lt;sys_class_name&gt;sys_script&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-11-29 11:16:04&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;dc5944e28374d7103bd6c7b6feaad35a&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;IM - Protect Verified Evidence Attachmen&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_dc5944e28374d7103bd6c7b6feaad35a&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-11-29 11:16:04&lt;/sys_updated_on&gt;&lt;template/&gt;&lt;when&gt;before&lt;/when&gt;&lt;/sys_script&gt;&lt;sys_translated_text action="delete_multiple" query="documentkey=dc5944e28374d7103bd6c7b6feaad35a"/&gt;&lt;/record_update&gt;</payload>
+<payload_hash>-438130284</payload_hash>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-29 11:16:04</sys_created_on>
+<sys_id>905944e28374d7103bd6c7b6feaad36d</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a22704eeba0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-29 11:16:04</sys_updated_on>
+<table>sys_attachment_doc</table>
+<target_name>IM - Protect Verified Evidence Attachmen</target_name>
+<type>Business Rule</type>
+<update_domain>global</update_domain>
+<update_guid>585944e26774d710d2e529cc26284d6c</update_guid>
+<update_guid_history>585944e26774d710d2e529cc26284d6c:-438130284</update_guid_history>
+<view></view>
+<remote_update_set display_value="IM_M3_Global_Attachment_Guard_v1">585944e28374d7103bd6c7b6feaad327</remote_update_set>
+<update_set display_value=""/>
+</sys_update_xml>
+</unload>
