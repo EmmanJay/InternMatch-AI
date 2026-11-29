@@ -43,20 +43,222 @@ InternMatchEligibilityService.prototype = {
 
     getConfirmedCount: function (placementSysId, excludeAppSysId) {
         if (!placementSysId) return 0;
-        var gr = new GlideRecord(this.APP_TABLE);
-        gr.addQuery('placement', placementSysId);
-        gr.addQuery('state', 'placement_confirmed');
-        gr.addQuery('placement_outcome', '!=', 'not_placed');
-        gr.addQuery('placement_outcome', '!=', 'completed');
+        var ga = new GlideAggregate(this.APP_TABLE);
+        ga.addQuery('placement', placementSysId);
+        ga.addQuery('state', 'placement_confirmed');
+        ga.addQuery('placement_outcome', '!=', 'not_placed');
+        ga.addQuery('placement_outcome', '!=', 'completed');
         if (excludeAppSysId) {
-            gr.addQuery('sys_id', '!=', excludeAppSysId);
+            ga.addQuery('sys_id', '!=', excludeAppSysId);
         }
-        gr.query();
-        var count = 0;
-        while (gr.next()) {
-            count++;
+        ga.addAggregate('COUNT');
+        ga.query();
+        return ga.next() ? (parseInt(String(ga.getAggregate('COUNT') || '0'), 10) || 0) : 0;
+    },
+
+    _getConfirmedCountMap: function (placementSysIds, excludeAppSysId) {
+        var counts = {};
+        if (!placementSysIds || placementSysIds.length === 0) return counts;
+        var ga = new GlideAggregate(this.APP_TABLE);
+        ga.addQuery('placement', 'IN', placementSysIds.join(','));
+        ga.addQuery('state', 'placement_confirmed');
+        ga.addQuery('placement_outcome', '!=', 'not_placed');
+        ga.addQuery('placement_outcome', '!=', 'completed');
+        if (excludeAppSysId) {
+            ga.addQuery('sys_id', '!=', excludeAppSysId);
         }
-        return count;
+        ga.addAggregate('COUNT');
+        ga.groupBy('placement');
+        ga.query();
+        while (ga.next()) {
+            var pid = String(ga.getValue('placement') || '');
+            if (pid) {
+                counts[pid] = parseInt(String(ga.getAggregate('COUNT') || '0'), 10) || 0;
+            }
+        }
+        return counts;
+    },
+
+    _evaluateOneWithContext: function (profileCtx, placementData, confirmedCount, mandatoryReqs, today) {
+        var missing = [];
+        if (placementData.approvalStatus !== 'approved' || !placementData.isActive) {
+            missing.push('Internship placement is not approved and active.');
+        }
+
+        if (!placementData.deadline || placementData.deadline < today) {
+            missing.push('Application deadline has passed.');
+        }
+
+        var remainingCapacity = Math.max(0, placementData.capacity - confirmedCount);
+        if (placementData.capacity > 0 && remainingCapacity <= 0) {
+            missing.push('Placement capacity has been reached.');
+        }
+
+        if (placementData.requiredProgramLower && profileCtx.studentProgram.indexOf(placementData.requiredProgramLower) === -1) {
+            missing.push('Required academic program not met: ' + placementData.requiredProgramRaw);
+        }
+
+        if (placementData.minYear > 0 && profileCtx.studentYear < placementData.minYear) {
+            missing.push('Minimum year level not met (required: ' + placementData.minYear + ').');
+        }
+
+        for (var r = 0; r < mandatoryReqs.length; r++) {
+            var req = mandatoryReqs[r];
+            if (req.reqType === 'year_level' && req.minVal) {
+                var reqMinYear = parseInt(req.minVal, 10);
+                if (!isNaN(reqMinYear) && profileCtx.studentYear < reqMinYear) {
+                    missing.push('Mandatory requirement unmet: ' + req.reqName + ' (min year ' + reqMinYear + ').');
+                }
+            } else if (req.reqType === 'program' && req.minVal) {
+                if (profileCtx.studentProgram.indexOf(req.minVal.toLowerCase()) === -1) {
+                    missing.push('Mandatory requirement unmet: ' + req.reqName + ' (program ' + req.minVal + ').');
+                }
+            } else if (req.reqType === 'skill' && req.minVal) {
+                var reqTokens = this._normalizeTokens(req.minVal);
+                for (var i = 0; i < reqTokens.length; i++) {
+                    var tok = reqTokens[i];
+                    if (profileCtx.studentSkills.indexOf(tok) === -1 && profileCtx.studentSkillsBlob.indexOf(tok) === -1) {
+                        missing.push('Mandatory skill unmet: ' + req.reqName + ' (' + tok + ').');
+                    }
+                }
+            }
+        }
+
+        return {
+            eligible: missing.length === 0,
+            missingRequirements: missing,
+            placementId: placementData.sys_id,
+            profileId: profileCtx.profileId,
+            remainingCapacity: remainingCapacity,
+        };
+    },
+
+    /**
+     * Additive batch eligibility evaluator.
+     * Loads student profile once, placements once, confirmed counts once (GlideAggregate),
+     * and mandatory requirements once per bounded chunk, preserving exact checkEligibility() parity.
+     */
+    checkEligibilityBatch: function (profileSysId, placementSysIds, excludeAppSysId) {
+        var resultMap = {};
+        if (!placementSysIds || !placementSysIds.length) {
+            return resultMap;
+        }
+
+        // Deduplicate & normalize requested IDs while preserving unique keys
+        var uniqueIds = [];
+        var seen = {};
+        for (var i = 0; i < placementSysIds.length; i++) {
+            var rawId = String(placementSysIds[i] || '').trim();
+            if (rawId && !seen[rawId]) {
+                seen[rawId] = true;
+                uniqueIds.push(rawId);
+            }
+        }
+        if (uniqueIds.length === 0) {
+            return resultMap;
+        }
+
+        var profileGr = new GlideRecord(this.PROFILE_TABLE);
+        if (!profileSysId || !profileGr.get(profileSysId)) {
+            for (var nf = 0; nf < uniqueIds.length; nf++) {
+                resultMap[uniqueIds[nf]] = {
+                    eligible: false,
+                    missingRequirements: ['Student profile record not found.'],
+                    placementId: uniqueIds[nf],
+                    profileId: profileSysId || '',
+                    remainingCapacity: 0,
+                };
+            }
+            return resultMap;
+        }
+
+        if (!this._canAccessProfile(profileGr)) {
+            for (var ad = 0; ad < uniqueIds.length; ad++) {
+                resultMap[uniqueIds[ad]] = {
+                    eligible: false,
+                    missingRequirements: ['Access denied for requested student profile.'],
+                    placementId: uniqueIds[ad],
+                    profileId: '',
+                    remainingCapacity: 0,
+                };
+            }
+            return resultMap;
+        }
+
+        var profileCtx = {
+            profileId: String(profileSysId),
+            studentProgram: String(profileGr.getValue('program') || '').trim().toLowerCase(),
+            studentYear: parseInt(String(profileGr.getValue('year_level') || '0'), 10),
+            studentSkills: this._normalizeTokens(profileGr.getValue('skills')),
+            studentSkillsBlob: String(profileGr.getValue('skills') || '').toLowerCase(),
+        };
+        var today = String(new GlideDateTime().getValue() || '').substring(0, 10);
+
+        // Process in bounded chunks of 100 to avoid oversized IN clauses
+        var CHUNK = 100;
+        for (var start = 0; start < uniqueIds.length; start += CHUNK) {
+            var chunkIds = uniqueIds.slice(start, start + CHUNK);
+            var plcMap = {};
+
+            var plcGr = new GlideRecord(this.PLACEMENT_TABLE);
+            plcGr.addQuery('sys_id', 'IN', chunkIds.join(','));
+            plcGr.query();
+            while (plcGr.next()) {
+                var pid = plcGr.getUniqueValue();
+                var reqProgRaw = String(plcGr.getValue('program_required') || '');
+                plcMap[pid] = {
+                    sys_id: pid,
+                    approvalStatus: String(plcGr.getValue('approval_status') || ''),
+                    isActive: plcGr.getValue('active') == '1' || plcGr.getValue('active') === 'true',
+                    deadline: String(plcGr.getValue('deadline') || ''),
+                    capacity: parseInt(String(plcGr.getValue('capacity') || '0'), 10),
+                    requiredProgramRaw: reqProgRaw,
+                    requiredProgramLower: reqProgRaw.trim().toLowerCase(),
+                    minYear: parseInt(String(plcGr.getValue('min_year_level') || '1'), 10),
+                };
+            }
+
+            var confirmedMap = this._getConfirmedCountMap(chunkIds, excludeAppSysId);
+
+            var reqMap = {};
+            var reqGr = new GlideRecord(this.REQ_TABLE);
+            reqGr.addQuery('placement', 'IN', chunkIds.join(','));
+            reqGr.addQuery('mandatory', true);
+            reqGr.query();
+            while (reqGr.next()) {
+                var rPid = String(reqGr.getValue('placement') || '');
+                if (!rPid) continue;
+                if (!reqMap[rPid]) reqMap[rPid] = [];
+                reqMap[rPid].push({
+                    reqName: String(reqGr.getValue('name') || 'Mandatory requirement'),
+                    reqType: String(reqGr.getValue('requirement_type') || 'other'),
+                    minVal: String(reqGr.getValue('min_value') || '').trim(),
+                });
+            }
+
+            for (var c = 0; c < chunkIds.length; c++) {
+                var id = chunkIds[c];
+                if (!plcMap[id]) {
+                    resultMap[id] = {
+                        eligible: false,
+                        missingRequirements: ['Internship placement record not found.'],
+                        placementId: id,
+                        profileId: profileCtx.profileId,
+                        remainingCapacity: 0,
+                    };
+                } else {
+                    resultMap[id] = this._evaluateOneWithContext(
+                        profileCtx,
+                        plcMap[id],
+                        confirmedMap[id] || 0,
+                        reqMap[id] || [],
+                        today
+                    );
+                }
+            }
+        }
+
+        return resultMap;
     },
 
     checkEligibility: function (profileSysId, placementSysId, excludeAppSysId) {
@@ -172,21 +374,36 @@ InternMatchEligibilityService.prototype = {
             return [];
         }
 
-        var results = [];
+        var rows = [];
+        var pids = [];
         var placementGr = new GlideRecord(this.PLACEMENT_TABLE);
         placementGr.addQuery('approval_status', 'approved');
         placementGr.addQuery('active', true);
         placementGr.orderBy('deadline');
+        placementGr.orderBy('sys_id');
         placementGr.query();
 
         while (placementGr.next()) {
             var pid = placementGr.getUniqueValue();
-            var check = this.checkEligibility(profileSysId, pid);
-            results.push({
+            pids.push(pid);
+            rows.push({
                 placement_sys_id: pid,
                 title: String(placementGr.getValue('title') || ''),
                 organization: String(placementGr.getValue('organization') || ''),
                 deadline: String(placementGr.getValue('deadline') || ''),
+            });
+        }
+
+        var batchMap = this.checkEligibilityBatch(profileSysId, pids);
+        var results = [];
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var check = batchMap[r.placement_sys_id] || { eligible: false, missingRequirements: [], remainingCapacity: 0 };
+            results.push({
+                placement_sys_id: r.placement_sys_id,
+                title: r.title,
+                organization: r.organization,
+                deadline: r.deadline,
                 eligible: check.eligible,
                 missingRequirements: check.missingRequirements,
                 remainingCapacity: check.remainingCapacity,

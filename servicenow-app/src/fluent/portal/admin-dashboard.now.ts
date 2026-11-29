@@ -111,26 +111,36 @@ export const imAdminDashboardWidget = SPWidget({
     return;
   }
 
-  function countTable(tableName, queryFn) {
-    var gr = new GlideRecordSecure(tableName);
-    if (queryFn) queryFn(gr);
-    gr.query();
-    var c = 0;
-    while (gr.next()) c++;
-    return c;
+  // Explicit institutional admin guard precedes all GlideAggregate queries
+  // (GlideAggregate does not evaluate row-level ACLs; admin role has full read ACL on all 6 tables).
+  function countAggregate(tableName, queryFn) {
+    if (!isAdmin) return 0;
+    var ga = new GlideAggregate(tableName);
+    if (queryFn) queryFn(ga);
+    ga.addAggregate('COUNT');
+    ga.query();
+    return ga.next() ? (parseInt(String(ga.getAggregate('COUNT') || '0'), 10) || 0) : 0;
   }
 
-  var totalProfiles = countTable('${TABLES.PROFILE}');
-  var approvedPlacements = countTable('${TABLES.PLACEMENT}', function(g) {
+  var totalProfiles = countAggregate('${TABLES.PROFILE}');
+  var approvedPlacements = countAggregate('${TABLES.PLACEMENT}', function(g) {
     g.addQuery('approval_status', 'approved');
     g.addQuery('active', true);
   });
-  var pendingAdviser = countTable('${TABLES.APPLICATION}', function(g) {
-    g.addQuery('state', 'under_adviser_review');
-  });
-  var confirmedPlacements = countTable('${TABLES.APPLICATION}', function(g) {
-    g.addQuery('state', 'placement_confirmed');
-  });
+
+  // Single grouped aggregate query replaces 10 separate application-state scans
+  var stateMap = {};
+  var stateGa = new GlideAggregate('${TABLES.APPLICATION}');
+  stateGa.addAggregate('COUNT');
+  stateGa.groupBy('state');
+  stateGa.query();
+  while (stateGa.next()) {
+    var stKey = String(stateGa.getValue('state') || '');
+    stateMap[stKey] = parseInt(String(stateGa.getAggregate('COUNT') || '0'), 10) || 0;
+  }
+
+  var pendingAdviser = stateMap['under_adviser_review'] || 0;
+  var confirmedPlacements = stateMap['placement_confirmed'] || 0;
 
   data.kpis = [
     { label: 'Registered Student Profiles', value: totalProfiles },
@@ -155,18 +165,18 @@ export const imAdminDashboardWidget = SPWidget({
     data.stateCounts.push({
       state: st.state,
       label: st.label,
-      count: countTable('${TABLES.APPLICATION}', function(g) { g.addQuery('state', st.state); })
+      count: stateMap[st.state] || 0
     });
   }
 
-  data.diagnostics.unassignedApps = countTable('${TABLES.APPLICATION}', function(g) {
+  data.diagnostics.unassignedApps = countAggregate('${TABLES.APPLICATION}', function(g) {
     g.addNullQuery('adviser');
     g.addQuery('state', 'IN', 'submitted,under_adviser_review,awaiting_information');
   });
-  data.diagnostics.extractionFailures = countTable('${TABLES.PROFILE}', function(g) {
+  data.diagnostics.extractionFailures = countAggregate('${TABLES.PROFILE}', function(g) {
     g.addQuery('extraction_status', 'failed');
   });
-  data.diagnostics.matchingFailures = countTable('${TABLES.RECOMMENDATION}', function(g) {
+  data.diagnostics.matchingFailures = countAggregate('${TABLES.RECOMMENDATION}', function(g) {
     g.addQuery('status', 'failed');
   });
 })();`,
