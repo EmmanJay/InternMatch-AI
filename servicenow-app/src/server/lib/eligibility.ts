@@ -1,4 +1,4 @@
-import { GlideRecord } from '@servicenow/glide'
+import { GlideAggregate, GlideRecord } from '@servicenow/glide'
 import { APP_STATE, PLACEMENT_APPROVAL, PLACEMENT_OUTCOME, TABLES } from './constants.ts'
 import { isTruthy, todayUtcDateString } from './auth.ts'
 
@@ -20,20 +20,17 @@ function normalizeTokens(raw: string): string[] {
 
 export function getConfirmedCountForPlacement(placementId: string, excludeAppId?: string): number {
     if (!placementId) return 0
-    const gr = new GlideRecord(TABLES.APPLICATION)
-    gr.addQuery('placement', placementId)
-    gr.addQuery('state', APP_STATE.PLACEMENT_CONFIRMED)
-    gr.addQuery('placement_outcome', '!=', PLACEMENT_OUTCOME.NOT_PLACED)
-    gr.addQuery('placement_outcome', '!=', PLACEMENT_OUTCOME.COMPLETED)
+    const ga = new GlideAggregate(TABLES.APPLICATION)
+    ga.addQuery('placement', '=', placementId)
+    ga.addQuery('state', '=', APP_STATE.PLACEMENT_CONFIRMED)
+    ga.addQuery('placement_outcome', '!=', PLACEMENT_OUTCOME.NOT_PLACED)
+    ga.addQuery('placement_outcome', '!=', PLACEMENT_OUTCOME.COMPLETED)
     if (excludeAppId) {
-        gr.addQuery('sys_id', '!=', excludeAppId)
+        ga.addQuery('sys_id', '!=', excludeAppId)
     }
-    gr.query()
-    let count = 0
-    while (gr.next()) {
-        count++
-    }
-    return count
+    ga.addAggregate('COUNT', 'sys_id')
+    ga.query()
+    return ga.next() ? parseInt(String(ga.getAggregate('COUNT', 'sys_id') || '0'), 10) || 0 : 0
 }
 
 export function evaluateEligibility(

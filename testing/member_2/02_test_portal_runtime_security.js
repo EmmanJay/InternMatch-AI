@@ -223,9 +223,13 @@
                 submittedNotes: 'Uploaded transcript for awaiting_information',
             });
             var createdEvId = '';
-            for (var a = 0; a < evCreate.applications.length; a++) {
-                if (evCreate.applications[a].sys_id === bAppId && evCreate.applications[a].evidence.length > 0) {
-                    createdEvId = evCreate.applications[a].evidence[0].sys_id;
+            if (evCreate.detailData && evCreate.detailData.evidence && evCreate.detailData.evidence.length > 0) {
+                createdEvId = evCreate.detailData.evidence[0].sys_id;
+            } else {
+                for (var a = 0; a < evCreate.applications.length; a++) {
+                    if (evCreate.applications[a].sys_id === bAppId && evCreate.applications[a].evidence && evCreate.applications[a].evidence.length > 0) {
+                        createdEvId = evCreate.applications[a].evidence[0].sys_id;
+                    }
                 }
             }
             assert('M2-RT-EV-03', !evCreate.errorMsg && Boolean(createdEvId), 'Authorized evidence created on awaiting_information app: ' + createdEvId);
@@ -286,12 +290,16 @@
             for (var k = 0; k < adv1.applications.length; k++) {
                 if (adv1.applications[k].sys_id === bAppId) {
                     seesBApp = true;
-                    if (adv1.applications[k].evidence.length > 0 && adv1.applications[k].evidence[0].attachments.length > 0) {
-                        seesEvAtt = true;
-                    }
                 }
             }
-            assert('M2-RT-ADV-01', adv1.authorized && seesBApp && seesEvAtt, 'Assigned Adviser 1 sees Student B app + submitted evidence attachment');
+            if (seesBApp) {
+                var advDet = runWidgetServerScript('im-adviser-review', { action: 'loadReviewDetails', appId: bAppId });
+                var evList = (advDet.detailData && advDet.detailData.evidence) || [];
+                if (evList.length > 0 && evList[0].attachments && evList[0].attachments.length > 0) {
+                    seesEvAtt = true;
+                }
+            }
+            assert('M2-RT-ADV-01', adv1.authorized && seesBApp && seesEvAtt, 'Assigned Adviser 1 sees Student B app + lazy-loaded submitted evidence attachment');
         });
 
         withUser(adviser2Id, function () {

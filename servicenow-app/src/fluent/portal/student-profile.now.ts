@@ -312,6 +312,9 @@ export const imStudentProfileWidget = SPWidget({
           c.successMsg = c.data.successMsg || 'Profile saved successfully.';
         }
       }
+    }, function() {
+      c.saving = false;
+      c.data.errorMsg = 'Network error while saving profile. Please try again.';
     });
   };
 
@@ -349,6 +352,11 @@ export const imStudentProfileWidget = SPWidget({
     c.uploading = true;
 
     var reader = new FileReader();
+    reader.onerror = function() {
+      c.uploading = false;
+      c.data.errorMsg = 'Unable to read the selected PDF file.';
+      $scope.$applyAsync();
+    };
     reader.onload = function(evt) {
       var dataUrl = String(evt.target.result || '');
       var idx = dataUrl.indexOf('base64,');
@@ -368,6 +376,9 @@ export const imStudentProfileWidget = SPWidget({
             c.successMsg = c.data.successMsg || 'Resume PDF uploaded and linked to your profile.';
           }
         }
+      }, function() {
+        c.uploading = false;
+        c.data.errorMsg = 'Network error while uploading resume PDF. Please try again.';
       });
     };
     reader.readAsDataURL(c.selectedFile);
@@ -390,6 +401,9 @@ export const imStudentProfileWidget = SPWidget({
           c.successMsg = c.data.successMsg || 'Attachment removed.';
         }
       }
+    }, function() {
+      c.removingId = '';
+      c.data.errorMsg = 'Network error while removing attachment. Please try again.';
     });
   };
 };`,

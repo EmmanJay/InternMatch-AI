@@ -1,7 +1,7 @@
 # MEMBER 3 — HANDOFF CHECKLIST AND INTEGRATION CONTRACT
 
 - **Member:** 3 (Workflow & Security — Manual PDI Implementation by Kean; SDK Reconciliation, Verification, Disaster Recovery & Local Phase F Finalization by Emman)
-- **Local Integration Branch:** `recovery/member-3` (stacked from preserved `main` `ac83132ac912a3c668f6cfba9cc4d01434cbcadd`)
+- **Local Integration Branch:** `feature/workflow-security` *(non-destructively renamed from `recovery/member-3` at `a078c50cc3cbe622ca888fde618cb18e913fce7c`; stacked from preserved `main` `ac83132ac912a3c668f6cfba9cc4d01434cbcadd`)*
 - **GitHub Remote Integration:** **DEFERRED** (per Local-First Development Masterplan; remote reconnection, push, PR, and merge into `main` are deferred until GitHub access is authorized)
 - **PDI Scope:** `x_2320703_internma` (`sys_id: d9a1a8db960f45ce9069ceacb22ba990`, `https://dev488399.service-now.com`, SDK `4.14.3`)
 - **Date:** `2026-11-30`
@@ -30,10 +30,10 @@
 - **Consent & Failure Contract:** Extraction must respect `consent_given = true`, write structured JSON to `extracted_data_json`, update `extraction_status` / `extraction_error` / `last_extracted_at`, and never auto-approve applications or confirm placements.
 - **Matching Contract:** Store validated recommendations in `x_2320703_internma_rec` via `InternMatchEligibilityService.saveValidatedRecommendation()`; portal automatically switches from mock preview to live recommendations.
 
-### 2.2 Next Authorized Phases (Stacked Locally Until GitHub Integration)
-1. **Local Phase 2 (`feature/portal-performance`):** Portal performance optimization starting from root [`PORTAL_PERFORMANCE_AUDIT.md`](../../PORTAL_PERFORMANCE_AUDIT.md).
-2. **Local Phase 3 (`feature/section-assignment`):** Academic year/semester, section-based automatic adviser assignment with manual fallback/reassignment, and scoped institutional account management backend.
-3. **Remote Integration (Deferred):** Sequential PRs to `main` for Member 3 → Portal Performance → Section Assignment, followed by **Phase 4 (Rence — Portal Completion)** and **Phase 5 (Jeremiah — AI Integration)**.
+### 2.2 Next Authorized Phases (Strict 3-Branch / 3-PR Separation)
+1. **Local Phase 2 (`feature/portal-performance` — Kean's portal performance initiative, assisted by Project lead + Antigravity):** Portal performance optimization starting from root [`PORTAL_PERFORMANCE_AUDIT.md`](../../PORTAL_PERFORMANCE_AUDIT.md) → Future PR #2: `perf: Portal performance and scalability optimization`.
+2. **Local Phase 3 (`feature/section-assignment` — Project lead's architecture & business logic contribution, assisted by Antigravity):** Academic year/semester, section-based automatic adviser assignment with manual fallback/reassignment, and scoped institutional account management backend → Future PR #3: `feat: Academic architecture and automated adviser assignment`.
+3. **Remote Integration (Deferred):** Sequential history-preserving PRs to `main`: PR #1 `feat: Member 3 workflow and security integration` → PR #2 `perf: Portal performance and scalability optimization` → PR #3 `feat: Academic architecture and automated adviser assignment`, followed by **Phase 4 (Rence — Portal Completion)** and **Phase 5 (Jeremiah — AI Integration)**.
 
 ---
 

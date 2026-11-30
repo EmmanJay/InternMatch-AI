@@ -866,6 +866,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_index'
+                        id: '03b91433f5c24b98b03355ad9f1cd86a'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_app'
+                            col_name_string: 'student,sys_created_on'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '0500b50b4b7a4e4aa3192ab1b4eb2cb4'
                         key: {
@@ -1057,6 +1065,14 @@ declare global {
                                 }
                             }
                             sys_domain: 'global'
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: '0bfa047d9eee48bd9981d277e5435e1d'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_app'
+                            col_name_string: 'placement,state'
                         }
                     },
                     {
@@ -1532,6 +1548,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_index'
+                        id: '20d6db0067ed473493f1ac59288f5586'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_evidence'
+                            col_name_string: 'application,requirement'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '20feb1b8ad844caa9bcb4e5701a9396b'
                         key: {
@@ -1839,6 +1863,14 @@ declare global {
                         id: '316e2b4865ff48d28be1b136e09c3c45'
                         key: {
                             name: 'x_2320703_internma_profile'
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: '317d2315672a45e6aa73b754a4b5ed14'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_req'
+                            col_name_string: 'placement,mandatory'
                         }
                     },
                     {
@@ -3163,6 +3195,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_index'
+                        id: '6d6ad26703924585829040fbcef6f7ed'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_rec'
+                            col_name_string: 'student,score'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '6d6d80eb14f84595bd920be7e7b0777f'
                         key: {
@@ -3288,6 +3328,14 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: '73dd6ef7bdcc4a07b0c40f3b58d03b81'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_app'
+                            col_name_string: 'adviser,sys_updated_on'
                         }
                     },
                     {
@@ -3814,6 +3862,14 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: '8e206784e6a14fcebc4cd85e86ea5582'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_placement'
+                            col_name_string: 'approval_status,active,deadline'
                         }
                     },
                     {
@@ -5591,6 +5647,14 @@ declare global {
                             name: 'x_2320703_internma_req'
                             element: 'description'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: 'e181d71744244ffdafdde4f587a341f9'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_app'
+                            col_name_string: 'state,sys_updated_on'
                         }
                     },
                     {

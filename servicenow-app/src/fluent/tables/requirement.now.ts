@@ -19,6 +19,13 @@ export const x_2320703_internma_req = Table({
         update: true,
         delete: true,
     },
+    index: [
+        {
+            name: 'idx_im_req_plc_mandatory',
+            unique: false,
+            element: ['placement', 'mandatory'],
+        },
+    ],
     schema: {
         placement: ReferenceColumn({
             label: 'Internship Placement',

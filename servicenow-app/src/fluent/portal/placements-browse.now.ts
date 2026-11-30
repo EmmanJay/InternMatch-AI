@@ -37,11 +37,11 @@ export const imPlacementsBrowseWidget = SPWidget({
       </div>
       <div class="im-hero-stat">
         <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-        <div><div class="im-hero-stat-val im-mono">{{c.countEligible()}}</div><div class="im-hero-stat-lbl">Eligible Matches</div></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.stats.eligibleCount || 0}}</div><div class="im-hero-stat-lbl">Eligible Matches</div></div>
       </div>
       <div class="im-hero-stat">
         <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
-        <div><div class="im-hero-stat-val im-mono">{{c.countActiveApps()}}</div><div class="im-hero-stat-lbl">Active Applications</div></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.stats.activeAppCount || 0}}</div><div class="im-hero-stat-lbl">Active Applications</div></div>
       </div>
     </div>
   </div>
@@ -112,22 +112,23 @@ export const imPlacementsBrowseWidget = SPWidget({
         </h3>
         <div class="im-card-sub">Browse active opportunities approved by the institution.</div>
       </div>
-      <span class="im-pill im-pill-neutral im-mono">{{filteredPlacements.length}} shown</span>
+      <span class="im-pill im-pill-neutral im-mono">{{data.pagination ? data.pagination.totalItems : data.placements.length}} matching</span>
     </div>
     <div class="im-toolbar">
       <div class="im-search-wrap">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" class="im-search-bare" ng-model="c.searchText" placeholder="Search by organization, title, or skill..." />
+        <input type="text" class="im-search-bare" ng-model="c.searchText" ng-change="c.onSearchChange()" placeholder="Search by organization, title, or skill..." />
       </div>
       <label class="im-filter-check" ng-if="data.isStudent && data.hasProfile">
-        <input type="checkbox" ng-model="c.eligibleOnly" /> Eligible only
+        <input type="checkbox" ng-model="c.eligibleOnly" ng-change="c.onFilterChange()" /> Eligible only
       </label>
     </div>
     <div class="im-card-body" style="padding:0;">
-      <div class="im-empty" style="border:none;" ng-if="data.placements.length === 0">
-        No approved and active internship placements are currently available.
+      <div class="im-empty" style="border:none;" ng-if="c.loadingList">Loading internship placements...</div>
+      <div class="im-empty" style="border:none;" ng-if="!c.loadingList && data.placements.length === 0">
+        No approved and active internship placements match your current filters.
       </div>
-      <div class="im-plc-row-wrap" ng-repeat="p in filteredPlacements = (data.placements | filter:c.filterPlacement) track by p.sys_id">
+      <div class="im-plc-row-wrap" ng-if="!c.loadingList" ng-repeat="p in data.placements track by p.sys_id">
         <div class="im-list-row im-plc-row">
           <div class="im-row-left">
             <div class="im-org-badge">{{::(p.organization || 'IM').substring(0,2).toUpperCase()}}</div>
@@ -142,7 +143,7 @@ export const imPlacementsBrowseWidget = SPWidget({
           <div class="im-plc-cols">
             <div><span class="im-meta-lbl">Program &amp; Year</span><br /><strong>{{::p.program_required || 'Any'}}</strong> &middot; Yr {{::p.min_year_level}}+</div>
             <div><span class="im-meta-lbl">Deadline</span><br /><strong class="im-mono">{{::p.deadline}}</strong></div>
-            <div><span class="im-meta-lbl">Slots</span><br /><strong class="im-mono">{{::p.remaining_capacity}} / {{::p.capacity}}</strong></div>
+            <div><span class="im-meta-lbl">Slots</span><br /><strong class="im-mono">{{p.remaining_capacity}} / {{::p.capacity}}</strong></div>
           </div>
           <div class="im-row-right">
             <span class="im-pill" ng-if="data.hasProfile" ng-class="p.eligible ? 'im-pill-success' : 'im-pill-danger'">
@@ -157,7 +158,7 @@ export const imPlacementsBrowseWidget = SPWidget({
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </button>
               <span class="im-pill im-pill-primary im-mono" ng-if="p.active_app_number">
-                {{::p.active_app_number}} ({{::p.active_app_state}})
+                {{p.active_app_number}} ({{p.active_app_state}})
               </span>
             </div>
           </div>
@@ -165,6 +166,16 @@ export const imPlacementsBrowseWidget = SPWidget({
         <div class="im-gap-box" style="margin:0 18px 14px;" ng-if="p.missing && p.missing.length > 0">
           <strong>Unmet Requirements:</strong> {{p.missing.join(' ')}}
         </div>
+      </div>
+    </div>
+    <div class="im-pager" ng-if="data.pagination && data.pagination.totalPages > 1" style="display:flex; justify-content:space-between; align-items:center; padding:12px 18px; border-top:1px solid var(--im-border); background:#fafafa; flex-wrap:wrap; gap:10px;">
+      <div class="small text-muted">
+        Page <strong class="im-mono">{{data.pagination.page}}</strong> of <strong class="im-mono">{{data.pagination.totalPages}}</strong>
+        (<span class="im-mono">{{data.pagination.totalItems}}</span> matching)
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-disabled="!data.pagination.hasPrev || c.loadingList" ng-click="c.goToPage(data.pagination.page - 1)">Previous</button>
+        <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-disabled="!data.pagination.hasNext || c.loadingList" ng-click="c.goToPage(data.pagination.page + 1)">Next</button>
       </div>
     </div>
   </div>
@@ -282,38 +293,60 @@ export const imPlacementsBrowseWidget = SPWidget({
 .im-score-lbl { font-size: 10.5px; color: var(--im-text-muted); }
 .im-chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .im-chip { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--im-surface-subtle); border: 1px solid var(--im-border); color: var(--im-text-muted); }`,
-    clientScript: `api.controller = function() {
+    clientScript: `api.controller = function($timeout) {
   var c = this;
-  c.searchText = '';
-  c.eligibleOnly = false;
+  c.searchText = (c.data && c.data.searchText) || '';
+  c.eligibleOnly = Boolean(c.data && c.data.eligibleOnly);
   c.applyingId = '';
   c.applySuccess = '';
+  c.loadingList = false;
+  var searchTimer = null;
+  var listSeq = 0;
 
-  c.countEligible = function() {
-    var list = c.data.placements || [];
-    var n = 0;
-    for (var i = 0; i < list.length; i++) if (list[i].eligible) n++;
-    return n;
+  c.fetchPlacements = function(targetPage) {
+    var reqId = ++listSeq;
+    c.loadingList = true;
+    c.data.errorMsg = '';
+    c.server.get({
+      action: 'loadPlacements',
+      page: targetPage || 1,
+      pageSize: 10,
+      searchText: c.searchText || '',
+      eligibleOnly: Boolean(c.eligibleOnly)
+    }).then(function(resp) {
+      if (reqId !== listSeq) return;
+      c.loadingList = false;
+      if (resp && resp.data) {
+        c.data.placements = resp.data.placements || [];
+        c.data.pagination = resp.data.pagination;
+        c.data.stats = resp.data.stats || c.data.stats;
+        c.data.errorMsg = resp.data.errorMsg || '';
+      }
+    }, function() {
+      if (reqId !== listSeq) return;
+      c.loadingList = false;
+      c.data.errorMsg = 'Unable to load placements right now. Please try again.';
+    });
   };
 
-  c.countActiveApps = function() {
-    var list = c.data.placements || [];
-    var n = 0;
-    for (var i = 0; i < list.length; i++) if (list[i].active_app_number) n++;
-    return n;
+  c.onSearchChange = function() {
+    if (searchTimer) $timeout.cancel(searchTimer);
+    searchTimer = $timeout(function() {
+      c.fetchPlacements(1);
+    }, 300);
   };
 
-  c.filterPlacement = function(p) {
-    if (c.eligibleOnly && !p.eligible) return false;
-    if (!c.searchText) return true;
-    var q = c.searchText.toLowerCase();
-    return (p.title || '').toLowerCase().indexOf(q) !== -1 ||
-           (p.organization || '').toLowerCase().indexOf(q) !== -1 ||
-           (p.skills_required || '').toLowerCase().indexOf(q) !== -1;
+  c.onFilterChange = function() {
+    c.fetchPlacements(1);
+  };
+
+  c.goToPage = function(p) {
+    if (!c.data.pagination || p < 1 || p > c.data.pagination.totalPages) return;
+    c.fetchPlacements(p);
   };
 
   c.apply = function(placement) {
-    if (!placement || !placement.sys_id) return;
+    if (!placement || !placement.sys_id || c.applyingId) return;
     c.applySuccess = '';
     c.data.errorMsg = '';
     c.applyingId = placement.sys_id;
@@ -323,12 +356,21 @@ export const imPlacementsBrowseWidget = SPWidget({
       placementId: placement.sys_id
     }).then(function(resp) {
       c.applyingId = '';
-      if (resp && resp.data) {
-        c.data = resp.data;
-        if (!c.data.errorMsg && c.data.createdAppNumber) {
-          c.applySuccess = 'Application ' + c.data.createdAppNumber + ' submitted for ' + placement.title + '.';
+      var d = resp && resp.data;
+      if (!d) return;
+      if (d.errorMsg) {
+        c.data.errorMsg = d.errorMsg;
+      } else if (d.createdAppNumber) {
+        placement.active_app_number = d.createdAppNumber;
+        placement.active_app_state = d.createdAppState || 'Submitted';
+        if (c.data.stats) {
+          c.data.stats.activeAppCount = (c.data.stats.activeAppCount || 0) + 1;
         }
+        c.applySuccess = 'Application ' + d.createdAppNumber + ' submitted for ' + placement.title + '.';
       }
+    }, function() {
+      c.applyingId = '';
+      c.data.errorMsg = 'Network error while submitting application. Please try again.';
     });
   };
 };`,
@@ -343,6 +385,8 @@ export const imPlacementsBrowseWidget = SPWidget({
   data.recommendationsAreMock = true;
   data.errorMsg = '';
   data.createdAppNumber = '';
+  data.createdAppState = '';
+  data.stats = { eligibleCount: 0, activeAppCount: 0, totalApproved: 0 };
 
   if (!isStudent && !isAdviser && !isAdmin) {
     data.errorMsg = 'Access denied.';
@@ -358,13 +402,15 @@ export const imPlacementsBrowseWidget = SPWidget({
   var profileId = prof ? prof.sys_id : '';
   data.hasProfile = Boolean(profileId);
 
+  // Targeted apply mutation (authoritative checkEligibility + GlideRecordSecure; returns early without full catalog reload)
   if (input && input.action === 'apply' && input.placementId) {
     if (!isStudent && !isAdmin) {
       data.errorMsg = 'Only students can submit internship applications.';
     } else if (!profileId) {
       data.errorMsg = 'Please save your student profile before applying.';
     } else {
-      var check = eligSvc.checkEligibility(profileId, String(input.placementId));
+      var targetPid = String(input.placementId || '').trim();
+      var check = eligSvc.checkEligibility(profileId, targetPid);
       if (!check.eligible) {
         data.errorMsg = 'Application blocked: ' + (check.missingRequirements || []).join(' ');
       } else {
@@ -374,7 +420,7 @@ export const imPlacementsBrowseWidget = SPWidget({
           data.errorMsg = 'You are not authorized to create an application.';
         } else {
           appGr.setValue('student', profileId);
-          appGr.setValue('placement', String(input.placementId));
+          appGr.setValue('placement', targetPid);
           appGr.setValue('state', 'submitted');
           var newId = appGr.insert();
           if (!newId) {
@@ -383,23 +429,41 @@ export const imPlacementsBrowseWidget = SPWidget({
             var readBack = new GlideRecordSecure('${TABLES.APPLICATION}');
             if (readBack.get(newId)) {
               data.createdAppNumber = String(readBack.getValue('number') || newId);
+              data.createdAppState = String(readBack.getDisplayValue('state') || 'Submitted');
             }
           }
         }
       }
     }
+    return;
   }
 
-  // Map active applications for current student
+  // Validate pagination, search, and filter inputs server-side
+  var reqPage = parseInt(String((input && input.page) || '1'), 10);
+  if (isNaN(reqPage) || reqPage < 1) reqPage = 1;
+  var pageSize = parseInt(String((input && input.pageSize) || '10'), 10);
+  if (isNaN(pageSize) || pageSize < 1) pageSize = 10;
+  if (pageSize > 25) pageSize = 25;
+  var searchText = String((input && input.searchText) || '').trim().substring(0, 100);
+  var eligibleOnly = Boolean(input && (input.eligibleOnly === true || input.eligibleOnly === 'true'));
+  var isListOnly = Boolean(input && input.action === 'loadPlacements');
+
+  data.searchText = searchText;
+  data.eligibleOnly = eligibleOnly;
+
+  // Map active applications for current student (bounded to student's own applications)
   var activeAppsByPlacement = {};
+  var activeAppCount = 0;
   if (profileId) {
     var existingApp = new GlideRecordSecure('${TABLES.APPLICATION}');
     existingApp.addQuery('student', profileId);
+    existingApp.addQuery('state', 'IN', 'draft,submitted,under_adviser_review,awaiting_information,approved,placement_confirmed');
     existingApp.query();
     while (existingApp.next()) {
       var st = String(existingApp.getValue('state') || '');
       var out = String(existingApp.getValue('placement_outcome') || 'none');
       if (stateGuard.isActiveApplication(st, out)) {
+        activeAppCount++;
         activeAppsByPlacement[String(existingApp.getValue('placement') || '')] = {
           number: String(existingApp.getValue('number') || ''),
           state: String(existingApp.getDisplayValue('state') || st)
@@ -407,59 +471,261 @@ export const imPlacementsBrowseWidget = SPWidget({
       }
     }
   }
+  data.stats.activeAppCount = activeAppCount;
 
-  // Load approved & active placements via GlideRecordSecure
-  var plcGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
-  plcGr.addQuery('approval_status', 'approved');
-  plcGr.addQuery('active', true);
-  plcGr.orderBy('deadline');
-  plcGr.query();
+  function applyPlacementSearch(gr) {
+    gr.addQuery('approval_status', 'approved');
+    gr.addQuery('active', true);
+    if (searchText) {
+      var qCond = gr.addQuery('title', 'CONTAINS', searchText);
+      qCond.addOrCondition('organization', 'CONTAINS', searchText);
+      qCond.addOrCondition('skills_required', 'CONTAINS', searchText);
+    }
+  }
 
-  while (plcGr.next()) {
-    var pid = plcGr.getUniqueValue();
-    var elig = profileId ? eligSvc.checkEligibility(profileId, pid) : { eligible: false, missingRequirements: [], remainingCapacity: parseInt(String(plcGr.getValue('capacity') || '0'), 10) };
-    var activeApp = activeAppsByPlacement[pid];
-    data.placements.push({
-      sys_id: pid,
-      title: String(plcGr.getValue('title') || ''),
-      organization: String(plcGr.getValue('organization') || ''),
-      description: String(plcGr.getValue('description') || ''),
-      skills_required: String(plcGr.getValue('skills_required') || ''),
-      program_required: String(plcGr.getValue('program_required') || ''),
-      min_year_level: String(plcGr.getValue('min_year_level') || '1'),
-      location: String(plcGr.getValue('location') || ''),
-      deadline: String(plcGr.getDisplayValue('deadline') || ''),
-      capacity: String(plcGr.getValue('capacity') || '1'),
+  function toPlacementSummary(gr, elig, activeApp) {
+    return {
+      sys_id: gr.getUniqueValue(),
+      title: String(gr.getValue('title') || ''),
+      organization: String(gr.getValue('organization') || ''),
+      skills_required: String(gr.getValue('skills_required') || ''),
+      program_required: String(gr.getValue('program_required') || ''),
+      min_year_level: String(gr.getValue('min_year_level') || '1'),
+      location: String(gr.getValue('location') || ''),
+      deadline: String(gr.getDisplayValue('deadline') || ''),
+      capacity: String(gr.getValue('capacity') || '1'),
       remaining_capacity: elig.remainingCapacity,
       eligible: elig.eligible,
       missing: elig.missingRequirements || [],
       active_app_number: activeApp ? activeApp.number : '',
       active_app_state: activeApp ? activeApp.state : ''
-    });
+    };
   }
 
-  // Load real AI recommendations if present; otherwise build clearly marked mock preview
-  if (profileId) {
-    var placementById = {};
-    for (var pm = 0; pm < data.placements.length; pm++) {
-      placementById[data.placements[pm].sys_id] = data.placements[pm];
+  // Exact authorized total matching approved active placements via GlideAggregate (no silent truncation)
+  var totGa = new GlideAggregate('${TABLES.PLACEMENT}');
+  applyPlacementSearch(totGa);
+  totGa.addAggregate('COUNT');
+  totGa.query();
+  var totalApproved = totGa.next() ? (parseInt(String(totGa.getAggregate('COUNT') || '0'), 10) || 0) : 0;
+  data.stats.totalApproved = totalApproved;
+
+  var CHUNK = 100;
+  var eligibleCount = 0;
+  var mockEligiblePool = [];
+  var mockIneligiblePool = [];
+
+  if (!eligibleOnly) {
+    // Normal browsing: exact count + single chooseWindow page fetch + batch eligibility on current page only
+    var totalItems = totalApproved;
+    var totalPages = totalItems > 0 ? Math.ceil(totalItems / pageSize) : 1;
+    if (reqPage > totalPages) reqPage = totalPages;
+    var startRow = (reqPage - 1) * pageSize;
+
+    data.pagination = {
+      page: reqPage,
+      pageSize: pageSize,
+      totalItems: totalItems,
+      totalPages: totalPages,
+      hasPrev: reqPage > 1,
+      hasNext: reqPage < totalPages
+    };
+
+    if (totalItems > 0) {
+      var pageGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+      applyPlacementSearch(pageGr);
+      pageGr.orderBy('deadline');
+      pageGr.orderBy('sys_id');
+      pageGr.chooseWindow(startRow, startRow + pageSize);
+      pageGr.query();
+
+      var pageRaw = [];
+      var pagePids = [];
+      while (pageGr.next()) {
+        var ppid = pageGr.getUniqueValue();
+        pagePids.push(ppid);
+        pageRaw.push({
+          sys_id: ppid,
+          title: String(pageGr.getValue('title') || ''),
+          organization: String(pageGr.getValue('organization') || ''),
+          skills_required: String(pageGr.getValue('skills_required') || ''),
+          program_required: String(pageGr.getValue('program_required') || ''),
+          min_year_level: String(pageGr.getValue('min_year_level') || '1'),
+          location: String(pageGr.getValue('location') || ''),
+          deadline: String(pageGr.getDisplayValue('deadline') || ''),
+          capacity: String(pageGr.getValue('capacity') || '1')
+        });
+      }
+
+      var pageEligMap = (profileId && pagePids.length > 0) ? eligSvc.checkEligibilityBatch(profileId, pagePids) : {};
+      for (var pi = 0; pi < pageRaw.length; pi++) {
+        var r = pageRaw[pi];
+        var pe = profileId
+          ? (pageEligMap[r.sys_id] || { eligible: false, missingRequirements: [], remainingCapacity: 0 })
+          : { eligible: false, missingRequirements: [], remainingCapacity: parseInt(r.capacity || '0', 10) || 0 };
+        var actApp = activeAppsByPlacement[r.sys_id];
+        data.placements.push({
+          sys_id: r.sys_id,
+          title: r.title,
+          organization: r.organization,
+          skills_required: r.skills_required,
+          program_required: r.program_required,
+          min_year_level: r.min_year_level,
+          location: r.location,
+          deadline: r.deadline,
+          capacity: r.capacity,
+          remaining_capacity: pe.remainingCapacity,
+          eligible: pe.eligible,
+          missing: pe.missingRequirements || [],
+          active_app_number: actApp ? actApp.number : '',
+          active_app_state: actApp ? actApp.state : ''
+        });
+      }
     }
 
+    // Compute accurate total eligibleCount across full matching catalog in bounded 100-record chunks (no 500-cap truncation)
+    if (profileId && totalApproved > 0) {
+      var offset = 0;
+      while (offset < totalApproved) {
+        var cGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+        applyPlacementSearch(cGr);
+        cGr.orderBy('deadline');
+        cGr.orderBy('sys_id');
+        cGr.chooseWindow(offset, offset + CHUNK);
+        cGr.query();
+        var chunkPids = [];
+        var chunkBrief = {};
+        while (cGr.next()) {
+          var cid = cGr.getUniqueValue();
+          chunkPids.push(cid);
+          if (!isListOnly && (mockEligiblePool.length < 4 || mockIneligiblePool.length < 4)) {
+            chunkBrief[cid] = {
+              sys_id: cid,
+              title: String(cGr.getValue('title') || ''),
+              organization: String(cGr.getValue('organization') || '')
+            };
+          }
+        }
+        if (chunkPids.length === 0) break;
+        var cElig = eligSvc.checkEligibilityBatch(profileId, chunkPids);
+        for (var ci = 0; ci < chunkPids.length; ci++) {
+          var id = chunkPids[ci];
+          var ce = cElig[id];
+          if (ce && ce.eligible) {
+            eligibleCount++;
+            if (!isListOnly && mockEligiblePool.length < 4 && chunkBrief[id]) {
+              mockEligiblePool.push({
+                sys_id: id,
+                title: chunkBrief[id].title,
+                organization: chunkBrief[id].organization,
+                eligible: true,
+                missing: ce.missingRequirements || []
+              });
+            }
+          } else if (!isListOnly && mockIneligiblePool.length < 4 && chunkBrief[id]) {
+            mockIneligiblePool.push({
+              sys_id: id,
+              title: chunkBrief[id].title,
+              organization: chunkBrief[id].organization,
+              eligible: false,
+              missing: ce ? (ce.missingRequirements || []) : []
+            });
+          }
+        }
+        offset += chunkPids.length;
+        if (chunkPids.length < CHUNK) break;
+      }
+    }
+    data.stats.eligibleCount = eligibleCount;
+  } else {
+    // Eligible-only browsing: stream matching catalog in bounded 100-record chunks (no 500-cap, no full-catalog DTO accumulation)
+    var eligibleIds = [];
+    if (profileId && totalApproved > 0) {
+      var eOffset = 0;
+      while (eOffset < totalApproved) {
+        var ecGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+        applyPlacementSearch(ecGr);
+        ecGr.orderBy('deadline');
+        ecGr.orderBy('sys_id');
+        ecGr.chooseWindow(eOffset, eOffset + CHUNK);
+        ecGr.query();
+        var eChunkPids = [];
+        while (ecGr.next()) {
+          eChunkPids.push(ecGr.getUniqueValue());
+        }
+        if (eChunkPids.length === 0) break;
+        var eChunkMap = eligSvc.checkEligibilityBatch(profileId, eChunkPids);
+        for (var ei = 0; ei < eChunkPids.length; ei++) {
+          var eid = eChunkPids[ei];
+          if (eChunkMap[eid] && eChunkMap[eid].eligible) {
+            eligibleIds.push(eid);
+          }
+        }
+        eOffset += eChunkPids.length;
+        if (eChunkPids.length < CHUNK) break;
+      }
+    }
+
+    eligibleCount = eligibleIds.length;
+    data.stats.eligibleCount = eligibleCount;
+
+    var eTotalItems = eligibleCount;
+    var eTotalPages = eTotalItems > 0 ? Math.ceil(eTotalItems / pageSize) : 1;
+    if (reqPage > eTotalPages) reqPage = eTotalPages;
+    var eStart = (reqPage - 1) * pageSize;
+    var sliceIds = eligibleIds.slice(eStart, eStart + pageSize);
+
+    data.pagination = {
+      page: reqPage,
+      pageSize: pageSize,
+      totalItems: eTotalItems,
+      totalPages: eTotalPages,
+      hasPrev: reqPage > 1,
+      hasNext: reqPage < eTotalPages
+    };
+
+    if (sliceIds.length > 0) {
+      var sliceElig = eligSvc.checkEligibilityBatch(profileId, sliceIds);
+      var sliceById = {};
+      var sGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+      sGr.addQuery('sys_id', 'IN', sliceIds.join(','));
+      sGr.query();
+      while (sGr.next()) {
+        var sid = sGr.getUniqueValue();
+        sliceById[sid] = toPlacementSummary(sGr, sliceElig[sid] || { eligible: true, missingRequirements: [], remainingCapacity: 0 }, activeAppsByPlacement[sid]);
+      }
+      // Preserve exact deterministic (deadline ASC, sys_id ASC) order from eligibleIds
+      for (var si = 0; si < sliceIds.length; si++) {
+        if (sliceById[sliceIds[si]]) {
+          data.placements.push(sliceById[sliceIds[si]]);
+        }
+      }
+    }
+  }
+
+  if (isListOnly) return;
+
+  // Load bounded AI recommendations (top 10) if present; otherwise build eligible-first mock preview (top 4)
+  if (profileId) {
+    var recRows = [];
+    var recPids = [];
     var recGr = new GlideRecordSecure('${TABLES.RECOMMENDATION}');
     recGr.addQuery('student', profileId);
     recGr.orderByDesc('score');
+    recGr.orderByDesc('sys_id');
+    recGr.setLimit(10);
     recGr.query();
     while (recGr.next()) {
       data.recommendationsAreMock = false;
       var recPid = String(recGr.getValue('placement') || '');
-      var linkedPlc = placementById[recPid];
+      if (recPid) recPids.push(recPid);
       var rawScore = String(recGr.getValue('score') || '0');
       var numericScore = parseFloat(rawScore);
       var formattedScore = isNaN(numericScore) ? rawScore + '%' : Math.round(numericScore) + '%';
-      data.recommendations.push({
+      recRows.push({
         placement_id: recPid,
         title: String(recGr.getDisplayValue('placement') || 'Placement'),
-        organization: linkedPlc ? linkedPlc.organization : '',
+        organization: '',
         score: rawScore,
         score_display: formattedScore,
         reasoning: String(recGr.getValue('reasoning') || ''),
@@ -470,29 +736,45 @@ export const imPlacementsBrowseWidget = SPWidget({
       });
     }
 
-    if (data.recommendations.length === 0 && data.placements.length > 0) {
-      data.recommendationsAreMock = true;
-      var sortedMockPlcs = data.placements.slice().sort(function(a, b) {
-        if (a.eligible === b.eligible) return 0;
-        return a.eligible ? -1 : 1;
-      });
-      for (var i = 0; i < sortedMockPlcs.length && i < 4; i++) {
-        var item = sortedMockPlcs[i];
-        var mockScore = item.eligible ? '85' : '35';
-        data.recommendations.push({
-          placement_id: item.sys_id,
-          title: item.title,
-          organization: item.organization,
-          score: mockScore,
-          score_display: mockScore + '% (Mock)',
-          reasoning: item.eligible
-            ? 'Mock preview: Meets deterministic program, year-level, deadline, and mandatory skill checks.'
-            : 'Mock preview: Blocked by unmet mandatory eligibility criteria.',
-          matching_skills: '',
-          missing_requirements: (item.missing || []).join('; '),
-          eligible: item.eligible,
-          is_mock: true
-        });
+    if (recPids.length > 0) {
+      var orgByPid = {};
+      var rPlcGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+      rPlcGr.addQuery('sys_id', 'IN', recPids.join(','));
+      rPlcGr.query();
+      while (rPlcGr.next()) {
+        orgByPid[rPlcGr.getUniqueValue()] = String(rPlcGr.getValue('organization') || '');
+      }
+      for (var ri = 0; ri < recRows.length; ri++) {
+        recRows[ri].organization = orgByPid[recRows[ri].placement_id] || '';
+      }
+      data.recommendations = recRows;
+    }
+
+    if (data.recommendations.length === 0) {
+      var mockCandidates = mockEligiblePool.concat(mockIneligiblePool).slice(0, 4);
+      if (mockCandidates.length === 0 && data.placements.length > 0) {
+        mockCandidates = data.placements.slice(0, 4);
+      }
+      if (mockCandidates.length > 0) {
+        data.recommendationsAreMock = true;
+        for (var i = 0; i < mockCandidates.length; i++) {
+          var item = mockCandidates[i];
+          var mockScore = item.eligible ? '85' : '35';
+          data.recommendations.push({
+            placement_id: item.sys_id,
+            title: item.title,
+            organization: item.organization,
+            score: mockScore,
+            score_display: mockScore + '% (Mock)',
+            reasoning: item.eligible
+              ? 'Mock preview: Meets deterministic program, year-level, deadline, and mandatory skill checks.'
+              : 'Mock preview: Blocked by unmet mandatory eligibility criteria.',
+            matching_skills: '',
+            missing_requirements: (item.missing || []).join('; '),
+            eligible: item.eligible,
+            is_mock: true
+          });
+        }
       }
     }
   }

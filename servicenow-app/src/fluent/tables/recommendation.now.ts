@@ -21,6 +21,13 @@ export const x_2320703_internma_rec = Table({
         update: true,
         delete: false,
     },
+    index: [
+        {
+            name: 'idx_im_rec_student_score',
+            unique: false,
+            element: ['student', 'score'],
+        },
+    ],
     schema: {
         student: ReferenceColumn({
             label: 'Student Profile',

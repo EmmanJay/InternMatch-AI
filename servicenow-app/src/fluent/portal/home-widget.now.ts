@@ -369,61 +369,134 @@ export const imRoleHomeWidget = SPWidget({
         status_display: String(profGr.getDisplayValue('profile_status') || ''),
         skillList: skillArr
       };
-      var attGr = new GlideRecord('sys_attachment');
-      attGr.addQuery('table_name', '${TABLES.PROFILE}');
-      attGr.addQuery('table_sys_id', profileId);
-      attGr.query();
-      while (attGr.next()) data.attachmentCount++;
+      var attGa = new GlideAggregate('sys_attachment');
+      attGa.addQuery('table_name', '${TABLES.PROFILE}');
+      attGa.addQuery('table_sys_id', profileId);
+      attGa.addAggregate('COUNT');
+      attGa.query();
+      data.attachmentCount = attGa.next() ? (parseInt(String(attGa.getAggregate('COUNT') || '0'), 10) || 0) : 0;
     }
   }
 
-  // Approved placements
-  var plcGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
-  plcGr.addQuery('approval_status', 'approved');
-  plcGr.addQuery('active', true);
-  plcGr.orderBy('deadline');
-  plcGr.query();
+  // Approved placements: bounded featured 4 + accurate totalApprovedPlacements + chunked total eligibleCount (no 500-cap truncation)
+  var plcGa = new GlideAggregate('${TABLES.PLACEMENT}');
+  plcGa.addQuery('approval_status', 'approved');
+  plcGa.addQuery('active', true);
+  plcGa.addAggregate('COUNT');
+  plcGa.query();
+  data.totalApprovedPlacements = plcGa.next() ? (parseInt(String(plcGa.getAggregate('COUNT') || '0'), 10) || 0) : 0;
+
+  var featRows = [];
+  var featIds = {};
+  var featGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+  featGr.addQuery('approval_status', 'approved');
+  featGr.addQuery('active', true);
+  featGr.orderBy('deadline');
+  featGr.orderBy('sys_id');
+  featGr.setLimit(4);
+  featGr.query();
+  while (featGr.next()) {
+    var fpid = featGr.getUniqueValue();
+    featIds[fpid] = true;
+    featRows.push({
+      sys_id: fpid,
+      title: String(featGr.getValue('title') || ''),
+      organization: String(featGr.getValue('organization') || ''),
+      location: String(featGr.getValue('location') || ''),
+      deadline: String(featGr.getDisplayValue('deadline') || ''),
+      capacity: String(featGr.getValue('capacity') || '1')
+    });
+  }
+
   var eligibleCount = 0;
-  while (plcGr.next()) {
-    data.totalApprovedPlacements++;
-    var pid = plcGr.getUniqueValue();
-    var elig = profileId ? eligSvc.checkEligibility(profileId, pid) : { eligible: false, remainingCapacity: parseInt(String(plcGr.getValue('capacity') || '0'), 10) };
-    if (elig.eligible) eligibleCount++;
-    if (data.featuredPlacements.length < 4) {
-      data.featuredPlacements.push({
-        sys_id: pid,
-        title: String(plcGr.getValue('title') || ''),
-        organization: String(plcGr.getValue('organization') || ''),
-        location: String(plcGr.getValue('location') || ''),
-        deadline: String(plcGr.getDisplayValue('deadline') || ''),
-        capacity: String(plcGr.getValue('capacity') || '1'),
-        remaining_capacity: elig.remainingCapacity,
-        eligible: elig.eligible
-      });
+  var featEligMap = {};
+  if (profileId && data.totalApprovedPlacements > 0) {
+    var CHUNK = 100;
+    var offset = 0;
+    while (offset < data.totalApprovedPlacements) {
+      var idGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+      idGr.addQuery('approval_status', 'approved');
+      idGr.addQuery('active', true);
+      idGr.orderBy('deadline');
+      idGr.orderBy('sys_id');
+      idGr.chooseWindow(offset, offset + CHUNK);
+      idGr.query();
+      var chunkIds = [];
+      while (idGr.next()) chunkIds.push(idGr.getUniqueValue());
+      if (chunkIds.length === 0) break;
+      var cMap = eligSvc.checkEligibilityBatch(profileId, chunkIds);
+      for (var bi = 0; bi < chunkIds.length; bi++) {
+        var cid = chunkIds[bi];
+        var res = cMap[cid];
+        if (res && res.eligible) eligibleCount++;
+        if (featIds[cid] && res) featEligMap[cid] = res;
+      }
+      offset += chunkIds.length;
+      if (chunkIds.length < CHUNK) break;
     }
   }
 
-  // Visible applications
+  for (var fi = 0; fi < featRows.length; fi++) {
+    var fr = featRows[fi];
+    var elig = profileId
+      ? (featEligMap[fr.sys_id] || { eligible: false, remainingCapacity: 0 })
+      : { eligible: false, remainingCapacity: parseInt(fr.capacity || '0', 10) || 0 };
+    data.featuredPlacements.push({
+      sys_id: fr.sys_id,
+      title: fr.title,
+      organization: fr.organization,
+      location: fr.location,
+      deadline: fr.deadline,
+      capacity: fr.capacity,
+      remaining_capacity: elig.remainingCapacity,
+      eligible: elig.eligible
+    });
+  }
+
+  // Visible applications: scoped aggregate counts + bounded setLimit(5) recentApps preview
   var stateGuard = new InternMatchStateGuard();
   var activeAppCount = 0;
+  var canQueryApps = isAdmin || isAdviser || Boolean(profileId);
+  if (canQueryApps) {
+    var appGa = new GlideAggregate('${TABLES.APPLICATION}');
+    if (!isAdmin) {
+      if (isAdviser && !isStudent) {
+        appGa.addQuery('adviser', uid);
+      } else if (isStudent && !isAdviser) {
+        appGa.addQuery('student', profileId);
+      } else {
+        var cnd = appGa.addQuery('adviser', uid);
+        if (profileId) cnd.addOrCondition('student', profileId);
+      }
+    }
+    appGa.addAggregate('COUNT');
+    appGa.groupBy('state');
+    appGa.groupBy('placement_outcome');
+    appGa.query();
+    while (appGa.next()) {
+      var st = String(appGa.getValue('state') || '');
+      var out = String(appGa.getValue('placement_outcome') || 'none');
+      var cnt = parseInt(String(appGa.getAggregate('COUNT') || '0'), 10) || 0;
+      data.totalApps += cnt;
+      if (stateGuard.isActiveApplication(st, out)) activeAppCount += cnt;
+      if (st === 'under_adviser_review') data.pendingReviewCount += cnt;
+    }
+  }
+
   var appGr = new GlideRecordSecure('${TABLES.APPLICATION}');
   appGr.orderByDesc('sys_updated_on');
+  appGr.orderByDesc('sys_id');
+  appGr.setLimit(5);
   appGr.query();
   while (appGr.next()) {
-    data.totalApps++;
-    var st = String(appGr.getValue('state') || '');
-    var out = String(appGr.getValue('placement_outcome') || 'none');
-    if (stateGuard.isActiveApplication(st, out)) activeAppCount++;
-    if (st === 'under_adviser_review') data.pendingReviewCount++;
-    if (data.recentApps.length < 5) {
-      data.recentApps.push({
-        sys_id: appGr.getUniqueValue(),
-        number: String(appGr.getValue('number') || ''),
-        placement_title: String(appGr.getDisplayValue('placement') || ''),
-        state_display: String(appGr.getDisplayValue('state') || st),
-        outcome_display: String(appGr.getDisplayValue('placement_outcome') || 'None')
-      });
-    }
+    var rSt = String(appGr.getValue('state') || '');
+    data.recentApps.push({
+      sys_id: appGr.getUniqueValue(),
+      number: String(appGr.getValue('number') || ''),
+      placement_title: String(appGr.getDisplayValue('placement') || ''),
+      state_display: String(appGr.getDisplayValue('state') || rSt),
+      outcome_display: String(appGr.getDisplayValue('placement_outcome') || 'None')
+    });
   }
 
   if (isStudent) {
