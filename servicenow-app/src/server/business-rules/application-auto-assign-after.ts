@@ -1,10 +1,7 @@
 import { gs, GlideRecord } from '@servicenow/glide'
 import { APP_STATE, ASSIGNMENT_LOG_ACTION, ASSIGNMENT_MODE, TABLES } from '../lib/constants.ts'
 import { getCurrentUserId, nowUtcString } from '../lib/auth.ts'
-
-declare class InternMatchAssignmentService {
-    autoAssignOnSubmit(appId: string): { ok: boolean; skipped?: boolean; error?: string }
-}
+import { autoAssignApplicationOnSubmit } from '../lib/auto-assign.ts'
 
 /**
  * After-insert / after-update Business Rule on x_2320703_internma_app.
@@ -28,7 +25,7 @@ export function handleApplicationAssignmentAfterSave(current: GlideRecord, previ
         const currState = String(current.getValue('state') || '')
         const currAdviser = String(current.getValue('adviser') || '')
         const currMode = String(current.getValue('assignment_mode') || ASSIGNMENT_MODE.NONE)
-        const isInsert = !previous || !String(previous.getUniqueValue() || '')
+        const isInsert = String(current.operation() || '') === 'insert'
         const prevState = isInsert ? '' : String(previous.getValue('state') || '')
         const prevAdviser = isInsert ? '' : String(previous.getValue('adviser') || '')
 
@@ -40,8 +37,7 @@ export function handleApplicationAssignmentAfterSave(current: GlideRecord, previ
             (isInsert || prevState !== APP_STATE.SUBMITTED)
 
         if (isGenuineSubmission) {
-            const svc = new InternMatchAssignmentService()
-            svc.autoAssignOnSubmit(appId)
+            autoAssignApplicationOnSubmit(appId)
             return
         }
 
@@ -51,7 +47,7 @@ export function handleApplicationAssignmentAfterSave(current: GlideRecord, previ
             const session = gs.getSession()
             const loggedByService = session ? String(session.getClientData('im_assign_logged_app') || '') : ''
             if (loggedByService === appId) {
-                if (session) session.clearClientData('im_assign_logged_app')
+                if (session) session.putClientData('im_assign_logged_app', '')
                 return
             }
 
@@ -86,7 +82,7 @@ export function handleApplicationAssignmentAfterSave(current: GlideRecord, previ
                 )
                 logGr.insert()
             } finally {
-                if (session) session.clearClientData('im_assign_log_ctx')
+                if (session) session.putClientData('im_assign_log_ctx', '')
             }
         }
     } catch (err) {

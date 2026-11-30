@@ -7,20 +7,20 @@ InternMatchAccountService.prototype = {
         this.ROLE_STUDENT = 'x_2320703_internma.student';
         this.ROLE_ADVISER = 'x_2320703_internma.adviser';
         this.ALLOWED_ROLES = {
-            'x_2320703_internma.student': 'student',
-            'x_2320703_internma.adviser': 'adviser'
+            'x_2320703_internma.student': 'ac0e0af4a7f54c9b88af1c7cff0e22bf',
+            'x_2320703_internma.adviser': 'ac96a3d0b2ba4c1fa0fb9314521cc4e6'
         };
-        this.PRIVILEGED_ROLES = {
-            admin: true,
-            maint: true,
-            security_admin: true,
-            user_admin: true,
-            'x_2320703_internma.admin': true
+        this.PRIVILEGED_ROLE_IDS = {
+            '2831a114c611228501d4ea6c309d626d': 'admin',
+            'b05947ca0a0a0aa700fdef030c6bca07': 'maint',
+            'b2d8f7130a0a0baa5bf52498ecaadeb4': 'security_admin',
+            '049d55090a0a0a660162aa57a266b241': 'user_admin',
+            '36adccf0236d4cbf823acfdbb32f048c': 'x_2320703_internma.admin'
         };
-        this.SAFE_BASELINE_ROLES = {
-            'x_2320703_internma.student': true,
-            'x_2320703_internma.adviser': true,
-            snc_internal: true
+        this.SAFE_BASELINE_ROLE_IDS = {
+            'ac0e0af4a7f54c9b88af1c7cff0e22bf': true, // x_2320703_internma.student
+            'ac96a3d0b2ba4c1fa0fb9314521cc4e6': true, // x_2320703_internma.adviser
+            'af99d5310be312105bf96e1ef777b2b4': true // snc_required_script_writer_permission (OOB PDI baseline user role)
         };
     },
 
@@ -45,7 +45,7 @@ InternMatchAccountService.prototype = {
     _clearTrustedContext: function () {
         try {
             var session = gs.getSession();
-            if (session) session.clearClientData('im_managed_acct_ctx');
+            if (session) session.putClientData('im_managed_acct_ctx', '');
         } catch (_e) {
             // ignore
         }
@@ -88,15 +88,15 @@ InternMatchAccountService.prototype = {
         gr.addQuery('state', '!=', 'inactive');
         gr.query();
         while (gr.next()) {
-            var rName = String(gr.getDisplayValue('role') || '');
-            if (!rName) continue;
-            roles.push(rName);
-            if (this.PRIVILEGED_ROLES[rName]) {
+            var roleId = String(gr.getValue('role') || '');
+            if (!roleId) continue;
+            roles.push(roleId);
+            if (this.PRIVILEGED_ROLE_IDS[roleId]) {
                 isPrivileged = true;
-                if (!blockingRole) blockingRole = rName;
-            } else if (!this.SAFE_BASELINE_ROLES[rName]) {
+                if (!blockingRole) blockingRole = this.PRIVILEGED_ROLE_IDS[roleId];
+            } else if (!this.SAFE_BASELINE_ROLE_IDS[roleId]) {
                 hasUnrelatedRoles = true;
-                if (!blockingRole) blockingRole = rName;
+                if (!blockingRole) blockingRole = roleId;
             }
         }
         return {
@@ -108,17 +108,7 @@ InternMatchAccountService.prototype = {
     },
 
     _getRoleSysId: function (roleName) {
-        if (!this.ALLOWED_ROLES[roleName]) {
-            return '';
-        }
-        var rGr = new GlideRecord('sys_user_role');
-        rGr.addQuery('name', roleName);
-        rGr.setLimit(1);
-        rGr.query();
-        if (rGr.next()) {
-            return String(rGr.getUniqueValue());
-        }
-        return '';
+        return this.ALLOWED_ROLES[roleName] || '';
     },
 
     _grantAllowlistedRole: function (userId, roleName) {
@@ -319,6 +309,8 @@ InternMatchAccountService.prototype = {
             mGr.setValue('account_type', targetType);
             mGr.setValue('ownership_source', 'provisioned');
             mGr.setValue('status', 'active');
+            mGr.setValue('managed_by', String(gs.getUserID() || ''));
+            mGr.setValue('managed_at', new GlideDateTime().getValue());
             mGr.setValue('last_action_reason', 'Provisioned by institutional administrator.');
             managedId = String(mGr.insert() || '');
         } finally {
@@ -433,6 +425,8 @@ InternMatchAccountService.prototype = {
             mGr.setValue('account_type', targetType);
             mGr.setValue('ownership_source', 'associated');
             mGr.setValue('status', 'active');
+            mGr.setValue('managed_by', String(gs.getUserID() || ''));
+            mGr.setValue('managed_at', new GlideDateTime().getValue());
             mGr.setValue('last_action_reason', String(reason || 'Explicitly associated by institutional administrator.').trim());
             managedId = String(mGr.insert() || '');
         } finally {

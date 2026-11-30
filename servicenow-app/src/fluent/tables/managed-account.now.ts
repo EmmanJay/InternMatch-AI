@@ -66,12 +66,10 @@ export const x_2320703_internma_managed_account = Table({
         managed_by: ReferenceColumn({
             label: 'Managed By',
             referenceTable: 'sys_user',
-            mandatory: true,
             readOnly: true,
         }),
         managed_at: DateTimeColumn({
             label: 'Managed At',
-            mandatory: true,
             readOnly: true,
         }),
         last_action_reason: StringColumn({

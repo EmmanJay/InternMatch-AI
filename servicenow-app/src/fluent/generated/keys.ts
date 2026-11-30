@@ -909,6 +909,10 @@ declare global {
                         table: 'sys_module'
                         id: '687adaa1ab7347869962b8da0d0348c3'
                     }
+                    'src_server_lib_auto-assign_ts': {
+                        table: 'sys_module'
+                        id: '38023898cf984293921e46d75c95cf85'
+                    }
                     src_server_lib_constants_ts: {
                         table: 'sys_module'
                         id: '8a4b8c3dc64a43c0a33aa45ec5643fe2'

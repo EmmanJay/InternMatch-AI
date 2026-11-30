@@ -15,7 +15,7 @@ function consumeTrustedAssignLogContext(appId: string, actionType: string): bool
         if (!session) return false
         const raw = String(session.getClientData('im_assign_log_ctx') || '')
         if (!raw) return false
-        session.clearClientData('im_assign_log_ctx')
+        session.putClientData('im_assign_log_ctx', '')
         const ctx = JSON.parse(raw)
         if (!ctx || typeof ctx !== 'object') return false
         if (String(ctx.appId || '') !== appId) return false
@@ -23,7 +23,7 @@ function consumeTrustedAssignLogContext(appId: string, actionType: string): bool
         return true
     } catch (_e) {
         try {
-            gs.getSession().clearClientData('im_assign_log_ctx')
+            gs.getSession().putClientData('im_assign_log_ctx', '')
         } catch (_ignored) {
             // ignore
         }

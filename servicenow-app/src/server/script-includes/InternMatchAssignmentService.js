@@ -72,7 +72,7 @@ InternMatchAssignmentService.prototype = {
             logGr.setValue('reason', String(entry.reason || '').substring(0, 1000));
             return String(logGr.insert() || '');
         } finally {
-            if (session) session.clearClientData('im_assign_log_ctx');
+            if (session) session.putClientData('im_assign_log_ctx', '');
         }
     },
 
@@ -99,7 +99,7 @@ InternMatchAssignmentService.prototype = {
             if (sectionId) appGr.setValue('section', sectionId);
             updated = Boolean(appGr.update());
         } finally {
-            if (session) session.clearClientData('im_auto_fallback_ctx');
+            if (session) session.putClientData('im_auto_fallback_ctx', '');
         }
 
         if (updated) {
@@ -279,8 +279,8 @@ InternMatchAssignmentService.prototype = {
             updated = Boolean(appGr.update());
         } finally {
             if (session) {
-                session.clearClientData('im_auto_assign_ctx');
-                session.clearClientData('im_assign_logged_app');
+                session.putClientData('im_auto_assign_ctx', '');
+                session.putClientData('im_assign_logged_app', '');
             }
         }
 
@@ -353,7 +353,7 @@ InternMatchAssignmentService.prototype = {
             appGr.setValue('state', 'under_adviser_review');
             updated = Boolean(appGr.update());
         } finally {
-            if (session) session.clearClientData('im_assign_logged_app');
+            if (session) session.putClientData('im_assign_logged_app', '');
         }
 
         if (!updated) {
@@ -427,7 +427,7 @@ InternMatchAssignmentService.prototype = {
             appGr.setValue('assigned_at', nowTs);
             updated = Boolean(appGr.update());
         } finally {
-            if (session) session.clearClientData('im_assign_logged_app');
+            if (session) session.putClientData('im_assign_logged_app', '');
         }
 
         if (!updated) {

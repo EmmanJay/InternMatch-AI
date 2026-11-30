@@ -118,7 +118,7 @@ function consumeVerifiedAutoAssignContext(
         const raw = String(session.getClientData('im_auto_assign_ctx') || '')
         if (!raw) return false
         // Immediately consume (single-use)
-        session.clearClientData('im_auto_assign_ctx')
+        session.putClientData('im_auto_assign_ctx', '')
         const ctx = JSON.parse(raw)
         if (!ctx || typeof ctx !== 'object') return false
         if (!String(ctx.nonce || '')) return false
@@ -153,7 +153,7 @@ function consumeVerifiedAutoAssignContext(
         return true
     } catch (_e) {
         try {
-            gs.getSession().clearClientData('im_auto_assign_ctx')
+            gs.getSession().putClientData('im_auto_assign_ctx', '')
         } catch (_ignored) {
             // ignore
         }
@@ -172,7 +172,7 @@ function consumeVerifiedAutoFallbackContext(
         if (!session) return false
         const raw = String(session.getClientData('im_auto_fallback_ctx') || '')
         if (!raw) return false
-        session.clearClientData('im_auto_fallback_ctx')
+        session.putClientData('im_auto_fallback_ctx', '')
         const ctx = JSON.parse(raw)
         if (!ctx || typeof ctx !== 'object') return false
         if (!String(ctx.nonce || '')) return false
@@ -186,7 +186,7 @@ function consumeVerifiedAutoFallbackContext(
         return true
     } catch (_e) {
         try {
-            gs.getSession().clearClientData('im_auto_fallback_ctx')
+            gs.getSession().putClientData('im_auto_fallback_ctx', '')
         } catch (_ignored) {
             // ignore
         }

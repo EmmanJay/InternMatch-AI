@@ -15,18 +15,18 @@ import {
     nowUtcString,
 } from '../lib/auth.ts'
 
-const PRIVILEGED_ROLES: ReadonlySet<string> = new Set([
-    'admin',
-    'maint',
-    'security_admin',
-    'user_admin',
-    ROLES.ADMIN,
-])
+const PRIVILEGED_ROLE_IDS: Record<string, string> = {
+    '2831a114c611228501d4ea6c309d626d': 'admin',
+    'b05947ca0a0a0aa700fdef030c6bca07': 'maint',
+    'b2d8f7130a0a0baa5bf52498ecaadeb4': 'security_admin',
+    '049d55090a0a0a660162aa57a266b241': 'user_admin',
+    '36adccf0236d4cbf823acfdbb32f048c': ROLES.ADMIN,
+}
 
-const ALLOWED_MANAGED_ROLES: ReadonlySet<string> = new Set([
-    ROLES.STUDENT,
-    ROLES.ADVISER,
-    'snc_internal',
+const ALLOWED_MANAGED_ROLE_IDS: ReadonlySet<string> = new Set([
+    'ac0e0af4a7f54c9b88af1c7cff0e22bf', // x_2320703_internma.student
+    'ac96a3d0b2ba4c1fa0fb9314521cc4e6', // x_2320703_internma.adviser
+    'af99d5310be312105bf96e1ef777b2b4', // snc_required_script_writer_permission (OOB PDI baseline user role)
 ])
 
 const VALID_ACCOUNT_TYPES: ReadonlySet<string> = new Set([
@@ -51,7 +51,7 @@ function consumeTrustedManagedAccountContext(userId: string, operation: string):
         const raw = String(session.getClientData('im_managed_acct_ctx') || '')
         if (!raw) return false
         // Always clear immediately on first read (single-use)
-        session.clearClientData('im_managed_acct_ctx')
+        session.putClientData('im_managed_acct_ctx', '')
         const ctx = JSON.parse(raw)
         if (!ctx || typeof ctx !== 'object') return false
         if (String(ctx.userId || '') !== userId) return false
@@ -60,7 +60,7 @@ function consumeTrustedManagedAccountContext(userId: string, operation: string):
         return true
     } catch (_e) {
         try {
-            gs.getSession().clearClientData('im_managed_acct_ctx')
+            gs.getSession().putClientData('im_managed_acct_ctx', '')
         } catch (_ignored) {
             // ignore
         }
@@ -74,18 +74,18 @@ function hasDisallowedUserRoles(userId: string): { blocked: boolean; reason: str
     roleGr.addQuery('state', '!=', 'inactive')
     roleGr.query()
     while (roleGr.next()) {
-        const roleName = String(roleGr.getDisplayValue('role') || '')
-        if (!roleName) continue
-        if (PRIVILEGED_ROLES.has(roleName)) {
+        const roleId = String(roleGr.getValue('role') || '')
+        if (!roleId) continue
+        if (PRIVILEGED_ROLE_IDS[roleId]) {
             return {
                 blocked: true,
-                reason: `Target user holds privileged role '${roleName}' and cannot be managed by InternMatch.`,
+                reason: `Target user holds privileged role '${PRIVILEGED_ROLE_IDS[roleId]}' and cannot be managed by InternMatch.`,
             }
         }
-        if (!ALLOWED_MANAGED_ROLES.has(roleName)) {
+        if (!ALLOWED_MANAGED_ROLE_IDS.has(roleId)) {
             return {
                 blocked: true,
-                reason: `Target user holds unrelated platform role '${roleName}' and cannot be managed by InternMatch.`,
+                reason: `Target user holds unrelated platform role (${roleId}) and cannot be managed by InternMatch.`,
             }
         }
     }
