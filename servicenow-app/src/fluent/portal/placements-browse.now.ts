@@ -375,9 +375,19 @@ export const imPlacementsBrowseWidget = SPWidget({
   };
 };`,
     serverScript: `(function() {
+  var uid = gs.getUserID();
+  function hasExplicitRole(userId, roleName) {
+    var rGr = new GlideRecord('sys_user_has_role');
+    rGr.addQuery('user', userId);
+    rGr.addQuery('role.name', roleName);
+    rGr.addQuery('state', 'active');
+    rGr.setLimit(1);
+    rGr.query();
+    return rGr.hasNext();
+  }
   var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
   var isAdviser = gs.hasRole('${ROLES.ADVISER}');
-  var isStudent = gs.hasRole('${ROLES.STUDENT}');
+  var isStudent = hasExplicitRole(uid, '${ROLES.STUDENT}');
   data.isStudent = isStudent;
   data.hasProfile = false;
   data.placements = [];
@@ -393,7 +403,6 @@ export const imPlacementsBrowseWidget = SPWidget({
     return;
   }
 
-  var uid = gs.getUserID();
   var utils = new InternMatchUtils();
   var eligSvc = new InternMatchEligibilityService();
   var stateGuard = new InternMatchStateGuard();
@@ -402,9 +411,9 @@ export const imPlacementsBrowseWidget = SPWidget({
   var profileId = prof ? prof.sys_id : '';
   data.hasProfile = Boolean(profileId);
 
-  // Targeted apply mutation (authoritative checkEligibility + GlideRecordSecure; returns early without full catalog reload)
+  // Targeted apply mutation (authoritative student-only check + checkEligibility + GlideRecordSecure)
   if (input && input.action === 'apply' && input.placementId) {
-    if (!isStudent && !isAdmin) {
+    if (!isStudent) {
       data.errorMsg = 'Only students can submit internship applications.';
     } else if (!profileId) {
       data.errorMsg = 'Please save your student profile before applying.';

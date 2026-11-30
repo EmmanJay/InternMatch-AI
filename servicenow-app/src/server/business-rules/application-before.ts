@@ -1,8 +1,11 @@
-import { GlideRecord } from '@servicenow/glide'
+import { gs, GlideRecord } from '@servicenow/glide'
 import {
     APP_STATE,
+    ASSIGNMENT_MODE,
     buildActivePairKey,
+    ENROLLMENT_STATUS,
     isActiveApplication,
+    PERIOD_STATUS,
     PLACEMENT_OUTCOME,
     ROLES,
     TABLES,
@@ -33,7 +36,163 @@ const SYSTEM_MANAGED_APP_FIELDS = [
     'last_reminder_at',
     'reminder_count',
     'active_pair_key',
+    'academic_period',
+    'section',
+    'assignment_mode',
+    'assignment_exception_reason',
+    'assigned_at',
 ] as const
+
+const ALL_TRACKED_APP_FIELDS = [
+    'number',
+    'student',
+    'placement',
+    'adviser',
+    'state',
+    'placement_outcome',
+    'reason',
+    'adviser_request_notes',
+    'student_resubmission_notes',
+    'withdrawal_reason',
+    'submitted_at',
+    'decision_at',
+    'resubmitted_at',
+    'host_accepted',
+    'host_acceptance_ref',
+    'institutional_verified',
+    'confirmed_by',
+    'confirmed_at',
+    'outcome_at',
+    'last_reminder_at',
+    'reminder_count',
+    'active_pair_key',
+    'academic_period',
+    'section',
+    'assignment_mode',
+    'assignment_exception_reason',
+    'assigned_at',
+] as const
+
+const AUTO_ASSIGN_ALLOWED_CHANGES: ReadonlySet<string> = new Set([
+    'adviser',
+    'section',
+    'academic_period',
+    'assignment_mode',
+    'assignment_exception_reason',
+    'assigned_at',
+    'state',
+])
+
+const AUTO_FALLBACK_ALLOWED_CHANGES: ReadonlySet<string> = new Set([
+    'section',
+    'academic_period',
+    'assignment_mode',
+    'assignment_exception_reason',
+])
+
+function onlyAllowedFieldsChanged(
+    current: GlideRecord,
+    previous: GlideRecord,
+    allowed: ReadonlySet<string>
+): boolean {
+    for (const field of ALL_TRACKED_APP_FIELDS) {
+        if (allowed.has(field)) continue
+        const changed =
+            field === 'host_accepted' || field === 'institutional_verified'
+                ? isBoolFieldChanged(current, previous, field)
+                : isFieldChanged(current, previous, field)
+        if (changed) return false
+    }
+    return true
+}
+
+function consumeVerifiedAutoAssignContext(
+    current: GlideRecord,
+    previous: GlideRecord,
+    currentUser: string,
+    studentProfileId: string
+): boolean {
+    try {
+        const session = gs.getSession()
+        if (!session) return false
+        const raw = String(session.getClientData('im_auto_assign_ctx') || '')
+        if (!raw) return false
+        // Immediately consume (single-use)
+        session.clearClientData('im_auto_assign_ctx')
+        const ctx = JSON.parse(raw)
+        if (!ctx || typeof ctx !== 'object') return false
+        if (!String(ctx.nonce || '')) return false
+        if (String(ctx.appId || '') !== current.getUniqueValue()) return false
+        if (String(ctx.studentProfileId || '') !== studentProfileId) return false
+        if (String(ctx.actorUserId || '') !== currentUser) return false
+        if (String(previous.getValue('state') || '') !== APP_STATE.SUBMITTED) return false
+        if (String(current.getValue('state') || '') !== APP_STATE.UNDER_ADVISER_REVIEW) return false
+        if (String(current.getValue('adviser') || '') !== String(ctx.adviserId || '')) return false
+        if (String(current.getValue('section') || '') !== String(ctx.sectionId || '')) return false
+        if (String(current.getValue('academic_period') || '') !== String(ctx.periodId || '')) return false
+        if (String(current.getValue('assignment_mode') || '') !== ASSIGNMENT_MODE.AUTOMATIC) return false
+        if (!onlyAllowedFieldsChanged(current, previous, AUTO_ASSIGN_ALLOWED_CHANGES)) return false
+
+        // Re-verify live active enrollment and active section primary adviser server-side
+        const enrGr = new GlideRecord(TABLES.ENROLLMENT)
+        enrGr.addQuery('student', studentProfileId)
+        enrGr.addQuery('section', String(ctx.sectionId))
+        enrGr.addQuery('academic_period', String(ctx.periodId))
+        enrGr.addQuery('status', ENROLLMENT_STATUS.ACTIVE)
+        enrGr.addQuery('academic_period.status', PERIOD_STATUS.ACTIVE)
+        enrGr.addQuery('academic_period.is_current', true)
+        enrGr.setLimit(1)
+        enrGr.query()
+        if (!enrGr.next()) return false
+
+        const secGr = new GlideRecord(TABLES.SECTION)
+        if (!secGr.get(String(ctx.sectionId))) return false
+        if (!isTruthy(secGr.getValue('active'))) return false
+        if (String(secGr.getValue('primary_adviser') || '') !== String(ctx.adviserId)) return false
+
+        return true
+    } catch (_e) {
+        try {
+            gs.getSession().clearClientData('im_auto_assign_ctx')
+        } catch (_ignored) {
+            // ignore
+        }
+        return false
+    }
+}
+
+function consumeVerifiedAutoFallbackContext(
+    current: GlideRecord,
+    previous: GlideRecord,
+    currentUser: string,
+    studentProfileId: string
+): boolean {
+    try {
+        const session = gs.getSession()
+        if (!session) return false
+        const raw = String(session.getClientData('im_auto_fallback_ctx') || '')
+        if (!raw) return false
+        session.clearClientData('im_auto_fallback_ctx')
+        const ctx = JSON.parse(raw)
+        if (!ctx || typeof ctx !== 'object') return false
+        if (!String(ctx.nonce || '')) return false
+        if (String(ctx.appId || '') !== current.getUniqueValue()) return false
+        if (String(ctx.studentProfileId || '') !== studentProfileId) return false
+        if (String(ctx.actorUserId || '') !== currentUser) return false
+        if (String(previous.getValue('state') || '') !== APP_STATE.SUBMITTED) return false
+        if (String(current.getValue('state') || '') !== APP_STATE.SUBMITTED) return false
+        if (String(current.getValue('assignment_mode') || '') !== ASSIGNMENT_MODE.MANUAL_FALLBACK) return false
+        if (!onlyAllowedFieldsChanged(current, previous, AUTO_FALLBACK_ALLOWED_CHANGES)) return false
+        return true
+    } catch (_e) {
+        try {
+            gs.getSession().clearClientData('im_auto_fallback_ctx')
+        } catch (_ignored) {
+            // ignore
+        }
+        return false
+    }
+}
 
 const STUDENT_FORBIDDEN_FIELDS = [
     'adviser',
@@ -124,6 +283,15 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
     const isAssignedAdviser = Boolean(assignedAdviserId && assignedAdviserId === currentUser)
     const isPrevAssignedAdviser = Boolean(prevAdviserId && prevAdviserId === currentUser)
 
+    // Evaluate single-use trusted automatic assignment / fallback context on update
+    const isTrustedAutoAssign =
+        !isNew && !isAdmin && consumeVerifiedAutoAssignContext(current, previous, currentUser, studentProfileId)
+    const isTrustedAutoFallback =
+        !isNew &&
+        !isAdmin &&
+        !isTrustedAutoAssign &&
+        consumeVerifiedAutoFallbackContext(current, previous, currentUser, studentProfileId)
+
     // 1. Validate core references exist
     if (!studentProfileId || !studentOwnerUserId) {
         abortWithError(current, 'A valid Student Profile is required.')
@@ -168,13 +336,14 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
     }
 
     // 4. Protect system-managed fields on create & update for all non-admin callers (students & advisers)
-    if (!isAdmin) {
+    if (!isAdmin && !isTrustedAutoAssign && !isTrustedAutoFallback) {
         for (const field of SYSTEM_MANAGED_APP_FIELDS) {
             if (isNew) {
                 const val = String(current.getValue(field) || '')
                 const allowedDefault =
                     (field === 'number' && (!val || /^IMA\d{5,}$/.test(val))) ||
-                    (field === 'reminder_count' && (!val || val === '0'))
+                    (field === 'reminder_count' && (!val || val === '0')) ||
+                    (field === 'assignment_mode' && (!val || val === ASSIGNMENT_MODE.NONE))
                 if (val && !allowedDefault) {
                     abortWithError(current, `Field '${field}' is system-managed and cannot be set directly.`)
                     return
@@ -277,10 +446,10 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
             }
         }
 
-        // Submitted -> Under Adviser Review (explicit adviser assignment by InternMatch Admin)
+        // Submitted -> Under Adviser Review (explicit adviser assignment by InternMatch Admin or verified Auto-Assign)
         if (prevState === APP_STATE.SUBMITTED && currState === APP_STATE.UNDER_ADVISER_REVIEW) {
-            if (!isAdmin) {
-                abortWithError(current, 'Only an InternMatch administrator may assign an adviser and move an application to Under Adviser Review.')
+            if (!isAdmin && !isTrustedAutoAssign) {
+                abortWithError(current, 'Only an InternMatch administrator or verified section auto-assignment may move an application to Under Adviser Review.')
                 return
             }
             if (!assignedAdviserId) {

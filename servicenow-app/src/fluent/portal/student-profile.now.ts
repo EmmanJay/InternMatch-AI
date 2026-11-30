@@ -408,20 +408,27 @@ export const imStudentProfileWidget = SPWidget({
   };
 };`,
   serverScript: `(function() {
-  var isStudent = gs.hasRole('${ROLES.STUDENT}');
-  var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
-  data.authorized = isStudent || isAdmin;
+  var uid = gs.getUserID();
+  function hasExplicitRole(userId, roleName) {
+    var rGr = new GlideRecord('sys_user_has_role');
+    rGr.addQuery('user', userId);
+    rGr.addQuery('role.name', roleName);
+    rGr.addQuery('state', 'active');
+    rGr.setLimit(1);
+    rGr.query();
+    return rGr.hasNext();
+  }
+  var isStudent = hasExplicitRole(uid, '${ROLES.STUDENT}');
+  data.authorized = isStudent;
   data.profile = {};
   data.attachments = [];
   data.errorMsg = '';
   data.successMsg = '';
 
   if (!data.authorized) {
-    data.errorMsg = 'Access denied. Student or Admin role is required.';
+    data.errorMsg = 'Access denied. Student role is required to manage a Student Profile.';
     return;
   }
-
-  var uid = gs.getUserID();
 
   function loadOwnProfile() {
     var gr = new GlideRecordSecure('${TABLES.PROFILE}');
