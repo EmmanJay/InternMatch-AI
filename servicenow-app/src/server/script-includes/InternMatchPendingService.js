@@ -61,6 +61,7 @@ InternMatchPendingService.prototype = {
         var currentCount = parseInt(String(gr.getValue('reminder_count') || '0'), 10) || 0;
         gr.setValue('last_reminder_at', new GlideDateTime().getValue());
         gr.setValue('reminder_count', currentCount + 1);
+        gr.autoSysFields(false);
         return Boolean(gr.update());
     },
 

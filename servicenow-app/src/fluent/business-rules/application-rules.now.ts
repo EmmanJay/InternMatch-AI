@@ -2,6 +2,21 @@ import '@servicenow/sdk/global'
 import { BusinessRule } from '@servicenow/sdk/core'
 import { TABLES } from '../constants'
 import { validateApplicationBeforeSave } from '../../server/business-rules/application-before'
+import { handleStudentResubmissionBefore } from '../../server/business-rules/resubmission-before'
+
+export const brHandleStudentResubmission = BusinessRule({
+    $id: Now.ID['im_br_handle_resubmission'],
+    name: 'IM - Handle Student Resubmission',
+    table: TABLES.APPLICATION,
+    when: 'before',
+    action: ['update'],
+    order: 50,
+    active: true,
+    filterCondition: 'state=awaiting_information^student_resubmission_notesVALCHANGES^EQ',
+    description:
+        'Transitions awaiting_information -> under_adviser_review when the owning student saves non-empty resubmission notes (runs at Order 50 before Member 1 Order 100 validation).',
+    script: handleStudentResubmissionBefore,
+})
 
 export const brApplicationValidateBefore = BusinessRule({
     $id: Now.ID['im_br_application_before'],
