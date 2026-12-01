@@ -18,7 +18,8 @@ This file is the authoritative entry point for AI coding agents working in the *
 ## 2. Repository Structure & PDI Relationship
 ```text
 InternMatch-AI/
-├── AGENTS.md
+├── README.md                                     # Public project overview & developer entry point
+├── AGENTS.md                                     # Authoritative AI coding-agent entry point
 ├── .gitignore
 ├── project-guide/
 │   ├── 00_START_HERE.md                          # Human onboarding (Bisaya-English)
@@ -27,14 +28,20 @@ InternMatch-AI/
 │   ├── 03_OPTIONAL_AI_VERIFICATION_PROMPT.md     # Optional independent AI checker prompt
 │   ├── 04_GIT_WORKFLOW.md                        # Standardized Git, PR & merge workflow
 │   ├── CHANGELOG.md                              # Revision & gate history
-│   ├── HANDOFFS/                                 # Gate 0 + two-report standard per member
-│   ├── SHARED/                                   # Workflow, testing, reporting, test cases, traceability
-│   ├── MEMBER_1_BACKEND/ .. MEMBER_4_AI/         # Role-specific prompts, phases, guides, checklists
+│   ├── ACADEMIC_ARCHITECTURE/                    # Phase 3 academic & institutional architecture reports
+│   ├── HANDOFFS/                                 # Gate 0, Member 1–3 & Phase 3-to-4 handoffs
+│   ├── NATIVE_EXCEPTIONS/                        # 12 tracked PDI-native XML artifacts & README
+│   ├── SHARED/                                   # Roadmap, workflow, testing, reporting, traceability
+│   ├── MEMBER_1_BACKEND/ .. MEMBER_4_AI/         # Verification guides, performance reports, active M4 & ARCHIVE/
 │   ├── REFERENCE/                                # Authoritative capstone DOCX & PDF (read-only)
 │   └── FINAL_INTEGRATION_TESTS/                  # End-to-end acceptance & release checklist
-├── servicenow-app/                               # Actual ServiceNow Fluent SDK application source
+├── servicenow-app/                               # Actual ServiceNow Fluent SDK application source (11 scoped tables)
 └── testing/
-    └── member_1/                                 # Reusable automated verification utilities (member_2..4 created when work begins)
+    ├── README.md                                 # Authoritative automated test suite index & commands
+    ├── member_1/                                 # Backend provisioning, cross-scope & invariant suites
+    ├── member_2/                                 # Portal metadata, runtime security & cleanup suites
+    ├── member_3/                                 # Portal performance, pagination & batch parity suites
+    └── academic_architecture/                    # Phase 3 academic, account, auto-assign & cleanup suites
 ```
 
 ### Repository Boundaries
