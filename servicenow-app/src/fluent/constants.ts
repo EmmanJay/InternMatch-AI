@@ -7,6 +7,11 @@ export const TABLES = {
     RECOMMENDATION: 'x_2320703_internma_rec',
     APPLICATION: 'x_2320703_internma_app',
     EVIDENCE: 'x_2320703_internma_evidence',
+    ACADEMIC_PERIOD: 'x_2320703_internma_academic_period',
+    SECTION: 'x_2320703_internma_section',
+    ENROLLMENT: 'x_2320703_internma_enrollment',
+    ASSIGNMENT_LOG: 'x_2320703_internma_assignment_log',
+    MANAGED_ACCOUNT: 'x_2320703_internma_managed_account',
 } as const
 
 export const ROLES = {

@@ -43,3 +43,48 @@ export const privEventManagement = CrossScopePrivilege({
     status: 'allowed',
     targetScope: 'global',
 })
+
+export const privSysUserCreate = CrossScopePrivilege({
+    $id: Now.ID['im_priv_sys_user_create'],
+    targetName: 'sys_user',
+    targetType: 'sys_db_object',
+    operation: 'create',
+    status: 'allowed',
+    targetScope: 'global',
+})
+
+export const privSysUserUpdate = CrossScopePrivilege({
+    $id: Now.ID['im_priv_sys_user_update'],
+    targetName: 'sys_user',
+    targetType: 'sys_db_object',
+    operation: 'write',
+    status: 'allowed',
+    targetScope: 'global',
+})
+
+export const privSysUserHasRoleCreate = CrossScopePrivilege({
+    $id: Now.ID['im_priv_sys_uhr_create'],
+    targetName: 'sys_user_has_role',
+    targetType: 'sys_db_object',
+    operation: 'create',
+    status: 'allowed',
+    targetScope: 'global',
+})
+
+export const privSysUserHasRoleUpdate = CrossScopePrivilege({
+    $id: Now.ID['im_priv_sys_uhr_update'],
+    targetName: 'sys_user_has_role',
+    targetType: 'sys_db_object',
+    operation: 'write',
+    status: 'allowed',
+    targetScope: 'global',
+})
+
+export const privSysUserRoleRead = CrossScopePrivilege({
+    $id: Now.ID['im_priv_sys_ur_read'],
+    targetName: 'sys_user_role',
+    targetType: 'sys_db_object',
+    operation: 'read',
+    status: 'allowed',
+    targetScope: 'global',
+})

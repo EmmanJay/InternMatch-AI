@@ -5,6 +5,60 @@ export const TABLES = {
     RECOMMENDATION: 'x_2320703_internma_rec',
     APPLICATION: 'x_2320703_internma_app',
     EVIDENCE: 'x_2320703_internma_evidence',
+    ACADEMIC_PERIOD: 'x_2320703_internma_academic_period',
+    SECTION: 'x_2320703_internma_section',
+    ENROLLMENT: 'x_2320703_internma_enrollment',
+    ASSIGNMENT_LOG: 'x_2320703_internma_assignment_log',
+    MANAGED_ACCOUNT: 'x_2320703_internma_managed_account',
+} as const
+
+export const PERIOD_STATUS = {
+    DRAFT: 'draft',
+    ACTIVE: 'active',
+    CLOSED: 'closed',
+} as const
+
+export const SEMESTER = {
+    FIRST: '1st_semester',
+    SECOND: '2nd_semester',
+    SUMMER: 'summer',
+} as const
+
+export const ENROLLMENT_STATUS = {
+    ACTIVE: 'active',
+    TRANSFERRED: 'transferred',
+    DROPPED: 'dropped',
+    COMPLETED: 'completed',
+} as const
+
+export const ASSIGNMENT_MODE = {
+    NONE: 'none',
+    AUTOMATIC: 'automatic',
+    MANUAL: 'manual',
+    MANUAL_FALLBACK: 'manual_fallback',
+    REASSIGNED: 'reassigned',
+} as const
+
+export const ASSIGNMENT_LOG_ACTION = {
+    AUTO_ASSIGNED: 'auto_assigned',
+    MANUAL_FALLBACK: 'manual_fallback',
+    MANUAL_ASSIGNED: 'manual_assigned',
+    REASSIGNED: 'reassigned',
+} as const
+
+export const MANAGED_ACCOUNT_TYPE = {
+    STUDENT: 'student',
+    ADVISER: 'adviser',
+} as const
+
+export const MANAGED_OWNERSHIP_SOURCE = {
+    PROVISIONED: 'provisioned',
+    ASSOCIATED: 'associated',
+} as const
+
+export const MANAGED_ACCOUNT_STATUS = {
+    ACTIVE: 'active',
+    INACTIVE: 'inactive',
 } as const
 
 export const ROLES = {

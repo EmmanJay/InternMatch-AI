@@ -52,6 +52,11 @@ export const x_2320703_internma_app = Table({
             unique: false,
             element: ['state', 'sys_updated_on'],
         },
+        {
+            name: 'idx_im_app_assign_mode',
+            unique: false,
+            element: ['assignment_mode', 'state'],
+        },
     ],
     schema: {
         number: StringColumn({
@@ -162,6 +167,34 @@ export const x_2320703_internma_app = Table({
             maxLength: 80,
             unique: true,
             readOnly: true,
+        }),
+        academic_period: ReferenceColumn({
+            label: 'Academic Period Snapshot',
+            referenceTable: 'x_2320703_internma_academic_period',
+        }),
+        section: ReferenceColumn({
+            label: 'Academic Section Snapshot',
+            referenceTable: 'x_2320703_internma_section',
+        }),
+        assignment_mode: StringColumn({
+            label: 'Assignment Mode',
+            maxLength: 30,
+            default: 'none',
+            dropdown: 'dropdown_without_none',
+            choices: {
+                none: { label: 'None', sequence: 10 },
+                automatic: { label: 'Automatic (Section Adviser)', sequence: 20 },
+                manual: { label: 'Manual Assignment', sequence: 30 },
+                manual_fallback: { label: 'Manual Fallback Required', sequence: 40 },
+                reassigned: { label: 'Exceptional Reassignment', sequence: 50 },
+            },
+        }),
+        assignment_exception_reason: StringColumn({
+            label: 'Assignment Exception Reason',
+            maxLength: 500,
+        }),
+        assigned_at: DateTimeColumn({
+            label: 'Assigned At',
         }),
     },
 })

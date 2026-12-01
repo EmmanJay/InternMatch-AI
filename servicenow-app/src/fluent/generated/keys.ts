@@ -9,6 +9,18 @@ declare global {
                         table: 'sys_module'
                         id: '7fe9143a8528437f897e6a9e5c6c1421'
                     }
+                    im_acl_alog_create_admin: {
+                        table: 'sys_security_acl'
+                        id: '816e130bab104018af843a4572738806'
+                    }
+                    im_acl_alog_read_admin: {
+                        table: 'sys_security_acl'
+                        id: '38658a1ef3664fddb0b55161665bde47'
+                    }
+                    im_acl_alog_read_adviser: {
+                        table: 'sys_security_acl'
+                        id: '707f4528ac9f4694b20f95a3984f1dae'
+                    }
                     im_acl_app_create_admin: {
                         table: 'sys_security_acl'
                         id: 'aa14bf0dd1594ca4836683f1dfb9dc99'
@@ -30,6 +42,10 @@ declare global {
                         table: 'sys_security_acl'
                         id: '6b706de36ac644f5b515bc9db1c6478b'
                     }
+                    im_acl_app_w_acad_period: {
+                        table: 'sys_security_acl'
+                        id: '28da8bd78cd8408d82ee96f158415c01'
+                    }
                     im_acl_app_w_active_key: {
                         table: 'sys_security_acl'
                         id: 'c9f8e42ed45f4f6e8c84e0338351fd74'
@@ -45,6 +61,18 @@ declare global {
                     im_acl_app_w_adviser: {
                         table: 'sys_security_acl'
                         id: '788f940276d0498c9ea3b2fdd8c04e29'
+                    }
+                    im_acl_app_w_assign_ex: {
+                        table: 'sys_security_acl'
+                        id: 'cf2ec4da1f1e42f7b80393ec95beda1e'
+                    }
+                    im_acl_app_w_assign_mode: {
+                        table: 'sys_security_acl'
+                        id: '3bce6be022064fb1a8fba8805114171a'
+                    }
+                    im_acl_app_w_assigned_at: {
+                        table: 'sys_security_acl'
+                        id: 'ed346b43357040b1aa6895cbbbae393c'
                     }
                     im_acl_app_w_confirmed_at: {
                         table: 'sys_security_acl'
@@ -130,6 +158,10 @@ declare global {
                         table: 'sys_security_acl'
                         id: '73223e86483f402fa62082466fda4aa9'
                     }
+                    im_acl_app_w_section: {
+                        table: 'sys_security_acl'
+                        id: 'd1e4efc3f26242bf824a1f6708a78671'
+                    }
                     im_acl_app_w_student_admin: {
                         table: 'sys_security_acl'
                         id: '6c70fdb45e3f41f3b48c84220de9ba26'
@@ -157,6 +189,26 @@ declare global {
                     im_acl_app_write_student: {
                         table: 'sys_security_acl'
                         id: '8d3b8412530949c09c50be103ed06f8f'
+                    }
+                    im_acl_enr_create_admin: {
+                        table: 'sys_security_acl'
+                        id: 'c18981959e314fcb837ae71c53b8edcc'
+                    }
+                    im_acl_enr_read_admin: {
+                        table: 'sys_security_acl'
+                        id: '70d7c6e52b7e4ba58fc120a6f3690156'
+                    }
+                    im_acl_enr_read_adviser: {
+                        table: 'sys_security_acl'
+                        id: 'b579376cbcb347ad8a6aacbfdf360a3c'
+                    }
+                    im_acl_enr_read_student: {
+                        table: 'sys_security_acl'
+                        id: '817e06bf2f1244fc94fd6dc66038c78b'
+                    }
+                    im_acl_enr_write_admin: {
+                        table: 'sys_security_acl'
+                        id: '301a1cf7b1734adcac1665ce89f45bb5'
                     }
                     im_acl_ev_create_admin: {
                         table: 'sys_security_acl'
@@ -231,6 +283,34 @@ declare global {
                         table: 'sys_security_acl'
                         id: '82df72398a7d471789da53e8ec14d1c5'
                     }
+                    im_acl_macc_create_admin: {
+                        table: 'sys_security_acl'
+                        id: '2aab301d311942e6b21aad7d9e5ccf15'
+                    }
+                    im_acl_macc_read_admin: {
+                        table: 'sys_security_acl'
+                        id: '885d02422d5642049fa50cb98abe5cbf'
+                    }
+                    im_acl_macc_write_admin: {
+                        table: 'sys_security_acl'
+                        id: '7501e485fd114b118acb99074403bc9b'
+                    }
+                    im_acl_period_create_admin: {
+                        table: 'sys_security_acl'
+                        id: '53b170bf85ca4b748717c273d5e9b6ad'
+                    }
+                    im_acl_period_read_admin: {
+                        table: 'sys_security_acl'
+                        id: 'd0bbe81d93a94ef691984556dae52e10'
+                    }
+                    im_acl_period_read_stu_adv: {
+                        table: 'sys_security_acl'
+                        id: 'c5c694e6eb0b49c19f16f5101bc5380d'
+                    }
+                    im_acl_period_write_admin: {
+                        table: 'sys_security_acl'
+                        id: 'cb297830ad6a4886ad9e2b15e63768d6'
+                    }
                     im_acl_placement_create_admin: {
                         table: 'sys_security_acl'
                         id: 'a2252282c916478184143d0d93b6ca07'
@@ -259,6 +339,10 @@ declare global {
                     im_acl_profile_read_admin: {
                         table: 'sys_security_acl'
                         id: '2048cc1216404f4db4db923a375fd1fb'
+                    }
+                    im_acl_profile_read_adv_sec: {
+                        table: 'sys_security_acl'
+                        id: '722547b1e8ec48e6a131d526e9684bdc'
                     }
                     im_acl_profile_read_adviser: {
                         table: 'sys_security_acl'
@@ -361,6 +445,26 @@ declare global {
                         table: 'sys_security_acl'
                         id: '6bf8f895a6cc43c7ba783f88cb0197d9'
                     }
+                    im_acl_section_create_admin: {
+                        table: 'sys_security_acl'
+                        id: 'cba960abaa0a4b09b09a76578584c691'
+                    }
+                    im_acl_section_read_admin: {
+                        table: 'sys_security_acl'
+                        id: '328fd754cb1f435a98341407ce2fbeab'
+                    }
+                    im_acl_section_read_adviser: {
+                        table: 'sys_security_acl'
+                        id: '3e279c69a19a47cbbfb21d7ca8c84a3c'
+                    }
+                    im_acl_section_read_student: {
+                        table: 'sys_security_acl'
+                        id: '1e619585a3db4ae7a28fd9d3815d29a0'
+                    }
+                    im_acl_section_write_admin: {
+                        table: 'sys_security_acl'
+                        id: '3194199a928b4ac6b30f1146f0b7360b'
+                    }
                     im_admin_col: {
                         table: 'sp_column'
                         id: '1677da8623304165ae5cf0b783180d8a'
@@ -413,9 +517,25 @@ declare global {
                         table: 'sp_row'
                         id: '7fcf509a486245d384ee8494adf75deb'
                     }
+                    im_br_academic_period_before: {
+                        table: 'sys_script'
+                        id: 'ac7b146996254c1e8daf3fde6ccccfd0'
+                    }
+                    im_br_app_auto_assign_after: {
+                        table: 'sys_script'
+                        id: '2f41880903a040289d2e89f9bf64c145'
+                    }
                     im_br_application_before: {
                         table: 'sys_script'
                         id: 'bc319b349b0c4b7286042a88a7e8716e'
+                    }
+                    im_br_assignment_log_before: {
+                        table: 'sys_script'
+                        id: '3c4c010e3d4a440c86ef375af870fdee'
+                    }
+                    im_br_enrollment_before: {
+                        table: 'sys_script'
+                        id: '14ddf232cf8f49d6971993a69216bb13'
                     }
                     im_br_evidence_attachment_guard: {
                         table: 'sys_script'
@@ -433,6 +553,10 @@ declare global {
                         table: 'sys_script'
                         id: 'e6dbd41683b857103bd6c7b6feaad399'
                     }
+                    im_br_managed_account_before: {
+                        table: 'sys_script'
+                        id: '793e8534ae664f2ea42c4f2247f8abbc'
+                    }
                     im_br_placement_before: {
                         table: 'sys_script'
                         id: '4b173001d50f45708bba4a02e2d3f5bd'
@@ -448,6 +572,10 @@ declare global {
                     im_br_requirement_before: {
                         table: 'sys_script'
                         id: '93c3a56b81fe432ea8dfdd8c14e0d69e'
+                    }
+                    im_br_section_before: {
+                        table: 'sys_script'
+                        id: 'bdaa384878494a02b1f018bb0170a79e'
                     }
                     im_evt_adviser_review_assign: {
                         table: 'sysevent_register'
@@ -593,6 +721,26 @@ declare global {
                         table: 'sys_scope_privilege'
                         id: '9562789e833c57103bd6c7b6feaad395'
                     }
+                    im_priv_sys_uhr_create: {
+                        table: 'sys_scope_privilege'
+                        id: '0053ca41c587465488ccb24a3ffb0728'
+                    }
+                    im_priv_sys_uhr_update: {
+                        table: 'sys_scope_privilege'
+                        id: '03004718aaac41219722a04b79d9bb7b'
+                    }
+                    im_priv_sys_ur_read: {
+                        table: 'sys_scope_privilege'
+                        id: 'db435e9e31e846a3adfac533274bf96a'
+                    }
+                    im_priv_sys_user_create: {
+                        table: 'sys_scope_privilege'
+                        id: 'e4a2310a9acf4c358f42ffa1805973ba'
+                    }
+                    im_priv_sys_user_update: {
+                        table: 'sys_scope_privilege'
+                        id: 'cadc29354d144086a9c41c87154a7631'
+                    }
                     im_profile_col: {
                         table: 'sp_column'
                         id: '0ce14d0767f24e85b5e7e9ae1e35e5cd'
@@ -613,6 +761,18 @@ declare global {
                         table: 'sysauto_script'
                         id: '3ba0f4da833c57103bd6c7b6feaad352'
                     }
+                    im_si_academic_service: {
+                        table: 'sys_script_include'
+                        id: '18d0a52a28a444238224228fe1b0dbbf'
+                    }
+                    im_si_account_service: {
+                        table: 'sys_script_include'
+                        id: 'fc9ad04b054a42038282b500f265a641'
+                    }
+                    im_si_assignment_service: {
+                        table: 'sys_script_include'
+                        id: 'd8fe75480c36468bb2fe567358c9e0df'
+                    }
                     im_si_document_processor: {
                         table: 'sys_script_include'
                         id: 'a2ea6ad283b897103bd6c7b6feaad36a'
@@ -620,6 +780,10 @@ declare global {
                     im_si_eligibility_service: {
                         table: 'sys_script_include'
                         id: '2a7744e09bf243df9c001597842b81df'
+                    }
+                    im_si_enrollment_service: {
+                        table: 'sys_script_include'
+                        id: '07618d5cc4e64a08ab276cbfd7276710'
                     }
                     im_si_pending_service: {
                         table: 'sys_script_include'
@@ -697,17 +861,37 @@ declare global {
                         table: 'sys_module'
                         id: '910f36fbb7e94fd09ca3529d60183352'
                     }
+                    'src_server_business-rules_academic-period-before_ts': {
+                        table: 'sys_module'
+                        id: '0a665daffa5e47318c0ac2460df78399'
+                    }
+                    'src_server_business-rules_application-auto-assign-after_ts': {
+                        table: 'sys_module'
+                        id: '3e4e75f2c8934aeb8b8b21c592f61118'
+                    }
                     'src_server_business-rules_application-before_ts': {
                         table: 'sys_module'
                         id: '1f0ab1f52f04407e9b9e71b97b3416c9'
+                    }
+                    'src_server_business-rules_assignment-log-before_ts': {
+                        table: 'sys_module'
+                        id: '2ded93fb6f734673bef8a41b72587c40'
                     }
                     'src_server_business-rules_catalog-rec-before_ts': {
                         table: 'sys_module'
                         id: '981c05985c3f4f20af0ed9088e7d71c7'
                     }
+                    'src_server_business-rules_enrollment-before_ts': {
+                        table: 'sys_module'
+                        id: '9c90c74ae98a46d4b2233df1b915384c'
+                    }
                     'src_server_business-rules_evidence-before_ts': {
                         table: 'sys_module'
                         id: '30d860a558dd48f0a0d31b58f335c8fa'
+                    }
+                    'src_server_business-rules_managed-account-before_ts': {
+                        table: 'sys_module'
+                        id: 'd28a64c907734307b80c1582ac4cf821'
                     }
                     'src_server_business-rules_profile-before_ts': {
                         table: 'sys_module'
@@ -717,9 +901,17 @@ declare global {
                         table: 'sys_module'
                         id: 'a073d3f8b33e415b84ff2de77e3066f7'
                     }
+                    'src_server_business-rules_section-before_ts': {
+                        table: 'sys_module'
+                        id: 'c5c079d339fb491c91c54d6e0646e924'
+                    }
                     src_server_lib_auth_ts: {
                         table: 'sys_module'
                         id: '687adaa1ab7347869962b8da0d0348c3'
+                    }
+                    'src_server_lib_auto-assign_ts': {
+                        table: 'sys_module'
+                        id: '38023898cf984293921e46d75c95cf85'
                     }
                     src_server_lib_constants_ts: {
                         table: 'sys_module'
@@ -729,6 +921,18 @@ declare global {
                         table: 'sys_module'
                         id: 'dbaa01e17628481598f4f1df166fb794'
                     }
+                    'src_server_script-includes_InternMatchAcademicService_js': {
+                        table: 'sys_module'
+                        id: '94f6141f89254fe7aac5d7945273f08e'
+                    }
+                    'src_server_script-includes_InternMatchAccountService_js': {
+                        table: 'sys_module'
+                        id: '5515e3ba584b4997952cb257e0f89728'
+                    }
+                    'src_server_script-includes_InternMatchAssignmentService_js': {
+                        table: 'sys_module'
+                        id: 'b635745719e84b1a9d0aba3c658c4905'
+                    }
                     'src_server_script-includes_InternMatchDocumentProcessor_js': {
                         table: 'sys_module'
                         id: '887439637d074d3f98a7a623da0b3724'
@@ -736,6 +940,10 @@ declare global {
                     'src_server_script-includes_InternMatchEligibilityService_js': {
                         table: 'sys_module'
                         id: '48a9ce7197134f868b8ca9a67b5c87f8'
+                    }
+                    'src_server_script-includes_InternMatchEnrollmentService_js': {
+                        table: 'sys_module'
+                        id: '5e4389a271714f7a9dc15cb437202475'
                     }
                     'src_server_script-includes_InternMatchPendingService_js': {
                         table: 'sys_module'
@@ -755,6 +963,17 @@ declare global {
                     }
                 }
                 composite: [
+                    {
+                        table: 'sys_choice'
+                        id: '005e2613d2d14460ae16f0894840b449'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_mode'
+                            value: 'manual'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
                     {
                         table: 'sys_security_acl_role'
                         id: '00b52a2f83834b1d8c261cf09d9fa63f'
@@ -897,6 +1116,19 @@ declare global {
                     },
                     {
                         table: 'sys_security_acl_role'
+                        id: '059d568264e84954b0a5c3f4eab68be7'
+                        key: {
+                            sys_security_acl: '707f4528ac9f4694b20f95a3984f1dae'
+                            sys_user_role: {
+                                id: 'ac96a3d0b2ba4c1fa0fb9314521cc4e6'
+                                key: {
+                                    name: 'x_2320703_internma.adviser'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
                         id: '06421f18ea3b488390284eb3b2a1c8b2'
                         key: {
                             sys_security_acl: '2211e013b48440f399f9d6ab55dbc921'
@@ -969,6 +1201,19 @@ declare global {
                     },
                     {
                         table: 'sys_security_acl_role'
+                        id: '0827a752bac140c788768f5fc13c5f7c'
+                        key: {
+                            sys_security_acl: '28da8bd78cd8408d82ee96f158415c01'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
                         id: '083def9a45df4cddb0af121b1a859cdb'
                         key: {
                             sys_security_acl: '42880412d68e4391ac0fa262f0133f10'
@@ -1000,6 +1245,25 @@ declare global {
                             }
                             element: 'missing_requirements'
                             position: '10'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '087a5140fa5c41b1a94f82d8aa1d95c4'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'status'
+                            value: 'transferred'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '08ec5b191f8e4eedab0195884331eae7'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'user'
                         }
                     },
                     {
@@ -1069,10 +1333,34 @@ declare global {
                     },
                     {
                         table: 'sys_index'
+                        id: '0b45a1f2b2a74aa88af397235d695658'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_app'
+                            col_name_string: 'assignment_mode,state'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '0b61860cabb946948466a08cbad478e7'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'acted_at'
+                        }
+                    },
+                    {
+                        table: 'sys_index'
                         id: '0bfa047d9eee48bd9981d277e5435e1d'
                         key: {
                             logical_table_name: 'x_2320703_internma_app'
                             col_name_string: 'placement,state'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '0c6598d0881040e1b8205669b28f70a4'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'program'
                         }
                     },
                     {
@@ -1107,6 +1395,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '0c9fdc61ed0f41fbaf51448821ae1110'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'academic_period'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '0ce0400337aa4773b7af3bf90aae3690'
                         key: {
@@ -1117,11 +1413,33 @@ declare global {
                     },
                     {
                         table: 'sys_documentation'
+                        id: '0d3beca137264a6e9accc946e454bc39'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'application'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
                         id: '0e95bf536d204d918ecacd4a34686b99'
                         key: {
                             name: 'x_2320703_internma_rec'
                             element: 'student'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '0f3a9dd836af4de2925d60c542b64e3c'
+                        key: {
+                            sys_security_acl: '7501e485fd114b118acb99074403bc9b'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
                         }
                     },
                     {
@@ -1230,6 +1548,14 @@ declare global {
                     },
                     {
                         table: 'sys_dictionary'
+                        id: '12b341b00a2147458f3a327f6df7c36c'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'primary_adviser'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
                         id: '131ead5d881c400d895553c4c3cb929e'
                         key: {
                             name: 'x_2320703_internma_req'
@@ -1277,6 +1603,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '142f8147bbd942a8b89003380f48e139'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'active'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '14516622d0c84ffab94eae81d09f9cbf'
                         key: {
@@ -1299,6 +1633,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '15cc82e0d860488595d8b1423524017c'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'status'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '162a0898a47e43b8a5f6d72e48f57d50'
                         key: {
@@ -1317,6 +1659,39 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_rec'
                             element: 'matching_skills'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '1679eee3aa794c0a90fab0dd3336c1ba'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'managed_by'
+                        }
+                    },
+                    {
+                        table: 'sys_db_object'
+                        id: '16f7a8823da74a52aef6027f2ba0e14e'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '1713f979581d4494aabf14788e79b245'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'period_key'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '179f0e84cbdc445aa447cc42d3d114ec'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'primary_adviser'
+                            language: 'en'
                         }
                     },
                     {
@@ -1395,6 +1770,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_index'
+                        id: '1ab65c6cd8434d42ac00fda3e49403cc'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_enrollment'
+                            col_name_string: 'section,status'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '1ac7121fab15498382f8b9a9b17cf660'
                         key: {
@@ -1417,11 +1800,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '1b6c4ee1dd1d4cafaa7692c904ad11c2'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'program'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '1c3cac9c35b14ffeb4b2bc0971ba4ec6'
                         key: {
                             name: 'x_2320703_internma_profile'
                             element: 'skills'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '1c9b2483f65b440c9b7f7b2dfeced33e'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'acted_by'
+                            language: 'en'
                         }
                     },
                     {
@@ -1456,6 +1857,14 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '1e8ea744a84f436e866796b7ad8983ae'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'acted_by'
                         }
                     },
                     {
@@ -1512,6 +1921,17 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '1f7453fa52304895b2596e8f4007d4a0'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'semester'
+                            value: 'summer'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -1578,6 +1998,21 @@ declare global {
                         }
                     },
                     {
+                        table: 'ua_table_licensing_config'
+                        id: '21515f9166924afdb6044594c210723d'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: '21d45dcc50fe408aa2d6530fa343390f'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_mode'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '221d2d30f2f94fa0a8d1c55188b098c0'
                         key: {
@@ -1594,6 +2029,21 @@ declare global {
                             value: 'rejected'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'ua_table_licensing_config'
+                        id: '22ce756c2cf041768ac06d4955a034c4'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: '22dcb6223f4144fd87b3285f40dcf08c'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_managed_account'
+                            col_name_string: 'user'
                         }
                     },
                     {
@@ -1625,12 +2075,37 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '24f23ed831ee40ceaa51a1c21675ed79'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'application'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '2533cc108df3417994bfcd9d59488dde'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'section_key'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '2539c2ae8f2c4e088566f0ffe6829247'
                         key: {
                             name: 'x_2320703_internma_app'
                             element: 'adviser'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '257f34c6d2224ad38319b893c5059916'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'ownership_source'
                         }
                     },
                     {
@@ -1641,11 +2116,50 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '26d24608697c4371bca2098d72ec3894'
+                        key: {
+                            sys_security_acl: 'ed346b43357040b1aa6895cbbbae393c'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: '27044d79b59749a7b723c0054b895ded'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'status'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '27aaf3bd313149b8ba7471d48e39f1f1'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'action_type'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '28021d9333d841b09fa83c38aa9e93e5'
                         key: {
                             name: 'x_2320703_internma_placement'
                             element: 'min_year_level'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '282a562807a24a59b67ac00f24f95eb2'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'NULL'
                             language: 'en'
                         }
                     },
@@ -1668,6 +2182,14 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '2afc9fe78a764d55a7e46f50a51ec700'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'NULL'
                         }
                     },
                     {
@@ -1737,6 +2259,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '2c3933991ccc457898a335c77d8b752d'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'status'
+                            value: 'completed'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '2c3e7e7528d1424abff9b1852466a35d'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'semester'
+                            value: '2nd_semester'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '2c7ccd4dc0684b0e90769732654e711f'
                         key: {
@@ -1754,6 +2298,14 @@ declare global {
                             value: 'program'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: '2d438e27e4fb4548907d4b20bd0673ac'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'status'
                         }
                     },
                     {
@@ -1882,6 +2434,24 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_db_object'
+                        id: '32338f002aef468297d375b6443e59f7'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '32459bc229de4a5ca70f87f3e47eb0dd'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'status'
+                            value: 'active'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '325bc149f2544a8da6438ce2a85d4c2d'
                         key: {
@@ -1923,6 +2493,14 @@ declare global {
                             }
                             element: 'extraction_error'
                             position: '8'
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: '32b22aa60b094971bb1b4fe99e1be9c3'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_assignment_log'
+                            col_name_string: 'application,acted_at'
                         }
                     },
                     {
@@ -2012,6 +2590,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '36fae1dadca44101a9e078cb08486845'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'period_key'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '384048655ee64137bbb0b797ecacede6'
                         key: {
@@ -2048,6 +2634,17 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_app'
                             element: 'student_resubmission_notes'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '39e2b42e7d60442988275e665eaac398'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'semester'
+                            value: '1st_semester'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -2133,10 +2730,53 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '3b4420242f694cbeb17dbe40ff034837'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_exception_reason'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '3b46a62199b84cc09df7920c31c0b713'
+                        key: {
+                            sys_security_acl: '817e06bf2f1244fc94fd6dc66038c78b'
+                            sys_user_role: {
+                                id: 'ac0e0af4a7f54c9b88af1c7cff0e22bf'
+                                key: {
+                                    name: 'x_2320703_internma.student'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sp_page'
                         id: '3b480c5950464e418f0180a47bbb51a5'
                         key: {
                             id: 'im_home'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '3bc389f17bb74d089b05f5d2c3bafe5c'
+                        key: {
+                            sys_security_acl: '70d7c6e52b7e4ba58fc120a6f3690156'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '3bfe72aca5444d71b464233d9aced1e2'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assigned_at'
+                            language: 'en'
                         }
                     },
                     {
@@ -2236,11 +2876,33 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '3ff562e77b3f4c19b1a8398792b8bfe4'
+                        key: {
+                            sys_security_acl: '1e619585a3db4ae7a28fd9d3815d29a0'
+                            sys_user_role: {
+                                id: 'ac0e0af4a7f54c9b88af1c7cff0e22bf'
+                                key: {
+                                    name: 'x_2320703_internma.student'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '417412d2ece4430994f69122fb6bb45d'
                         key: {
                             name: 'x_2320703_internma_app'
                             element: 'submitted_at'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '41966ec195474c6098796aa0bed966c3'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'end_date'
                             language: 'en'
                         }
                     },
@@ -2299,6 +2961,15 @@ declare global {
                             }
                             element: 'approval_status'
                             position: '6'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '42772b207ce041e9830dcff75d2f4cc2'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'managed_at'
+                            language: 'en'
                         }
                     },
                     {
@@ -2475,6 +3146,42 @@ declare global {
                     },
                     {
                         table: 'sys_choice'
+                        id: '491c683533bd4db580400c6c97d8dff1'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'status'
+                            value: 'active'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '49371452ac884ded86b670c841dd2044'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '49875f812ddd44d6bb35790cd26915b9'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'status_reason'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '4a5e4463fd8e448989653137d7766005'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'name'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
                         id: '4aee52cb6a344e6cb546b53503ad7163'
                         key: {
                             name: 'x_2320703_internma_profile'
@@ -2516,6 +3223,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '4c1df55e1f994904ae97d03552714ac1'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'NULL'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '4caddd6d9ed74622937b796099028d46'
                         key: {
@@ -2538,6 +3253,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '4cb32f9e2e194012bf21ae05a17a278c'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'status'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '4cd10681a5ed47ef981670c5d6a13209'
                         key: {
@@ -2554,6 +3277,14 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_profile'
                             element: 'consent_given'
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: '4d7c4dfb9e85430384f769ae71f9c642'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_academic_period'
+                            col_name_string: 'current_period_lock'
                         }
                     },
                     {
@@ -2588,6 +3319,50 @@ declare global {
                                     name: 'x_2320703_internma.adviser'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '4ea81ae53b974f49aff577ed2d3eaf72'
+                        key: {
+                            sys_security_acl: 'd0bbe81d93a94ef691984556dae52e10'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '4f17a2450b234537bc4741b319b388ba'
+                        key: {
+                            sys_security_acl: '328fd754cb1f435a98341407ce2fbeab'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '4feee840b07f4ed2b593ddd6473a11e7'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'academic_period'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '513be13c53424bb48bf50760c4fc2b2b'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'academic_period'
+                            language: 'en'
                         }
                     },
                     {
@@ -2655,6 +3430,23 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '53c906810ee7449fbe15ffbe0917a936'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'managed_at'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '549493a1cbe64310a2dd6f5343ea2703'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'year_level'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '5542fc29126145d7b5d5bdf6296a7c0a'
                         key: {
@@ -2668,6 +3460,34 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '555d29376a4a4a3f90f5293da41dd6b5'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'status'
+                            value: 'active'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '562a57819fad465888df2e800c0350b0'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '571d5f662c254d608c10f08d0775c49f'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'student'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '5738496d31f34e35a280a7f5fa7e05dc'
                         deleted: true
@@ -2677,6 +3497,28 @@ declare global {
                                 id: '36adccf0236d4cbf823acfdbb32f048c'
                                 key: {
                                     name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '57b06d4bb53d4b0f840929fd6c7822b1'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'user'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '5859d07fc7924007b6701c7881329338'
+                        key: {
+                            sys_security_acl: '3e279c69a19a47cbbfb21d7ca8c84a3c'
+                            sys_user_role: {
+                                id: 'ac96a3d0b2ba4c1fa0fb9314521cc4e6'
+                                key: {
+                                    name: 'x_2320703_internma.adviser'
                                 }
                             }
                         }
@@ -2739,6 +3581,15 @@ declare global {
                             }
                             element: 'requirement_type'
                             position: '5'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '59f9e50fac2141728837f7b525e66df8'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'enrolled_by'
+                            language: 'en'
                         }
                     },
                     {
@@ -2898,6 +3749,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '613b7e6ed9414840b86b37d733393bb7'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'name'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '61b8f96f4ea24d539b7c6f3e02add24c'
                         key: {
@@ -2943,6 +3803,14 @@ declare global {
                             name: 'x_2320703_internma_rec'
                             element: 'generated_at'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: '6329e4c7b0874d9f99dd5a1a6496979c'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_section'
+                            col_name_string: 'section_key'
                         }
                     },
                     {
@@ -3062,6 +3930,19 @@ declare global {
                     },
                     {
                         table: 'sys_security_acl_role'
+                        id: '6874e8de8a4547fdb4b22d0da5a7a781'
+                        key: {
+                            sys_security_acl: '53b170bf85ca4b748717c273d5e9b6ad'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
                         id: '68d05b6e8e16454db9556eb611bae80f'
                         key: {
                             sys_security_acl: '9ba81c12f1f645c198667e408a8a94db'
@@ -3071,6 +3952,26 @@ declare global {
                                     name: 'x_2320703_internma.adviser'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '68d3ec549b4b49489a1d6646c8ff75d9'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'ownership_source'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '69031b8394ed425f9a0770e97f221416'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'action_type'
+                            value: 'manual_assigned'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -3181,6 +4082,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '6cad5b5752e744a5baec8b97e37938a8'
+                        key: {
+                            sys_security_acl: 'cf2ec4da1f1e42f7b80393ec95beda1e'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '6cbdf81f83044c9daa1b655f6e5083ad'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'active'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_form'
                         id: '6d363cf597a94d5f9ab64c93793b22fb'
                         key: {
@@ -3192,6 +4115,14 @@ declare global {
                                 }
                             }
                             sys_domain: 'global'
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: '6d45724378e04d9b9a6c8e786d354a2f'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'semester'
                         }
                     },
                     {
@@ -3266,6 +4197,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '715057fa64024efabec6386f870e7416'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'section'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '7166b43c070242619d10ce3b738aab8f'
                         key: {
@@ -3302,6 +4242,14 @@ declare global {
                         id: '726ecf38ae27498ba4ed369648fe5f06'
                         key: {
                             id: 'im_login'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '72bbf7cffd0b4cb4891ac33889c3ba44'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'previous_adviser'
                         }
                     },
                     {
@@ -3345,6 +4293,17 @@ declare global {
                             name: 'x_2320703_internma_app'
                             element: 'decision_at'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '7422844f9a7e402ba8c790f98371fa35'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_mode'
+                            value: 'automatic'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -3399,6 +4358,14 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_evidence'
                             element: 'submitted_notes'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '78cd545d662d467f8258dd0d8ce68f6a'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_mode'
                         }
                     },
                     {
@@ -3465,6 +4432,32 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '7aa84eef8235409ab1d017ec9a9b3c62'
+                        key: {
+                            sys_security_acl: 'c5c694e6eb0b49c19f16f5101bc5380d'
+                            sys_user_role: {
+                                id: 'ac0e0af4a7f54c9b88af1c7cff0e22bf'
+                                key: {
+                                    name: 'x_2320703_internma.student'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '7ada81ca1dda4b759e1703f8e844c06b'
+                        key: {
+                            sys_security_acl: '301a1cf7b1734adcac1665ce89f45bb5'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '7c054e4aa4ed424c86417414b774131d'
                         key: {
@@ -3479,6 +4472,13 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_placement'
                             element: 'skills_required'
+                        }
+                    },
+                    {
+                        table: 'ua_table_licensing_config'
+                        id: '7cfc5a12ec874110a860d51e50ca9de1'
+                        key: {
+                            name: 'x_2320703_internma_section'
                         }
                     },
                     {
@@ -3523,6 +4523,35 @@ declare global {
                                     name: 'x_2320703_internma.student'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '7f3572501f2b4abc97e0467675cd86cf'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'managed_by'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '7fc0df9897744787bf522db044a6e1ca'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'section'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '805107a0ec1d4463bdd149c02f9bbd05'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_mode'
+                            value: 'none'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -3580,6 +4609,32 @@ declare global {
                             }
                             element: 'host_acceptance_ref'
                             position: '2'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '82048849d6ff449a845f42be6ad9dda7'
+                        key: {
+                            sys_security_acl: 'd1e4efc3f26242bf824a1f6708a78671'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '8253649e31574533acb695ac7a94f42d'
+                        key: {
+                            sys_security_acl: '3194199a928b4ac6b30f1146f0b7360b'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
                         }
                     },
                     {
@@ -3715,6 +4770,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '850b106090364dab9c5017d29c355530'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'status'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '858e745005c643e7a1916b45bd17f120'
                         key: {
@@ -3725,6 +4789,24 @@ declare global {
                                     name: 'x_2320703_internma.adviser'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '85e8ce52dbe14ab1a65d88b2d6ff5c5f'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'reason'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '88a4e0c088a74d3ea7048e123c49f429'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'current_period_lock'
+                            language: 'en'
                         }
                     },
                     {
@@ -3865,6 +4947,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '8d86eaa47fad456793fbaba41deba534'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'academic_year'
+                        }
+                    },
+                    {
                         table: 'sys_index'
                         id: '8e206784e6a14fcebc4cd85e86ea5582'
                         key: {
@@ -3878,6 +4968,32 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_placement'
                             element: 'approval_status'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '8ee350cf6fea4d89bdb3113ebee682d0'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'year_level'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '906e47e24c2e40afb76a74f8491f0cc3'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'status'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '90929cdd42e744f9b0ccc9aebf492879'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_mode'
+                            language: 'en'
                         }
                     },
                     {
@@ -3902,6 +5018,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_index'
+                        id: '935ee9d2a5a44572afa8c601a9d2103f'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_managed_account'
+                            col_name_string: 'account_type,status'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '93609a2b5da4475fbc9773fd70c4edb2'
                         key: {
@@ -3921,6 +5045,17 @@ declare global {
                             }
                             element: '.split'
                             position: '4'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '93c67e86e23f49bd93cf0f75b961cf9b'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'status'
+                            value: 'draft'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -4001,11 +5136,32 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '94b434c829f24c189a64179552ab03cf'
+                        key: {
+                            sys_security_acl: '722547b1e8ec48e6a131d526e9684bdc'
+                            sys_user_role: {
+                                id: 'ac96a3d0b2ba4c1fa0fb9314521cc4e6'
+                                key: {
+                                    name: 'x_2320703_internma.adviser'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '94cdf59d8d0b40fba17c436a2ffbdfbe'
                         key: {
                             name: 'x_2320703_internma_req'
                             element: 'name'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '94f9e47da6e84d44a10ba4d1ab8daa7c'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'account_type'
                         }
                     },
                     {
@@ -4112,6 +5268,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '9719bf25879145f6bc303a9ba84c38ef'
+                        key: {
+                            sys_security_acl: 'cba960abaa0a4b09b09a76578584c691'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sp_page'
                         id: '973688ac405d447ba7581e95d3feed24'
                         key: {
@@ -4124,6 +5293,15 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_req'
                             element: 'placement'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '97705af3b6c6456cb9295e427c2200ab'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'section'
+                            language: 'en'
                         }
                     },
                     {
@@ -4149,6 +5327,22 @@ declare global {
                         }
                     },
                     {
+                        table: 'ua_table_licensing_config'
+                        id: '97f0843343654acdab9f74d2c4d4a686'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '98235a21ba7f4c9ea889ebe44ca697a7'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'new_adviser'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_number'
                         id: '98366595ff1d4e1986cd3f7aa91f8e9a'
                         key: {
@@ -4163,6 +5357,26 @@ declare global {
                             name: 'x_2320703_internma_profile'
                             element: 'profile_status'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '98ea0e74b2914b8382a4eaa86e1f5e39'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'last_action_reason'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '993ca2dff49e457786265264ca2a1e00'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'action_type'
+                            value: 'reassigned'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -4188,12 +5402,30 @@ declare global {
                         }
                     },
                     {
+                        table: 'ua_table_licensing_config'
+                        id: '99c81de3029541d5abce9daa2e3ecc6f'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '9b55b3894d1d470b8033c0212865394b'
                         key: {
                             name: 'x_2320703_internma_req'
                             element: 'requirement_type'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '9b6dfbb1d2c74f568d3f5f32a6de1c84'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'action_type'
+                            value: 'auto_assigned'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -4225,6 +5457,17 @@ declare global {
                             name: 'x_2320703_internma_profile'
                             element: 'user'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: '9bf43219872e48519af2862ec3d8ab4f'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'action_type'
+                            value: 'manual_fallback'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -4306,6 +5549,26 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: '9f26088ac91e433aaa9967d40936597b'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_mode'
+                            value: 'manual_fallback'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '9fb48daa25f74a7aa535c21bb672b8de'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'academic_period'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '9fc8131ec25c4f979e4b742f1dd0d981'
                         key: {
@@ -4356,6 +5619,21 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'a10b8bd4e0c24328bb4a90403f0452bb'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'section'
+                        }
+                    },
+                    {
+                        table: 'sys_db_object'
+                        id: 'a11e567d4f52445cbd6da0b519710d86'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: 'a14d310a5dec4b02ab272c2d444cbd21'
                         key: {
@@ -4398,6 +5676,17 @@ declare global {
                             name: 'x_2320703_internma_profile'
                             element: 'preferred_location'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'a1ff1858247c453ba12b68cc27547905'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'account_type'
+                            value: 'adviser'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -4527,6 +5816,14 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: 'a808f548faca48ee9f2f78e6d971951b'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'account_type'
                         }
                     },
                     {
@@ -4674,6 +5971,14 @@ declare global {
                     },
                     {
                         table: 'sys_dictionary'
+                        id: 'ae8fa5e2e5fd438b9644a553c76b9ef5'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'enrolled_at'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
                         id: 'af559b13fe894f5b9c60129c68664f4d'
                         key: {
                             name: 'x_2320703_internma_profile'
@@ -4713,6 +6018,15 @@ declare global {
                     },
                     {
                         table: 'sys_documentation'
+                        id: 'b0782a9dc8b24eb3984ad18fd81fc178'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'NULL'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
                         id: 'b0b6580ed67b4f778074ff59eccacfc4'
                         key: {
                             name: 'x_2320703_internma_profile'
@@ -4734,6 +6048,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_index'
+                        id: 'b1488c37a35442158ecb7672a24207b8'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_enrollment'
+                            col_name_string: 'active_enrollment_key'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'b18c6312f4d3449bb2d884e72f94c854'
                         key: {
@@ -4748,6 +6070,15 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_rec'
                             element: 'status'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'b25ea853944c4ff49dee9263c64df0f1'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'academic_year'
+                            language: 'en'
                         }
                     },
                     {
@@ -4795,6 +6126,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: 'b2cbb3c9f9b240f189b577f9782f710e'
+                        key: {
+                            sys_security_acl: '2aab301d311942e6b21aad7d9e5ccf15'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: 'b2eb58e344ff451382ef4b2a345422a5'
                         key: {
@@ -4822,6 +6166,14 @@ declare global {
                     },
                     {
                         table: 'sys_dictionary'
+                        id: 'b3cc4f4b2086419a9f3af30869266fe7'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'name'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
                         id: 'b3d994fdc74c42ffb1c999c915274692'
                         key: {
                             name: 'x_2320703_internma_profile'
@@ -4833,6 +6185,13 @@ declare global {
                         id: 'b4e1c491885e4ff8954d508da40d9726'
                         key: {
                             id: 'im_placements'
+                        }
+                    },
+                    {
+                        table: 'sys_db_object'
+                        id: 'b698707134e94bb99a9bc0726d44a468'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
                         }
                     },
                     {
@@ -4997,6 +6356,36 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'bd2fceaf55a64faabe270b4b8d6d0264'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'active_enrollment_key'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'bdfe138bfc6b44f78dd993ae91bdb97a'
+                        key: {
+                            sys_security_acl: '38658a1ef3664fddb0b55161665bde47'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'be3e21effa974089b1282e6ffe5b6f65'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'is_current'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'be8e666d071940dc89febd4a8e975b55'
                         key: {
@@ -5055,6 +6444,14 @@ declare global {
                     },
                     {
                         table: 'sys_dictionary'
+                        id: 'bfd93754bc0c4a508fa661369d15e97b'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'end_date'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
                         id: 'c014dcc875304c009b447c779ccc6ada'
                         key: {
                             name: 'x_2320703_internma_evidence'
@@ -5066,6 +6463,14 @@ declare global {
                         id: 'c1449a2eec8447d4a368093847536756'
                         key: {
                             id: 'im_profile'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'c1dffebb7e6742e580a589634080bbe1'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'action_type'
                         }
                     },
                     {
@@ -5112,12 +6517,39 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'c4cb71af4b354eacb0cecef78e6f3d43'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'semester'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'c4ffc7876ed74b0ababa81661c05f685'
                         key: {
                             name: 'x_2320703_internma_profile'
                             element: 'extracted_data_json'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'c5d6f35cbb4b45f4bae005ccefe8752f'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'status'
+                            value: 'closed'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'c5f148628168408195c4f5c66f68450a'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'start_date'
                         }
                     },
                     {
@@ -5144,6 +6576,15 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'c6bb1814be2445df950b70fe5970429f'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'enrolled_at'
+                            language: 'en'
                         }
                     },
                     {
@@ -5179,11 +6620,31 @@ declare global {
                     },
                     {
                         table: 'sys_documentation'
+                        id: 'c7c02dcd989341078bb34b12370d8eea'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'academic_period'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
                         id: 'c7f2b8a4114f410f91cf6c2ebe146bd7'
                         key: {
                             name: 'x_2320703_internma_app'
                             element: 'number'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'c7f51a99614741038575979c4e67e56a'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'status'
+                            value: 'inactive'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -5231,6 +6692,17 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: 'ca2902c6a852489891b17c6ac107dc98'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'account_type'
+                            value: 'student'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: 'ca651a7cdb6f4b04ac29795e077dfd71'
                         key: {
@@ -5266,11 +6738,52 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: 'cb7040e52cc34eecb0cc5c08ec535e13'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'status'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: 'cbb927f56e9e43558f94b0d268e3cb39'
                         key: {
                             name: 'x_2320703_internma_rec'
                             element: 'score'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'cc2946b4109045ecb841bdc0b136925c'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'section'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'cc6dd935f5aa4cceaa973f501fd02081'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'current_period_lock'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'ccc67ce8485147e3887368c15d7b6014'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'section'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'cd9be7788b05494faee1c1725f1f1db3'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'status'
                         }
                     },
                     {
@@ -5318,6 +6831,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: 'cff36d75224d47e39d8f008e194862d9'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'NULL'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: 'd15706c2295b4bac885ed6f940715b21'
                         key: {
@@ -5340,6 +6862,19 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_evidence'
                             element: 'verified_at'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'd588606fa25042fe99205b956512e904'
+                        key: {
+                            sys_security_acl: 'b579376cbcb347ad8a6aacbfdf360a3c'
+                            sys_user_role: {
+                                id: 'ac96a3d0b2ba4c1fa0fb9314521cc4e6'
+                                key: {
+                                    name: 'x_2320703_internma.adviser'
+                                }
+                            }
                         }
                     },
                     {
@@ -5369,11 +6904,35 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice_set'
+                        id: 'd603695fb761451ebbf83b2a7f082b7b'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'action_type'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: 'd6565eb4097144d3a3e69b80b4a0c8d3'
                         key: {
                             name: 'x_2320703_internma_profile'
                             element: 'extracted_data_json'
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: 'd693cd8f9af240d1a0695363ceb2b794'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'status'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'd6c869fb41d94f5a9cea6ff8cef9ac3d'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'is_current'
                         }
                     },
                     {
@@ -5399,6 +6958,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: 'd79e9687013a4c2da4443565dc7e6fec'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'semester'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: 'd7acd64e25e946f4aa070c31435c6c86'
                         key: {
@@ -5418,6 +6986,14 @@ declare global {
                             }
                             element: 'min_year_level'
                             position: '10'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'd7b88139217345429a066a36aaa93769'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assigned_at'
                         }
                     },
                     {
@@ -5448,6 +7024,19 @@ declare global {
                             }
                             element: 'placement'
                             position: '1'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'dba9b54c7fc34ce4bddf0272e1be82d9'
+                        key: {
+                            sys_security_acl: '816e130bab104018af843a4572738806'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
                         }
                     },
                     {
@@ -5619,6 +7208,27 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: 'e0b3ea6eb98545f9b1401ea83d98f5a3'
+                        key: {
+                            sys_security_acl: 'c18981959e314fcb837ae71c53b8edcc'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: 'e0df404f1ab64abc92e96d7895943dc8'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_section'
+                            col_name_string: 'academic_period,primary_adviser,active'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: 'e0e92f83d21142eeb77c03c4ad3be9c1'
                         key: {
@@ -5650,11 +7260,27 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'e1599ffdf020422a9a68166661771d60'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'section_key'
+                        }
+                    },
+                    {
                         table: 'sys_index'
                         id: 'e181d71744244ffdafdde4f587a341f9'
                         key: {
                             logical_table_name: 'x_2320703_internma_app'
                             col_name_string: 'state,sys_updated_on'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'e1bd2afdbe634721be48fdf9b7307e61'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'academic_period'
                         }
                     },
                     {
@@ -5668,6 +7294,14 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'e2787220459e471eaec40d162cebc690'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'enrolled_by'
                         }
                     },
                     {
@@ -5723,6 +7357,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: 'e5b21014347f481cbe2c573de0a15be7'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'NULL'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: 'e5de7645021b4d5194b5a7400cd37ece'
                         key: {
@@ -5745,6 +7388,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'e66de5b84a974722a3d5e5bf33722767'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'student'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'e68e81b218564f58860003de89ecbb09'
                         key: {
@@ -5762,6 +7413,14 @@ declare global {
                             value: 'closed'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'e719a3e08b614484b9bd322ec1e4f417'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'academic_period'
                         }
                     },
                     {
@@ -5887,6 +7546,24 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: 'ea90d9d0f6954a9db2d00854a6829a4e'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'acted_at'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'eac9e77ff82843d3b7a06966c704984c'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'NULL'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'ua_table_licensing_config'
                         id: 'ead81f7293bb4cf08862316d9320379c'
                         key: {
@@ -5904,6 +7581,14 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: 'eb49434965b24cd39770c7af07e20d82'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_academic_period'
+                            col_name_string: 'status,is_current'
                         }
                     },
                     {
@@ -5957,6 +7642,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_index'
+                        id: 'ee72af022698443a8c1057742e909529'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_enrollment'
+                            col_name_string: 'student,status,academic_period'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: 'ee80f6cf1dc94b84ab21552334b6c004'
                         key: {
@@ -5965,6 +7658,14 @@ declare global {
                             value: 'under_adviser_review'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'eec33df84c51412c9a372a711eac378b'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'status_reason'
                         }
                     },
                     {
@@ -5990,6 +7691,17 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: 'efa5b045164942648a3ac50597f849fd'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_mode'
+                            value: 'reassigned'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: 'efe28f63405249669f5c68032f71150b'
                         key: {
@@ -6009,6 +7721,26 @@ declare global {
                             }
                             element: 'interests'
                             position: '11'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'eff38676d8bf4e67863338f6300c028a'
+                        key: {
+                            name: 'x_2320703_internma_app'
+                            element: 'assignment_exception_reason'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'f067181331e24a1181870406e093b8a4'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'ownership_source'
+                            value: 'provisioned'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
@@ -6057,12 +7789,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice_set'
+                        id: 'f21c01d9534b41dc98eb76ede2e38943'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'ownership_source'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'f22e35443027423a91a36e3e0fe17657'
                         key: {
                             name: 'x_2320703_internma_profile'
                             element: 'extraction_status'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_index'
+                        id: 'f23ff84c348d4d68adca215fee747490'
+                        key: {
+                            logical_table_name: 'x_2320703_internma_academic_period'
+                            col_name_string: 'period_key'
                         }
                     },
                     {
@@ -6094,6 +7842,19 @@ declare global {
                             name: 'x_2320703_internma_app'
                             element: 'resubmitted_at'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'f37e23bb46c64f598cd685d07273c8ba'
+                        key: {
+                            sys_security_acl: '3bce6be022064fb1a8fba8805114171a'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
                         }
                     },
                     {
@@ -6163,6 +7924,17 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: 'f462c22d74ed45b69da7f60a0fd6c0c6'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'ownership_source'
+                            value: 'associated'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'f4bc4aa259fc4a1f84d5e4384e8a33e5'
                         key: {
@@ -6193,6 +7965,14 @@ declare global {
                                 }
                             }
                             sys_domain: 'global'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'f57287ba6dbc4ee4b96ec4e00ea4a6ac'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'last_action_reason'
                         }
                     },
                     {
@@ -6237,6 +8017,35 @@ declare global {
                             }
                             element: 'user'
                             position: '1'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'f6a616d9725f407c8735dead1d1d1859'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'reason'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'f6bbc05d78fe409f8b33677ec58e10cc'
+                        key: {
+                            sys_security_acl: 'c5c694e6eb0b49c19f16f5101bc5380d'
+                            sys_user_role: {
+                                id: 'ac96a3d0b2ba4c1fa0fb9314521cc4e6'
+                                key: {
+                                    name: 'x_2320703_internma.adviser'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'f6fa858164714778b34dbe6a4177b068'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'new_adviser'
                         }
                     },
                     {
@@ -6309,6 +8118,39 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: 'f8120fc8c20a425bbf075085db374941'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'status'
+                            value: 'dropped'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'f844a42375f84cd2abf2e98a915e044e'
+                        key: {
+                            name: 'x_2320703_internma_assignment_log'
+                            element: 'previous_adviser'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'f854e893514a49bd917abf1ec72419a9'
+                        key: {
+                            sys_security_acl: 'cb297830ad6a4886ad9e2b15e63768d6'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: 'f88950134cd94afe953f5ce1f070ea97'
                         key: {
@@ -6328,6 +8170,28 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'f942bc86d8604a04a08c326e359f9e8f'
+                        key: {
+                            sys_security_acl: '885d02422d5642049fa50cb98abe5cbf'
+                            sys_user_role: {
+                                id: '36adccf0236d4cbf823acfdbb32f048c'
+                                key: {
+                                    name: 'x_2320703_internma.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'f94e371ce7cf4f0ebcd434d9ae0f19d4'
+                        key: {
+                            name: 'x_2320703_internma_managed_account'
+                            element: 'account_type'
+                            language: 'en'
                         }
                     },
                     {
@@ -6372,6 +8236,23 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'fa18c11521394dd7892d8a24a3eab7ff'
+                        key: {
+                            name: 'x_2320703_internma_section'
+                            element: 'academic_period'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'fa1a791ad43c479a9d466dcd5ae1c456'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'active_enrollment_key'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'ua_table_licensing_config'
                         id: 'fa42e44544b04283970bf30b26851700'
                         key: {
@@ -6401,6 +8282,23 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'facf69669d1c4e60a2c6c853ee1dff78'
+                        key: {
+                            name: 'x_2320703_internma_enrollment'
+                            element: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'fbcf452a03654ef793df734d06bae46a'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'start_date'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_form'
                         id: 'fbfcf40ede8b4b0487e5e652997ababd'
                         key: {
@@ -6426,6 +8324,22 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'fe55fc3890cf4453a1d1d0901bd43940'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
+                            element: 'name'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_db_object'
+                        id: 'fe8d98b74c9f4f77897c3589c8e66ce9'
+                        key: {
+                            name: 'x_2320703_internma_academic_period'
                         }
                     },
                     {

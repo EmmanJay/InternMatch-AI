@@ -1,5 +1,5 @@
 import { GlideRecord } from '@servicenow/glide'
-import { EXTRACTION_STATUS, PROFILE_STATUS, TABLES } from '../lib/constants.ts'
+import { ENROLLMENT_STATUS, EXTRACTION_STATUS, PERIOD_STATUS, PROFILE_STATUS, TABLES } from '../lib/constants.ts'
 import {
     abortWithError,
     getCurrentUserId,
@@ -9,6 +9,17 @@ import {
     isTruthy,
     nowUtcString,
 } from '../lib/auth.ts'
+
+function hasActiveOfficialEnrollment(profileSysId: string): boolean {
+    if (!profileSysId) return false
+    const enrGr = new GlideRecord(TABLES.ENROLLMENT)
+    enrGr.addQuery('student', profileSysId)
+    enrGr.addQuery('status', ENROLLMENT_STATUS.ACTIVE)
+    enrGr.addQuery('academic_period.status', PERIOD_STATUS.ACTIVE)
+    enrGr.setLimit(1)
+    enrGr.query()
+    return enrGr.hasNext()
+}
 
 const PRIVILEGED_PROFILE_FIELDS = [
     'profile_status',
@@ -80,6 +91,17 @@ function _validateProfileBeforeSaveImpl(current: GlideRecord, previous: GlideRec
             const extStatus = String(current.getValue('extraction_status') || '')
             if (extStatus !== EXTRACTION_STATUS.COMPLETED && extStatus !== EXTRACTION_STATUS.VERIFIED) {
                 abortWithError(current, 'Extracted profile can only be marked verified after extraction has completed.')
+                return
+            }
+        }
+
+        // Decision 2: Lock student self-edits to program and year_level while an active official enrollment exists
+        if (!isNew && (isFieldChanged(current, previous, 'program') || isFieldChanged(current, previous, 'year_level'))) {
+            if (hasActiveOfficialEnrollment(current.getUniqueValue())) {
+                abortWithError(
+                    current,
+                    'Academic Program and Year Level are synchronized from your official active section enrollment and cannot be edited directly.'
+                )
                 return
             }
         }
