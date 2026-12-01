@@ -56,7 +56,7 @@ Academic internship programs typically struggle with manual spreadsheet tracking
 - **Role-Based Access Control:** Scoped table/field ACLs, explicit student-role portal hardening, and package-private Script Include boundaries.
 
 ### Portal Interfaces Awaiting Phase 4 Implementation
-- Dedicated Institutional Administrator portal pages for academic periods, sections, enrollments/transfers, managed accounts, manual assignment exception queue, and exceptional reassignment (backend services and contracts are complete and ready in [Phase 4 Technical Handoff](project-guide/HANDOFFS/LOCAL_PHASE_3_TECHNICAL_HANDOFF_FOR_PHASE_4.md)).
+- Dedicated Institutional Administrator portal pages for academic periods, sections, enrollments/transfers, managed accounts, manual assignment exception queue, and exceptional reassignment (backend services and contracts are complete and ready in [Academic Architecture Handoff for Phase 4](project-guide/HANDOFFS/04_ACADEMIC_ARCHITECTURE_HANDOFF.md)).
 - Full Adviser portal action controls (request information, approve, reject, verify evidence, confirm placement, record outcomes) and role-tailored portal navigation/dynamic academic term headers.
 
 ---

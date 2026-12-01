@@ -80,8 +80,8 @@ All deployments used `now-sdk install -a internmatch-pdi` (zero `--reinstall`). 
 | **Member 1 Backend Invariants** | `testing/member_1/03_test_invariants_scoped.js` | **11 / 11 PASS** | `690cec3a83f45b103bd6c7b6feaad30c` |
 | **Member 2 Portal Metadata & Security** | `testing/member_2/01_test_portal_metadata_and_security.js` | **41 / 41 PASS** | `d70cec3a83f45b103bd6c7b6feaad3f5` |
 | **Member 2 Portal Runtime Security** | `testing/member_2/02_test_portal_runtime_security.js` | **21 / 21 PASS** | `4d688b4f83381f103bd6c7b6feaad3b0` |
-| **Phase 2 Batch Eligibility Parity** | `testing/member_3/03b_test_batch_eligibility_parity_scoped.js` | **3 / 3 PASS** (`0` mismatches) | `a21ca07a83f45b103bd6c7b6feaad37b` |
-| **Phase 2 Performance & Pagination** | `testing/member_3/03_test_portal_performance_and_pagination.js` | **17 PASS / 7 N/A-Baseline** *(see note below)* | `bc1c207a83f45b103bd6c7b6feaad347` |
+| **Phase 2 Batch Eligibility Parity** | `testing/member_3/02_test_batch_eligibility_parity_scoped.js` | **3 / 3 PASS** (`0` mismatches) | `a21ca07a83f45b103bd6c7b6feaad37b` |
+| **Phase 2 Performance & Pagination** | `testing/member_3/01_test_portal_performance_and_pagination.js` | **17 PASS / 7 N/A-Baseline** *(see note below)* | `bc1c207a83f45b103bd6c7b6feaad347` |
 | **Targeted Member 3 Workflow Transitions** | Impersonated `submitted -> under_adviser_review -> awaiting_information -> approved` + `M2-RT-EV-VER` + active Approval Flow & Global Attachment Guard | **PASS** *(4/4 state transitions + `M2-RT-EV-03/05/VER/RESUB-01` + native active check `a738874f83381f103bd6c7b6feaad353`)* | `75784f4f83381f103bd6c7b6feaad37d` |
 | **Essential Manual Browser Verification** | Test 1 (`IMA01508` auto-route), Test 2 (`im_adviser_1` queue), Test 3 (`im_admin` blocked on `im_profile`) | **3 / 3 PASS** | Confirmed by Project Lead `2026-12-01` |
 
@@ -115,4 +115,4 @@ Per Project Lead confirmation (not independently fetched from this workstation b
 
 ## 7. Phase 4 Readiness Assessment
 
-**READY FOR PHASE 4 (RENCE — PORTAL COMPLETION).** All 5 new tables, 4 package-private backend services, ACLs, Business Rules, automatic adviser routing, manual fallback queue, audited reassignment, and managed-account security boundaries are deployed, tested, and documented in [`project-guide/HANDOFFS/LOCAL_PHASE_3_TECHNICAL_HANDOFF_FOR_PHASE_4.md`](../HANDOFFS/LOCAL_PHASE_3_TECHNICAL_HANDOFF_FOR_PHASE_4.md).
+**READY FOR PHASE 4 (RENCE — PORTAL COMPLETION).** All 5 new tables, 4 package-private backend services, ACLs, Business Rules, automatic adviser routing, manual fallback queue, audited reassignment, and managed-account security boundaries are deployed, tested, and documented in [`04_ACADEMIC_ARCHITECTURE_HANDOFF.md`](04_ACADEMIC_ARCHITECTURE_HANDOFF.md).

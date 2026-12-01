@@ -315,13 +315,13 @@ Rence will invoke these 4 package-private server-side Script Includes from Servi
 - **Milestone M3-2 (Academic & Enrollment Business Logic):** Implement `academic-period-before`, `section-before`, `enrollment-before` Business Rules + `InternMatchAcademicService` and `InternMatchEnrollmentService`.
 - **Milestone M3-3 (Account Management & Assignment Services):** Implement `InternMatchAccountService`, `InternMatchAssignmentService`, `application-auto-assign-after`, `application-before.ts` trusted-token hook, and Phase 1 portal role-check hardening (`placements-browse.now.ts`, `student-profile.now.ts`).
 - **Milestone M3-4 (Controlled Deploy & Comprehensive Automated Testing):** Deploy to `internmatch-pdi` (NO `--reinstall`), run new Phase 3 automated functional/security/negative suites + targeted M1/M2/M3/Phase 2 regressions + clean up all `IM-P3TEST-*` fixtures.
-- **Milestone M3-5 (Documentation, Handoff for Rence, Local Commits & Verified Bundle):** Produce `LOCAL_PHASE_3_TECHNICAL_HANDOFF_FOR_PHASE_4.md`, update `CHANGELOG.md` and `DEVELOPMENT_ROADMAP.md`, commit logically on `feature/section-assignment`, and generate verified external Git bundle containing `main`, `feature/workflow-security`, `feature/portal-performance`, and `feature/section-assignment`.
+- **Milestone M3-5 (Documentation, Handoff for Rence, Local Commits & Verified Bundle):** Produce `project-guide/HANDOFFS/04_ACADEMIC_ARCHITECTURE_HANDOFF.md` and `project-guide/HANDOFFS/04_ACADEMIC_ARCHITECTURE_TECHNICAL_REPORT.md`, update `CHANGELOG.md` and `DEVELOPMENT_ROADMAP.md`, commit logically on `feature/section-assignment`, and generate verified external Git bundle containing `main`, `feature/workflow-security`, `feature/portal-performance`, and `feature/section-assignment`.
 
 ---
 
 ## 20. Automated and Essential Manual Testing Plan
 
-- **New Automated Suites (`testing/phase_3/`):**
+- **New Automated Suites (`testing/academic_architecture/`):**
   1. `01_test_academic_and_enrollment.js` — Period lifecycle, single-current enforcement, section uniqueness, adviser validation, active enrollment uniqueness, student transfer, non-admin mutation denials.
   2. `02_test_account_management_security.js` — `im_admin` creating student/adviser accounts & granting allowlisted roles; hard denials for `admin`/`user_admin`/`x_2320703_internma.admin` escalation, modifying native `admin`/unrelated platform users, and non-admin callers.
   3. `03_test_auto_assignment_and_reassignment.js` — Auto-assignment on student submit (`submitted → under_adviser_review` + single notification event), all 6 missing/invalid fallback cases, manual fallback assignment, exceptional reassignment (including verifying previous adviser loses ACL read access immediately and terminal applications block reassignment), section adviser change NOT overwriting existing apps.

@@ -1,5 +1,16 @@
-# Member 2 — Service Portal Documentation
+# Member 2 — Service Portal Foundation & Phase 4 Portal Completion
 
-- **Completed Foundation (Member 2):** Integrated into `main` (PR #5 `074a48f`). Superseded original implementation prompts and task files are preserved under [`ARCHIVE/ORIGINAL_IMPLEMENTATION_GUIDE/`](ARCHIVE/ORIGINAL_IMPLEMENTATION_GUIDE/).
-- **Reusable Verification Guide:** [`02_PDI_VERIFICATION_GUIDE.md`](02_PDI_VERIFICATION_GUIDE.md) remains active for regression testing alongside [`testing/member_2/`](../../testing/member_2/).
-- **Upcoming Phase 4 — Portal Completion (Rence):** Use the authoritative backend handoff in [`project-guide/HANDOFFS/LOCAL_PHASE_3_TECHNICAL_HANDOFF_FOR_PHASE_4.md`](../HANDOFFS/LOCAL_PHASE_3_TECHNICAL_HANDOFF_FOR_PHASE_4.md) together with [`project-guide/SHARED/DEVELOPMENT_ROADMAP.md`](../SHARED/DEVELOPMENT_ROADMAP.md) when Phase 4 is authorized. Do not begin Phase 4 implementation until the Phase 3 branch is integrated and Phase 4 is explicitly started.
+- **Purpose:** Service Portal `/internmatch` foundation (Member 2) and upcoming full portal completion (Phase 4 — Rence) so ordinary Students, Advisers, and Institutional Administrators complete all daily workflows inside `/internmatch`.
+- **Status:**
+  - **Member 2 Portal Foundation:** **Completed & Integrated** (`main`, PR #5 `074a48f`).
+  - **Phase 4 Portal Completion:** **Pending** (ready to start after Phase 3 branch integration and explicit Phase 4 authorization).
+- **Finalized Reports & Phase 4 Authoritative Handoff:**
+  - [Member 2 Handoff](../HANDOFFS/02_MEMBER_2_HANDOFF.md)
+  - [Member 2 Technical Report](../HANDOFFS/02_MEMBER_2_TECHNICAL_REPORT.md)
+  - [Academic Architecture Handoff for Phase 4](../HANDOFFS/04_ACADEMIC_ARCHITECTURE_HANDOFF.md)
+- **Active Verification Guide:** [02_PDI_VERIFICATION_GUIDE.md](02_PDI_VERIFICATION_GUIDE.md)
+- **Automated Test Suite:** [`testing/member_2/`](../../testing/member_2/) (see [`testing/README.md`](../../testing/README.md))
+- **Archived Original Implementation Guides:** [`ARCHIVE/ORIGINAL_IMPLEMENTATION_GUIDE/`](ARCHIVE/ORIGINAL_IMPLEMENTATION_GUIDE/)
+- **Upcoming Phase 4 Prerequisites & Handoff Convention:**
+  - Branch `feature/portal-completion` from integrated `main` after Phase 3 merges; reuse the 4 Phase 3 Script Includes and preserve Phase 2 pagination/performance gains.
+  - Future Phase 4 finalized handoff filenames: `project-guide/HANDOFFS/05_PORTAL_COMPLETION_HANDOFF.md` and `project-guide/HANDOFFS/05_PORTAL_COMPLETION_TECHNICAL_REPORT.md`.
