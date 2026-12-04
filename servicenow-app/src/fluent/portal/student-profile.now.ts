@@ -15,7 +15,7 @@ export const imStudentProfileWidget = SPWidget({
       <div class="im-hero-copy">
         <div class="im-hero-pill">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span>Academic Year 2026&ndash;2027</span>
+          <span>{{data.periodLabel || 'Academic Period'}}</span>
         </div>
         <h2>My Student Profile &amp; Resume</h2>
         <p>Complete your academic profile and upload your PDF resume so you are ready for review and placement matching.</p>
@@ -70,9 +70,15 @@ export const imStudentProfileWidget = SPWidget({
         </div>
         <div class="im-card-body">
           <form name="profileForm" ng-submit="c.saveProfile()" novalidate>
+            <div class="im-alert im-alert-info" ng-if="data.enrollment && data.enrollment.enrolled" style="margin-bottom:14px;">
+              <strong>Official Enrollment:</strong> {{data.enrollment.period_name}} &bull; Section <strong>{{data.enrollment.section_name}}</strong>
+              <span ng-if="data.enrollment.adviser_name"> &bull; Primary Adviser: <strong>{{data.enrollment.adviser_name}}</strong></span>
+              ({{data.enrollment.enrollment_status_display || data.enrollment.enrollment_status}}). Program and Year Level are locked to your official enrollment.
+            </div>
             <div class="form-group">
               <label for="im-program">Academic Program <span class="text-danger">*</span></label>
               <input id="im-program" type="text" class="form-control" ng-model="c.form.program"
+                     ng-disabled="data.enrollment && data.enrollment.enrolled"
                      placeholder="e.g. BS Computer Science, BS Information Technology" required />
               <small class="help-block text-info" ng-if="c.programHint">{{c.programHint}}</small>
             </div>
@@ -81,7 +87,8 @@ export const imStudentProfileWidget = SPWidget({
               <div class="col-sm-4">
                 <div class="form-group">
                   <label for="im-year">Year Level (1&ndash;6) <span class="text-danger">*</span></label>
-                  <input id="im-year" type="number" min="1" max="6" class="form-control" ng-model="c.form.year_level" required />
+                  <input id="im-year" type="number" min="1" max="6" class="form-control" ng-model="c.form.year_level"
+                         ng-disabled="data.enrollment && data.enrollment.enrolled" required />
                 </div>
               </div>
               <div class="col-sm-8">
@@ -422,8 +429,18 @@ export const imStudentProfileWidget = SPWidget({
   data.authorized = isStudent;
   data.profile = {};
   data.attachments = [];
+  data.enrollment = { enrolled: false };
+  data.periodLabel = 'Academic Period';
   data.errorMsg = '';
   data.successMsg = '';
+
+  try {
+    var acadSvc = new InternMatchAcademicService();
+    var curPeriod = acadSvc.getCurrentPeriod();
+    if (curPeriod && curPeriod.ok && curPeriod.data) {
+      data.periodLabel = String(curPeriod.data.name || curPeriod.data.academic_year || 'Academic Period');
+    }
+  } catch (e) {}
 
   if (!data.authorized) {
     data.errorMsg = 'Access denied. Student role is required to manage a Student Profile.';
@@ -479,6 +496,28 @@ export const imStudentProfileWidget = SPWidget({
       });
     }
     data.attachments = list;
+    data.enrollment = { enrolled: false };
+    try {
+      var enrSvc = new InternMatchEnrollmentService();
+      var enrRes = enrSvc.getActiveEnrollmentForStudent(gr.getUniqueValue());
+      if (enrRes && enrRes.ok && enrRes.data) {
+        var advName = '';
+        if (enrRes.data.section) {
+          var sGr = new GlideRecordSecure('${TABLES.SECTION}');
+          if (sGr.get(enrRes.data.section)) {
+            advName = String(sGr.getDisplayValue('primary_adviser') || '');
+          }
+        }
+        data.enrollment = {
+          enrolled: true,
+          period_name: enrRes.data.academic_period_name,
+          section_name: enrRes.data.section_name,
+          adviser_name: advName,
+          enrollment_status: enrRes.data.status,
+          enrollment_status_display: enrRes.data.status_label
+        };
+      }
+    } catch (e2) {}
   }
 
   if (input && input.action === 'saveProfile' && input.form) {
@@ -502,6 +541,15 @@ export const imStudentProfileWidget = SPWidget({
       gr.initialize();
       gr.setValue('user', uid);
       isNew = true;
+    } else {
+      try {
+        var lockSvc = new InternMatchEnrollmentService();
+        var lockCheck = lockSvc.getActiveEnrollmentForStudent(gr.getUniqueValue());
+        if (lockCheck && lockCheck.ok && lockCheck.data) {
+          program = String(gr.getValue('program') || program);
+          yearLevel = parseInt(String(gr.getValue('year_level') || yearLevel), 10);
+        }
+      } catch (e3) {}
     }
 
     if (isNew ? !gr.canCreate() : !gr.canWrite()) {

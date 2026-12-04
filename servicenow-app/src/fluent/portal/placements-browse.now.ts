@@ -15,7 +15,7 @@ export const imPlacementsBrowseWidget = SPWidget({
       <div class="im-hero-copy">
         <div class="im-hero-pill">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span>Academic Year 2026&ndash;2027</span>
+          <span>{{data.periodLabel}}</span>
         </div>
         <h2>Internship Opportunities</h2>
         <p>Explore your recommended and approved internship placements. Eligibility is checked deterministically before submission.</p>
@@ -366,7 +366,7 @@ export const imPlacementsBrowseWidget = SPWidget({
         if (c.data.stats) {
           c.data.stats.activeAppCount = (c.data.stats.activeAppCount || 0) + 1;
         }
-        c.applySuccess = 'Application ' + d.createdAppNumber + ' submitted for ' + placement.title + '.';
+        c.applySuccess = 'Application ' + d.createdAppNumber + ' submitted for ' + placement.title + (d.createdAppRouting ? ' (' + d.createdAppRouting + ')' : '.');
       }
     }, function() {
       c.applyingId = '';
@@ -396,6 +396,15 @@ export const imPlacementsBrowseWidget = SPWidget({
   data.errorMsg = '';
   data.createdAppNumber = '';
   data.createdAppState = '';
+  data.createdAppRouting = '';
+  data.periodLabel = 'Academic Period';
+  try {
+    var acadSvc = new InternMatchAcademicService();
+    var curPeriod = acadSvc.getCurrentPeriod();
+    if (curPeriod && curPeriod.ok && curPeriod.data) {
+      data.periodLabel = String(curPeriod.data.name || curPeriod.data.academic_year || 'Academic Period');
+    }
+  } catch (e) {}
   data.stats = { eligibleCount: 0, activeAppCount: 0, totalApproved: 0 };
 
   if (!isStudent && !isAdviser && !isAdmin) {
@@ -439,6 +448,13 @@ export const imPlacementsBrowseWidget = SPWidget({
             if (readBack.get(newId)) {
               data.createdAppNumber = String(readBack.getValue('number') || newId);
               data.createdAppState = String(readBack.getDisplayValue('state') || 'Submitted');
+              var advName = String(readBack.getDisplayValue('adviser') || '');
+              var aMode = String(readBack.getValue('assignment_mode') || '');
+              if (advName) {
+                data.createdAppRouting = 'Assigned Adviser: ' + advName;
+              } else if (aMode === 'manual_fallback') {
+                data.createdAppRouting = 'Queued for Admin Manual Adviser Assignment';
+              }
             }
           }
         }

@@ -15,16 +15,16 @@ export const imRoleHomeWidget = SPWidget({
       <div class="im-hero-copy">
         <div class="im-hero-pill">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span>Academic Year 2026&ndash;2027</span>
+          <span>{{data.periodLabel}}</span>
         </div>
         <h2>Workspace Overview</h2>
         <p>Signed in as <strong>{{data.userName}}</strong> &middot; Role: <span class="im-pill im-pill-success">{{data.primaryRole}}</span></p>
         <div class="im-hero-actions" ng-if="!data.noRole">
-          <a ng-if="data.isStudent || data.isAdmin" href="?id=im_profile" class="im-btn im-btn-secondary im-btn-sm">
+          <a ng-if="data.isStudent" href="?id=im_profile" class="im-btn im-btn-secondary im-btn-sm">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             <span>Edit Profile</span>
           </a>
-          <a ng-if="data.isStudent || data.isAdviser || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-primary im-btn-sm">
+          <a ng-if="data.isStudent || data.isAdviser" href="?id=im_placements" class="im-btn im-btn-primary im-btn-sm">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
             <span>Browse Placements</span>
           </a>
@@ -32,9 +32,9 @@ export const imRoleHomeWidget = SPWidget({
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             <span>Open Review Queue</span>
           </a>
-          <a ng-if="data.isAdmin" href="?id=im_admin" class="im-btn im-btn-secondary im-btn-sm">
+          <a ng-if="data.isAdmin" href="?id=im_admin" class="im-btn im-btn-primary im-btn-sm">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            <span>Admin Metrics</span>
+            <span>Open Admin Portal</span>
           </a>
         </div>
       </div>
@@ -184,7 +184,7 @@ export const imRoleHomeWidget = SPWidget({
     <!-- Right Context Sidebar -->
     <div class="im-bento-side">
       <!-- Profile Snapshot -->
-      <div class="im-card" ng-if="data.isStudent || data.isAdmin">
+      <div class="im-card" ng-if="data.isStudent">
         <div class="im-card-header">
           <h3 class="im-card-title im-title-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -200,7 +200,11 @@ export const imRoleHomeWidget = SPWidget({
         </div>
         <div class="im-card-body" ng-if="data.hasProfile">
           <div style="font-weight:600; font-size:14px;">{{::data.profile.program}}</div>
-          <div style="font-size:12.5px; color:var(--im-text-muted); margin-bottom:12px;">Year {{::data.profile.year_level}} &middot; {{::data.profile.availability}}</div>
+          <div style="font-size:12.5px; color:var(--im-text-muted); margin-bottom:10px;">Year {{::data.profile.year_level}} &middot; {{::data.profile.availability}}</div>
+          <div ng-if="data.enrollment" style="margin-bottom:12px; padding:8px 10px; border-radius:8px; background:var(--im-primary-soft); border:1px solid #99f6e4; font-size:12px;">
+            <div><strong>Section:</strong> {{::data.enrollment.section_name}}</div>
+            <div ng-if="data.enrollment.adviser_name"><strong>Primary Adviser:</strong> {{::data.enrollment.adviser_name}}</div>
+          </div>
           <div class="im-chip-wrap" ng-if="data.profile.skillList.length > 0">
             <span class="im-chip" ng-repeat="sk in data.profile.skillList track by $index">{{::sk}}</span>
           </div>
@@ -321,16 +325,29 @@ export const imRoleHomeWidget = SPWidget({
   color: var(--im-text);
 }`,
     serverScript: `(function() {
+  function hasExplicitRole(userId, roleName) {
+    var rGr = new GlideRecord('sys_user_has_role');
+    rGr.addQuery('user', userId);
+    rGr.addQuery('role.name', roleName);
+    rGr.addQuery('state', 'active');
+    rGr.setLimit(1);
+    rGr.query();
+    return rGr.hasNext();
+  }
+
+  var uid = gs.getUserID();
   data.userName = gs.getUserDisplayName() || gs.getUserName();
-  var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
-  var isAdviser = gs.hasRole('${ROLES.ADVISER}');
-  var isStudent = gs.hasRole('${ROLES.STUDENT}');
+  var isAdmin = hasExplicitRole(uid, '${ROLES.ADMIN}') || hasExplicitRole(uid, 'admin');
+  var isAdviser = hasExplicitRole(uid, '${ROLES.ADVISER}');
+  var isStudent = hasExplicitRole(uid, '${ROLES.STUDENT}');
   data.isAdmin = isAdmin;
   data.isAdviser = isAdviser;
   data.isStudent = isStudent;
   data.noRole = !isAdmin && !isAdviser && !isStudent;
   data.hasProfile = false;
   data.profile = { skillList: [] };
+  data.enrollment = null;
+  data.periodLabel = 'Academic Period';
   data.attachmentCount = 0;
   data.featuredPlacements = [];
   data.recentApps = [];
@@ -340,6 +357,14 @@ export const imRoleHomeWidget = SPWidget({
   data.steps = [];
   data.completedSteps = 0;
 
+  try {
+    var acadSvc = new InternMatchAcademicService();
+    var curPeriod = acadSvc.getCurrentPeriod();
+    if (curPeriod && curPeriod.ok && curPeriod.data) {
+      data.periodLabel = String(curPeriod.data.name || curPeriod.data.academic_year || 'Academic Period');
+    }
+  } catch (e) {}
+
   if (isAdmin) data.primaryRole = 'InternMatch Admin';
   else if (isAdviser) data.primaryRole = 'Faculty Adviser';
   else if (isStudent) data.primaryRole = 'Student';
@@ -347,12 +372,11 @@ export const imRoleHomeWidget = SPWidget({
 
   if (data.noRole) return;
 
-  var uid = gs.getUserID();
   var eligSvc = new InternMatchEligibilityService();
 
-  // Profile snapshot for student/admin
+  // Profile snapshot for student
   var profileId = '';
-  if (isStudent || isAdmin) {
+  if (isStudent) {
     var profGr = new GlideRecordSecure('${TABLES.PROFILE}');
     profGr.addQuery('user', uid);
     profGr.setLimit(1);
@@ -375,6 +399,26 @@ export const imRoleHomeWidget = SPWidget({
       attGa.addAggregate('COUNT');
       attGa.query();
       data.attachmentCount = attGa.next() ? (parseInt(String(attGa.getAggregate('COUNT') || '0'), 10) || 0) : 0;
+
+      try {
+        var enrSvc = new InternMatchEnrollmentService();
+        var enrRes = enrSvc.getActiveEnrollmentForStudent(profileId);
+        if (enrRes && enrRes.ok && enrRes.data) {
+          var advName = '';
+          if (enrRes.data.section) {
+            var sGr = new GlideRecordSecure('${TABLES.SECTION}');
+            if (sGr.get(enrRes.data.section)) {
+              advName = String(sGr.getDisplayValue('primary_adviser') || '');
+            }
+          }
+          data.enrollment = {
+            section_name: enrRes.data.section_name,
+            period_name: enrRes.data.academic_period_name,
+            adviser_name: advName,
+            status_label: enrRes.data.status_label
+          };
+        }
+      } catch (e2) {}
     }
   }
 

@@ -15,7 +15,7 @@ export const imStudentApplicationsWidget = SPWidget({
       <div class="im-hero-copy">
         <div class="im-hero-pill">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span>Academic Year 2026&ndash;2027</span>
+          <span>{{data.periodLabel}}</span>
         </div>
         <h2>My Applications &amp; Outcomes</h2>
         <p>Track adviser review states separately from final host placement confirmation and outcomes.</p>
@@ -658,6 +658,14 @@ export const imStudentApplicationsWidget = SPWidget({
   data.applications = [];
   data.errorMsg = '';
   data.successMsg = '';
+  data.periodLabel = 'Academic Period';
+  try {
+    var acadSvc = new InternMatchAcademicService();
+    var curPeriod = acadSvc.getCurrentPeriod();
+    if (curPeriod && curPeriod.ok && curPeriod.data) {
+      data.periodLabel = String(curPeriod.data.name || curPeriod.data.academic_year || 'Academic Period');
+    }
+  } catch (e) {}
 
   if (!isStudent && !isAdmin) {
     data.errorMsg = 'Access denied.';
