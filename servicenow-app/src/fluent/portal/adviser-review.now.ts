@@ -35,9 +35,9 @@ export const imAdviserReviewWidget = SPWidget({
         <div><div class="im-hero-stat-val im-mono">{{data.totalAssigned || 0}}</div><div class="im-hero-stat-lbl">Assigned Applications</div></div>
       </div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && app.placement_outcome === 'none')">
+           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed'))">
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information'"
+                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('approve', app)">Approve</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
@@ -53,11 +53,11 @@ export const imAdviserReviewWidget = SPWidget({
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && app.placement_outcome === 'none'"
+                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markCompleted', app)">Mark Completed</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && app.placement_outcome === 'none'"
+                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
       </div>
@@ -159,9 +159,9 @@ export const imAdviserReviewWidget = SPWidget({
         <span class="im-pill im-pill-neutral im-mono">{{data.pagination ? data.pagination.totalItems : data.applications.length}} matching</span>
       </div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && app.placement_outcome === 'none')">
+           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed'))">
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information'"
+                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('approve', app)">Approve</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
@@ -177,11 +177,11 @@ export const imAdviserReviewWidget = SPWidget({
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && app.placement_outcome === 'none'"
+                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markCompleted', app)">Mark Completed</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && app.placement_outcome === 'none'"
+                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
       </div>
@@ -324,9 +324,9 @@ export const imAdviserReviewWidget = SPWidget({
         </div>
       </div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && app.placement_outcome === 'none')">
+           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed'))">
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information'"
+                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('approve', app)">Approve</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
@@ -342,11 +342,11 @@ export const imAdviserReviewWidget = SPWidget({
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && app.placement_outcome === 'none'"
+                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markCompleted', app)">Mark Completed</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && app.placement_outcome === 'none'"
+                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
       </div>
@@ -428,9 +428,9 @@ export const imAdviserReviewWidget = SPWidget({
         <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-disabled="!data.pagination.hasNext || c.loadingList" ng-click="c.goToPage(data.pagination.page + 1)">Next</button>
       </div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && app.placement_outcome === 'none')">
+           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed'))">
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information'"
+                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('approve', app)">Approve</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
@@ -446,11 +446,11 @@ export const imAdviserReviewWidget = SPWidget({
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && app.placement_outcome === 'none'"
+                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markCompleted', app)">Mark Completed</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && app.placement_outcome === 'none'"
+                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
       </div>
@@ -862,7 +862,7 @@ export const imAdviserReviewWidget = SPWidget({
     var act = String(input.action);
 
     if (act === 'approve') {
-      if (curState !== 'submitted' && curState !== 'under_adviser_review' && curState !== 'awaiting_information') {
+      if (curState !== 'submitted' && curState !== 'under_adviser_review') {
         data.errorMsg = 'Application cannot be approved from state: ' + curState;
         return;
       }
@@ -879,7 +879,7 @@ export const imAdviserReviewWidget = SPWidget({
         data.errorMsg = 'Notes are required when requesting information.';
         return;
       }
-      mutApp.setValue('adviser_notes', reqNotes);
+      mutApp.setValue('adviser_request_notes', reqNotes);
       mutApp.setValue('state', 'awaiting_information');
     } else if (act === 'reject') {
       if (curState !== 'submitted' && curState !== 'under_adviser_review' && curState !== 'awaiting_information') {
@@ -908,14 +908,14 @@ export const imAdviserReviewWidget = SPWidget({
       mutApp.setValue('host_acceptance_ref', hostRef);
       mutApp.setValue('state', 'placement_confirmed');
     } else if (act === 'markCompleted') {
-      if (curState !== 'placement_confirmed' || curOutcome !== 'none') {
-        data.errorMsg = 'Only confirmed placements with no final outcome can be marked completed.';
+      if (curState !== 'placement_confirmed' || (curOutcome !== 'none' && curOutcome !== 'placement_confirmed')) {
+        data.errorMsg = 'Only confirmed placements without a final outcome can be marked completed.';
         return;
       }
       mutApp.setValue('placement_outcome', 'completed');
     } else if (act === 'markNotPlaced') {
-      if (curState !== 'placement_confirmed' || curOutcome !== 'none') {
-        data.errorMsg = 'Only confirmed placements with no final outcome can be marked not placed.';
+      if (curState !== 'placement_confirmed' || (curOutcome !== 'none' && curOutcome !== 'placement_confirmed')) {
+        data.errorMsg = 'Only confirmed placements without a final outcome can be marked not placed.';
         return;
       }
       mutApp.setValue('placement_outcome', 'not_placed');

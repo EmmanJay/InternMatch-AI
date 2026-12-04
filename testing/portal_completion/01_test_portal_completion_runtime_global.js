@@ -13,6 +13,7 @@
     var SCOPE = 'x_2320703_internma';
     var results = [];
     var cleanup = {
+        evIds: [],
         appIds: [],
         reqIds: [],
         placementIds: [],
@@ -107,22 +108,20 @@
         // -----------------------------------------------------------------
         imp.impersonate(adminId);
         var ts = String(new Date().getTime()).slice(-6);
+        var yr1 = 2030 + (parseInt(ts.slice(-2), 10) % 55);
+        var testAY = yr1 + '-' + (yr1 + 1);
         var pCreate = runWidgetServerScript('im-admin-dashboard', {
             action: 'createPeriod',
             form: {
                 name: 'P4 Test Period ' + ts,
-                academic_year: '2098-2099',
-                semester: '1',
-                start_date: '2098-08-01',
-                end_date: '2098-12-20',
-                status: 'active',
-                is_current: true,
+                academic_year: testAY,
+                semester: '1st_semester',
+                start_date: yr1 + '-08-01',
+                end_date: yr1 + '-12-20',
+                status: 'draft',
+                is_current: false,
             },
         });
-        assert('P4-ADM-PERIOD-CREATE', !pCreate.actionError && pCreate.periodLabel === 'P4 Test Period ' + ts,
-            'Admin created current period via widget: ' + (pCreate.actionError || pCreate.periodLabel));
-
-        // Find created period sys_id for cleanup and section creation
         var pGr = new GlideRecord(SCOPE + '_academic_period');
         pGr.addQuery('name', 'P4 Test Period ' + ts);
         pGr.setLimit(1);
@@ -130,11 +129,20 @@
         var testPeriodId = pGr.next() ? pGr.getUniqueValue() : '';
         if (testPeriodId) cleanup.periodIds.push(testPeriodId);
 
-        // Verify dynamic period propagates to im-home
+        var pActivate = testPeriodId ? runWidgetServerScript('im-admin-dashboard', {
+            action: 'setPeriodStatus',
+            periodId: testPeriodId,
+            status: 'active',
+            isCurrent: true,
+        }) : { actionError: 'Period not created' };
+        assert('P4-ADM-PERIOD-CREATE', !pCreate.actionError && !pActivate.actionError && pActivate.periodLabel === 'P4 Test Period ' + ts,
+            'Admin created & activated current period via widget: ' + (pCreate.actionError || pActivate.actionError || pActivate.periodLabel));
+
+        // Verify dynamic period propagates to im-role-home
         imp.impersonate(studentAId);
-        var homeStu = runWidgetServerScript('im-home', null);
+        var homeStu = runWidgetServerScript('im-role-home', null);
         assert('P4-DYN-PERIOD-HOME', homeStu.periodLabel === 'P4 Test Period ' + ts,
-            'im-home dynamically displays current periodLabel: ' + homeStu.periodLabel);
+            'im-role-home dynamically displays current periodLabel: ' + homeStu.periodLabel);
 
         // Create Section + assign adviser
         imp.impersonate(adminId);
@@ -230,6 +238,7 @@
                 min_year_level: 1,
                 location: 'Remote',
                 capacity: 2,
+                deadline: '2099-12-31',
                 approval_status: 'approved',
                 skills_required: 'ServiceNow',
                 description: 'P4 verification placement',
@@ -287,12 +296,32 @@
                 var badRej = runWidgetServerScript('im-adviser-review', { action: 'reject', appId: testAppId, reason: '   ' });
                 assert('P4-ADV-REJ-MANDATORY', Boolean(badRej.errorMsg), 'Adviser reject without reason blocked');
 
-                // Request info -> Approve -> Confirm Placement -> Mark Completed
+                // Request info -> Student Resubmit -> Approve -> Verify Evidence -> Confirm Placement -> Mark Completed
                 var reqInfo = runWidgetServerScript('im-adviser-review', { action: 'requestInfo', appId: testAppId, notes: 'Please verify transcript' });
                 assert('P4-ADV-REQINFO', !reqInfo.errorMsg, 'Adviser requested info: ' + (reqInfo.errorMsg || reqInfo.actionSuccess));
 
+                imp.impersonate(studentAId);
+                var resub = runWidgetServerScript('im-student-applications', { action: 'resubmit', appId: testAppId, notes: 'Uploaded verified transcript' });
+                assert('P4-STU-RESUBMIT', !resub.errorMsg, 'Student resubmitted response: ' + (resub.errorMsg || resub.successMsg || 'OK'));
+
+                imp.impersonate(adviser1Id);
                 var appr = runWidgetServerScript('im-adviser-review', { action: 'approve', appId: testAppId, notes: 'Approved in P4 test' });
                 assert('P4-ADV-APPROVE', !appr.errorMsg, 'Adviser approved application: ' + (appr.errorMsg || appr.actionSuccess));
+
+                // Create & verify evidence for the mandatory requirement before confirming placement
+                if (cleanup.reqIds.length > 0) {
+                    var evGr = new GlideRecord(SCOPE + '_evidence');
+                    evGr.initialize();
+                    evGr.setValue('application', testAppId);
+                    evGr.setValue('requirement', cleanup.reqIds[0]);
+                    evGr.setValue('submitted_notes', 'P4 test evidence');
+                    var evId = evGr.insert();
+                    if (evId) {
+                        cleanup.evIds.push(evId);
+                        var verRes = runWidgetServerScript('im-adviser-review', { action: 'verifyEvidence', appId: testAppId, evidenceId: evId });
+                        assert('P4-ADV-VERIFY-EV', !verRes.errorMsg, 'Adviser verified evidence: ' + (verRes.errorMsg || verRes.actionSuccess));
+                    }
+                }
 
                 var conf = runWidgetServerScript('im-adviser-review', {
                     action: 'confirmPlacement',
@@ -321,12 +350,30 @@
                 if (g.get(ids[i])) g.deleteRecord();
             }
         }
+        deleteByIds(SCOPE + '_evidence', cleanup.evIds);
         deleteByIds(SCOPE + '_app', cleanup.appIds);
         deleteByIds(SCOPE + '_req', cleanup.reqIds);
         deleteByIds(SCOPE + '_placement', cleanup.placementIds);
         deleteByIds(SCOPE + '_enrollment', cleanup.enrollmentIds);
         deleteByIds(SCOPE + '_section', cleanup.sectionIds);
-        deleteByIds(SCOPE + '_academic_period', cleanup.periodIds);
+        for (var pi = 0; pi < cleanup.periodIds.length; pi++) {
+            var pg = new GlideRecord(SCOPE + '_academic_period');
+            if (pg.get(cleanup.periodIds[pi])) {
+                pg.setValue('is_current', false);
+                pg.setValue('status', 'closed');
+                pg.update();
+                pg.deleteRecord();
+            }
+        }
+        // Also deactivate/clean any leftover P4 Test Period records from earlier aborted runs
+        var staleP = new GlideRecord(SCOPE + '_academic_period');
+        staleP.addQuery('name', 'STARTSWITH', 'P4 Test Period ');
+        staleP.query();
+        while (staleP.next()) {
+            staleP.setValue('is_current', false);
+            staleP.setValue('status', 'closed');
+            staleP.update();
+        }
         deleteByIds(SCOPE + '_managed_account', cleanup.managedAccountIds);
         deleteByIds('sys_user', cleanup.userIds);
 

@@ -93,6 +93,14 @@ cd servicenow-app
 .\node_modules\.bin\now-sdk.cmd exec --scope global --reason "Phase 3 global test user cleanup" --file ..\testing\academic_architecture\04_cleanup_architecture_fixtures_global.js -a internmatch-pdi
 ```
 
+### 5. Phase 4 Portal Completion (`testing/portal_completion/`)
+```powershell
+cd servicenow-app
+
+# Impersonated runtime verification of P4-1..P4-4 across Admin, Adviser, and Student widgets + cleanup (24/24)
+.\node_modules\.bin\now-sdk.cmd exec --scope global --reason "Phase 4 Portal Completion runtime verification" --file ..\testing\portal_completion\01_test_portal_completion_runtime_global.js -a internmatch-pdi
+```
+
 ---
 
 ## Shared PDI Safety Precautions & Verification Policy

@@ -441,8 +441,8 @@ export const imAdminDashboardWidget = SPWidget({
             <div class="form-group">
               <label>Semester <span class="text-danger">*</span></label>
               <select class="form-control" ng-model="c.modal.form.semester">
-                <option value="1">1st Semester</option>
-                <option value="2">2nd Semester</option>
+                <option value="1st_semester">1st Semester</option>
+                <option value="2nd_semester">2nd Semester</option>
                 <option value="summer">Summer</option>
               </select>
             </div>
@@ -906,7 +906,7 @@ export const imAdminDashboardWidget = SPWidget({
       reassignAdviser: 'Exceptional Adviser Reassignment'
     };
     var f = {};
-    if (mode === 'createPeriod') f = { name: '', academic_year: '', semester: '1', start_date: '', end_date: '', status: 'draft', is_current: false };
+    if (mode === 'createPeriod') f = { name: '', academic_year: '', semester: '1st_semester', start_date: '', end_date: '', status: 'draft', is_current: false };
     else if (mode === 'editPeriod') f = { sys_id: item.sys_id, name: item.name, start_date: item.start_date, end_date: item.end_date };
     else if (mode === 'createSection') f = { academic_period: c.filters.sectionPeriodId || '', name: '', program: '', year_level: 4, primary_adviser: '', active: true };
     else if (mode === 'editSection') f = { sys_id: item.sys_id, name: item.name, program: item.program, year_level: item.year_level, primary_adviser: item.primary_adviser || '', active: item.active };
