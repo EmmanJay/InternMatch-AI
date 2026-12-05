@@ -5,7 +5,7 @@
 - **Merged Pull Request:** PR #10 (`feature/portal-completion` → `main`)
 - **Integrated `main` Checkpoint:** `1c654c09f1d80458163cd68a3899e4b7c8b74034` (PR #10), followed by Phase 4 closure, security hardening, and `MAN-01..MAN-04` evidence/verification corrections on `fix/phase-4-closure` (final deployment checkpoint `f5572756137a7b9b6cd795cd8573cdb0942ada66`)
 - **Target PDI:** `https://dev488399.service-now.com` (`x_2320703_internma`, `d9a1a8db960f45ce9069ceacb22ba990`, SDK `4.14.3`)
-- **Final Deployment Rollback Contexts:** PR #10 portal deployment `96e61c54834117503bd6c7b6feaad3b2`; `InternMatchAccountService.js` security fix `bb6ab5d883c917503bd6c7b6feaad3ae`; `MAN-01..MAN-04` evidence/verification corrections `5eaece14834157503bd6c7b6feaad34d` (all widgets + hardened Business Rules & Script Includes confirmed live on PDI)
+- **Final Deployment Rollback Contexts:** PR #10 portal deployment `96e61c54834117503bd6c7b6feaad3b2`; `InternMatchAccountService.js` security fix `bb6ab5d883c917503bd6c7b6feaad3ae`; `MAN-01..MAN-04` evidence/verification corrections `5eaece14834157503bd6c7b6feaad34d`; evidence workflow/approval deployment `af821e5c834157503bd6c7b6feaad398`; final placement-focused scope alignment & portal corrections `dc4bd25083c157503bd6c7b6feaad3f3` (all widgets + hardened Business Rules & Script Includes confirmed live on PDI)
 
 ---
 
@@ -19,15 +19,15 @@
    - Replaced hardcoded `2026–2027` labels across portal widgets with `InternMatchAcademicService.getCurrentPeriod()`.
 2. **P4-2 Institutional Admin Portal ([`admin-dashboard.now.ts`](../../servicenow-app/src/fluent/portal/admin-dashboard.now.ts)):**
    - 6-tab Admin Portal inside `/internmatch?id=im_admin`:
-     - **Overview:** `GlideAggregate` KPIs, Applications by State, Operational & AI Diagnostics, quick link to Exception Queue.
-     - **Academic & Sections:** Academic Periods (`createPeriod`, `editPeriod`, `setPeriodStatus`) and Academic Sections (`createSection`, `editSection`, `assignPrimaryAdviser`).
-     - **Managed Accounts:** Provisioned account creation (`createManagedUser` with one-time, non-persisted `temporaryPassword` banner), existing user association (`associateExistingUser`), and activate/deactivate (`setUserActive`).
+     - **Overview:** Outcome-aware `GlideAggregate` KPIs (`Confirmed Placements` excludes historical `not_placed`), Applications by State, Operational & AI Diagnostics, quick link to Exception Queue.
+     - **Academic Setup:** Academic Periods (`createPeriod`, `editPeriod`, `setPeriodStatus`) and Academic Sections (`createSection`, `editSection`, `assignPrimaryAdviser`).
+     - **User Accounts:** Provisioned account creation (`createManagedUser` with one-time, non-persisted `temporaryPassword` banner), existing user association (`associateExistingUser`), and activate/deactivate (`setUserActive` with effective InternMatch role revocation/restoration).
      - **Enrollments:** Enroll student (`enrollStudent` with profile sync), transfer student with mandatory reason (`transferStudent`), and deactivate (`deactivateEnrollment`).
-     - **Placements & Reqs:** Placement CRUD (`GlideRecordSecure`) and Requirement CRUD (`x_2320703_internma_req`).
-     - **Applications & Assignments:** Manual fallback exception queue (`listExceptionQueue`, `manualAssignAdviser`), all/historical applications, exceptional adviser reassignment with mandatory reason (`reassignAdviser`), and assignment history (`getAssignmentHistory`).
+     - **Internship Listings:** Placement CRUD (`GlideRecordSecure`, `Location / Work Setup`, schema-aligned `approved`/`draft`/`closed` status) and Requirement CRUD (`x_2320703_internma_req`). *(Note: No separate `work_setup` choice column or Full-time/Part-time column exists in `x_2320703_internma_placement`; schema expansion was intentionally avoided.)*
+     - **Applications:** Manual fallback exception queue (`listExceptionQueue`, `manualAssignAdviser`), outcome-aware all/historical applications table with `Outcome` column, exceptional adviser reassignment with mandatory reason (`reassignAdviser`), and assignment history (`getAssignmentHistory`).
 3. **P4-3 Adviser Portal ([`adviser-review.now.ts`](../../servicenow-app/src/fluent/portal/adviser-review.now.ts)):**
-   - Removed stale Member 3 placeholder notice; added **My Assigned Sections** strip.
-   - Added **Verify Evidence** (preserving the Global Verified Evidence Attachment Guard), **Approve**, **Request Info** (mandatory `adviser_request_notes`), **Reject** (mandatory `reason`), **Confirm Placement** (`host_accepted`, `institutional_verified`, `host_acceptance_ref`), **Mark Completed / Not Placed**, and **Assignment History**.
+   - Removed stale Member 3 placeholder notice; added **My Assigned Sections** strip and outcome-aware queue filtering (default: `Active Applications`, excluding finalized placements/closed outcomes).
+   - Added **Verify Evidence** (requiring ≥1 attachment for `document` requirements), auditable pre-confirmation **Unverify** (preserving Global Verified Attachment Guard), **Approve** (institutional endorsement requiring complete & verified mandatory evidence), **Request Info** (including authorized `Approved` → `Awaiting Information` recovery clearing `decision_at`), **Reject** (mandatory `reason`), simplified **Confirm Placement** (two initially-unchecked acknowledgments: Host Accepted + Institutional Verified, no mandatory reference string; final successful state), pre-confirmation **Mark Not Placed**, and **Assignment History**. Ordinary post-confirmation tracking (`Mark Completed`, post-confirmation `Mark Not Placed`) is retired while preserving historical outcomes.
 4. **P4-4 Student Portal ([`home-widget.now.ts`](../../servicenow-app/src/fluent/portal/home-widget.now.ts), [`student-profile.now.ts`](../../servicenow-app/src/fluent/portal/student-profile.now.ts), [`placements-browse.now.ts`](../../servicenow-app/src/fluent/portal/placements-browse.now.ts), [`student-applications.now.ts`](../../servicenow-app/src/fluent/portal/student-applications.now.ts)):**
    - Displays dynamic current Academic Period, official enrolled Section, Primary Adviser, and Enrollment Status on `im_home` and `im_profile`.
    - Locks `program` and `year_level` in `im_profile` UI and server `saveProfile` when actively enrolled.
