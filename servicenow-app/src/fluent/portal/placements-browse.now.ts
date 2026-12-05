@@ -134,7 +134,7 @@ export const imPlacementsBrowseWidget = SPWidget({
             <div class="im-org-badge">{{::(p.organization || 'IM').substring(0,2).toUpperCase()}}</div>
             <div>
               <div class="im-row-title">{{::p.title}}</div>
-              <div class="im-row-org">{{::p.organization}} &middot; {{::p.location || 'Unspecified'}}</div>
+              <div class="im-row-org">{{::p.organization}} &middot; {{::p.location || 'Unspecified'}}<span ng-if="p.work_setup_display"> &middot; {{::p.work_setup_display}}</span></div>
               <div class="im-chip-row">
                 <span class="im-chip">{{::p.skills_required}}</span>
               </div>
@@ -427,6 +427,15 @@ export const imPlacementsBrowseWidget = SPWidget({
     } else if (!profileId) {
       data.errorMsg = 'Please save your student profile before applying.';
     } else {
+      var resAttGr = new GlideRecord('sys_attachment');
+      resAttGr.addQuery('table_name', '${TABLES.PROFILE}');
+      resAttGr.addQuery('table_sys_id', profileId);
+      resAttGr.setLimit(1);
+      resAttGr.query();
+      if (!resAttGr.hasNext()) {
+        data.errorMsg = 'A résumé PDF must be attached to your Student Profile before submitting an internship application. Please upload your résumé on the Profile page and try again.';
+        return;
+      }
       var targetPid = String(input.placementId || '').trim();
       var check = eligSvc.checkEligibility(profileId, targetPid);
       if (!check.eligible) {
@@ -517,6 +526,8 @@ export const imPlacementsBrowseWidget = SPWidget({
       program_required: String(gr.getValue('program_required') || ''),
       min_year_level: String(gr.getValue('min_year_level') || '1'),
       location: String(gr.getValue('location') || ''),
+      work_setup: String(gr.getValue('work_setup') || ''),
+      work_setup_display: String(gr.getDisplayValue('work_setup') || ''),
       deadline: String(gr.getDisplayValue('deadline') || ''),
       capacity: String(gr.getValue('capacity') || '1'),
       remaining_capacity: elig.remainingCapacity,
@@ -577,6 +588,8 @@ export const imPlacementsBrowseWidget = SPWidget({
           program_required: String(pageGr.getValue('program_required') || ''),
           min_year_level: String(pageGr.getValue('min_year_level') || '1'),
           location: String(pageGr.getValue('location') || ''),
+          work_setup: String(pageGr.getValue('work_setup') || ''),
+          work_setup_display: String(pageGr.getDisplayValue('work_setup') || ''),
           deadline: String(pageGr.getDisplayValue('deadline') || ''),
           capacity: String(pageGr.getValue('capacity') || '1')
         });
@@ -597,6 +610,8 @@ export const imPlacementsBrowseWidget = SPWidget({
           program_required: r.program_required,
           min_year_level: r.min_year_level,
           location: r.location,
+          work_setup: r.work_setup,
+          work_setup_display: r.work_setup_display,
           deadline: r.deadline,
           capacity: r.capacity,
           remaining_capacity: pe.remainingCapacity,

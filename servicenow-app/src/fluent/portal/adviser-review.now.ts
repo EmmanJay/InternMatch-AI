@@ -55,7 +55,7 @@ export const imAdviserReviewWidget = SPWidget({
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
                 ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
+                ng-click="c.openActionModal('markNotPlaced', app)">Mark Not Placed</button>
       </div>
     </div>
   </div>
@@ -97,6 +97,13 @@ export const imAdviserReviewWidget = SPWidget({
           </div>
           <div class="checkbox">
             <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
+          </div>
+        </div>
+        <div ng-if="c.modal.mode === 'markNotPlaced'">
+          <p class="small text-muted">Mark application <strong class="im-mono">{{c.modal.app.number}}</strong> as Not Placed. Provide a clear reason (e.g., host company did not extend an offer or opportunity closed).</p>
+          <div class="form-group">
+            <label for="im-adv-np-reason">Reason <span class="text-danger">*</span></label>
+            <textarea id="im-adv-np-reason" rows="3" class="form-control" ng-model="c.modal.reason" placeholder="Explain why the placement did not proceed..."></textarea>
           </div>
         </div>
         <div ng-if="c.modal.mode === 'history'">
@@ -147,7 +154,7 @@ export const imAdviserReviewWidget = SPWidget({
           <option value="awaiting_information">Awaiting Information</option>
           <option value="approved">Approved</option>
           <option value="placement_confirmed">Placement Confirmed</option>
-          <option value="closed">Closed Applications</option>
+          <option value="not_placed">Not Placed</option>
           <option value="rejected">Rejected</option>
           <option value="withdrawn">Withdrawn</option>
         </select>
@@ -174,7 +181,7 @@ export const imAdviserReviewWidget = SPWidget({
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
                 ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
+                ng-click="c.openActionModal('markNotPlaced', app)">Mark Not Placed</button>
       </div>
     </div>
   </div>
@@ -218,6 +225,13 @@ export const imAdviserReviewWidget = SPWidget({
             <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
           </div>
         </div>
+        <div ng-if="c.modal.mode === 'markNotPlaced'">
+          <p class="small text-muted">Mark application <strong class="im-mono">{{c.modal.app.number}}</strong> as Not Placed. Provide a clear reason (e.g., host company did not extend an offer or opportunity closed).</p>
+          <div class="form-group">
+            <label for="im-adv-np-reason">Reason <span class="text-danger">*</span></label>
+            <textarea id="im-adv-np-reason" rows="3" class="form-control" ng-model="c.modal.reason" placeholder="Explain why the placement did not proceed..."></textarea>
+          </div>
+        </div>
         <div ng-if="c.modal.mode === 'history'">
           <p class="small text-muted">Assignment audit history for <strong class="im-mono">{{c.modal.app.number}}</strong>:</p>
           <div class="small text-muted" ng-if="c.modal.loading">Loading history...</div>
@@ -255,8 +269,7 @@ export const imAdviserReviewWidget = SPWidget({
         <span>&mdash; {{::app.student_name}} <span class="text-muted" style="font-weight:400;">({{::app.placement_title}})</span></span>
       </h3>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <span class="im-pill im-pill-primary">State: {{::app.state_display}}</span>
-        <span class="im-pill im-pill-neutral">Outcome: {{::app.outcome_display}}</span>
+        <span class="im-pill" ng-class="app.effective_pill_class">{{::app.effective_status_display}}</span>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.openHistory(app)">History</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.toggleDetails(app)">
           {{app._expanded ? 'Hide Evidence' : 'View Evidence (' + (app.evidence_count || 0) + ')'}}
@@ -343,7 +356,7 @@ export const imAdviserReviewWidget = SPWidget({
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
                 ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
+                ng-click="c.openActionModal('markNotPlaced', app)">Mark Not Placed</button>
       </div>
     </div>
   </div>
@@ -385,6 +398,13 @@ export const imAdviserReviewWidget = SPWidget({
           </div>
           <div class="checkbox">
             <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
+          </div>
+        </div>
+        <div ng-if="c.modal.mode === 'markNotPlaced'">
+          <p class="small text-muted">Mark application <strong class="im-mono">{{c.modal.app.number}}</strong> as Not Placed. Provide a clear reason (e.g., host company did not extend an offer or opportunity closed).</p>
+          <div class="form-group">
+            <label for="im-adv-np-reason">Reason <span class="text-danger">*</span></label>
+            <textarea id="im-adv-np-reason" rows="3" class="form-control" ng-model="c.modal.reason" placeholder="Explain why the placement did not proceed..."></textarea>
           </div>
         </div>
         <div ng-if="c.modal.mode === 'history'">
@@ -440,7 +460,7 @@ export const imAdviserReviewWidget = SPWidget({
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
                 ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
+                ng-click="c.openActionModal('markNotPlaced', app)">Mark Not Placed</button>
       </div>
     </div>
   </div>
@@ -482,6 +502,13 @@ export const imAdviserReviewWidget = SPWidget({
           </div>
           <div class="checkbox">
             <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
+          </div>
+        </div>
+        <div ng-if="c.modal.mode === 'markNotPlaced'">
+          <p class="small text-muted">Mark application <strong class="im-mono">{{c.modal.app.number}}</strong> as Not Placed. Provide a clear reason (e.g., host company did not extend an offer or opportunity closed).</p>
+          <div class="form-group">
+            <label for="im-adv-np-reason">Reason <span class="text-danger">*</span></label>
+            <textarea id="im-adv-np-reason" rows="3" class="form-control" ng-model="c.modal.reason" placeholder="Explain why the placement did not proceed..."></textarea>
           </div>
         </div>
         <div ng-if="c.modal.mode === 'history'">
@@ -608,7 +635,8 @@ export const imAdviserReviewWidget = SPWidget({
       approve: 'Approve Application',
       requestInfo: 'Request Student Information',
       reject: 'Reject Application',
-      confirmPlacement: 'Confirm Placement'
+      confirmPlacement: 'Confirm Placement',
+      markNotPlaced: 'Mark Application Not Placed'
     };
     c.modal = {
       open: true,
@@ -652,6 +680,12 @@ export const imAdviserReviewWidget = SPWidget({
       }
       payload.host_accepted = true;
       payload.institutional_verified = true;
+    } else if (c.modal.mode === 'markNotPlaced') {
+      if (!String(c.modal.reason || '').trim()) {
+        c.modal.error = 'A reason is required when marking an application Not Placed.';
+        return;
+      }
+      payload.reason = c.modal.reason;
     }
     c.modal.submitting = true;
     c.server.get(payload).then(function(resp) {
@@ -1013,6 +1047,12 @@ export const imAdviserReviewWidget = SPWidget({
         data.errorMsg = 'Mark Not Placed is only available for unconfirmed approved applications without a recorded outcome.';
         return;
       }
+      var npReason = String(input.reason || '').trim();
+      if (!npReason) {
+        data.errorMsg = 'A reason is required when marking an application Not Placed.';
+        return;
+      }
+      mutApp.setValue('reason', npReason);
       mutApp.setValue('placement_outcome', 'not_placed');
     }
 
@@ -1087,7 +1127,7 @@ export const imAdviserReviewWidget = SPWidget({
   // Validate pagination, state filter, and search inputs server-side
   var VALID_STATES = {
     active: true, all: true, submitted: true, under_adviser_review: true, awaiting_information: true,
-    approved: true, placement_confirmed: true, closed: true, rejected: true, withdrawn: true
+    approved: true, placement_confirmed: true, not_placed: true, rejected: true, withdrawn: true
   };
   var rawState = String((input && input.stateFilter) || 'active');
   var stateFilter = VALID_STATES[rawState] ? rawState : 'active';
@@ -1115,11 +1155,11 @@ export const imAdviserReviewWidget = SPWidget({
       } else if (stateFilter === 'placement_confirmed') {
         gr.addQuery('state', 'placement_confirmed');
         gr.addQuery('placement_outcome', '!=', 'not_placed');
-      } else if (stateFilter === 'closed') {
-        var qcClosed = gr.addQuery('state', 'IN', 'rejected,withdrawn');
-        qcClosed.addOrCondition('placement_outcome', 'not_placed');
+      } else if (stateFilter === 'not_placed') {
+        gr.addQuery('placement_outcome', 'not_placed');
       } else if (stateFilter !== 'all') {
         gr.addQuery('state', stateFilter);
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
       }
       if (searchText) {
         var q = gr.addQuery('number', 'CONTAINS', searchText);
@@ -1229,9 +1269,18 @@ export const imAdviserReviewWidget = SPWidget({
     }
   }
 
+  function computeEffectiveStatus(st, stDisplay, out) {
+    if (out === 'not_placed') return { key: 'not_placed', label: 'Not Placed', pill: 'im-pill-warning' };
+    if (st === 'placement_confirmed') return { key: 'placement_confirmed', label: 'Placement Confirmed', pill: 'im-pill-success' };
+    if (st === 'rejected' || st === 'withdrawn') return { key: st, label: stDisplay || st, pill: 'im-pill-neutral' };
+    if (st === 'awaiting_information') return { key: st, label: stDisplay || 'Awaiting Information', pill: 'im-pill-warning' };
+    return { key: st, label: stDisplay || st, pill: 'im-pill-primary' };
+  }
+
   for (var i = 0; i < pageApps.length; i++) {
     var a = pageApps[i];
     var p = profilesById[a.prof_id] || { name: '', program: '', year: '', skills: '', availability: '' };
+    var eff = computeEffectiveStatus(a.state, a.state_display, a.placement_outcome);
     data.applications.push({
       sys_id: a.sys_id,
       number: a.number,
@@ -1240,6 +1289,9 @@ export const imAdviserReviewWidget = SPWidget({
       state_display: a.state_display,
       placement_outcome: a.placement_outcome,
       outcome_display: a.outcome_display,
+      effective_status: eff.key,
+      effective_status_display: eff.label,
+      effective_pill_class: eff.pill,
       host_acceptance_ref: a.host_acceptance_ref,
       student_name: p.name,
       student_program: p.program,

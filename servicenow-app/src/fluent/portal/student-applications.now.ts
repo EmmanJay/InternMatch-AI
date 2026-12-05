@@ -96,10 +96,7 @@ export const imStudentApplicationsWidget = SPWidget({
             <span class="im-mono" style="font-size:12.5px;">{{::app.submitted_at || 'Not yet submitted'}}</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
-            <span class="im-pill im-pill-primary">{{app.state_display}}</span>
-            <span class="im-pill" ng-class="app.outcome === 'placement_confirmed' || app.outcome === 'completed' ? 'im-pill-success' : 'im-pill-neutral'">
-              Outcome: {{app.outcome_display}}
-            </span>
+            <span class="im-pill" ng-class="app.effective_pill_class">{{app.effective_status_display}}</span>
           </div>
           <div style="text-align:right;">
             <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.toggleDetails(app)">
@@ -1137,11 +1134,21 @@ export const imStudentApplicationsWidget = SPWidget({
   appGr.chooseWindow(startRow, endRow);
   appGr.query();
 
+  function computeEffectiveStatus(st, stDisplay, out) {
+    if (out === 'not_placed') return { key: 'not_placed', label: 'Not Placed', pill: 'im-pill-warning' };
+    if (st === 'placement_confirmed') return { key: 'placement_confirmed', label: 'Placement Confirmed', pill: 'im-pill-success' };
+    if (st === 'rejected' || st === 'withdrawn') return { key: st, label: stDisplay || st, pill: 'im-pill-neutral' };
+    if (st === 'awaiting_information') return { key: st, label: stDisplay || 'Awaiting Information', pill: 'im-pill-warning' };
+    return { key: st, label: stDisplay || st, pill: 'im-pill-primary' };
+  }
+
   var pageAppIds = [];
   while (appGr.next()) {
     var appSysId = appGr.getUniqueValue();
     var st = String(appGr.getValue('state') || '');
+    var stDisp = String(appGr.getDisplayValue('state') || st);
     var out = String(appGr.getValue('placement_outcome') || 'none');
+    var eff = computeEffectiveStatus(st, stDisp, out);
     pageAppIds.push(appSysId);
     data.applications.push({
       sys_id: appSysId,
@@ -1149,9 +1156,12 @@ export const imStudentApplicationsWidget = SPWidget({
       placement_title: String(appGr.getDisplayValue('placement') || ''),
       adviser_name: String(appGr.getDisplayValue('adviser') || ''),
       state: st,
-      state_display: String(appGr.getDisplayValue('state') || st),
+      state_display: stDisp,
       outcome: out,
       outcome_display: String(appGr.getDisplayValue('placement_outcome') || out),
+      effective_status: eff.key,
+      effective_status_display: eff.label,
+      effective_pill_class: eff.pill,
       reason: String(appGr.getValue('reason') || ''),
       adviser_request_notes: String(appGr.getValue('adviser_request_notes') || ''),
       withdrawal_reason: String(appGr.getValue('withdrawal_reason') || ''),
@@ -1160,7 +1170,7 @@ export const imStudentApplicationsWidget = SPWidget({
       host_accepted: appGr.getValue('host_accepted') == '1' || appGr.getValue('host_accepted') === 'true',
       host_acceptance_ref: String(appGr.getValue('host_acceptance_ref') || ''),
       institutional_verified: appGr.getValue('institutional_verified') == '1' || appGr.getValue('institutional_verified') === 'true',
-      can_withdraw: stateGuard.canWithdrawFromState(st),
+      can_withdraw: stateGuard.canWithdrawFromState(st) && out === 'none',
       can_edit_evidence: Boolean(EDITABLE_STATES[st]),
       evidence_count: 0
     });
