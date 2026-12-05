@@ -110,8 +110,8 @@ cd servicenow-app
 # 4. Scoped cleanup ownership safeguard verification (5/5: synthetic removal, unrelated orphan log/account preservation, idempotency)
 .\node_modules\.bin\now-sdk.cmd exec --scope x_2320703_internma --reason "Phase 4 scoped cleanup ownership safeguard verification" --file ..\testing\portal_completion\04_test_cleanup_ownership_safeguards_scoped.js -a internmatch-pdi
 
-# 5. Evidence upload state, resubmission/approval/confirmation mandatory-doc guards, auditable reversal, Approved->Awaiting Info recovery, post-confirmation lock, raw audit filtering & outcome-aware filters (21/21; follow with 02_cleanup_portal_completion_scoped.js)
-.\node_modules\.bin\now-sdk.cmd exec --scope global --reason "Phase 4 final evidence, scope alignment, and outcome-aware filter verification" --file ..\testing\portal_completion\05_test_evidence_verification_and_guards_global.js -a internmatch-pdi
+# 5. Final Phase 4 suite: résumé prerequisite, separate location/work_setup, evidence uniqueness, withdrawal matrix, Approved->Not Placed reason, effective status pills & reconciled Admin/Adviser filters (29/29; follow with 02_cleanup_portal_completion_scoped.js)
+.\node_modules\.bin\now-sdk.cmd exec --scope global --reason "Phase 4 final evidence, résumé prerequisite, withdrawal matrix, and scope alignment verification" --file ..\testing\portal_completion\05_test_evidence_verification_and_guards_global.js -a internmatch-pdi
 ```
 
 ---

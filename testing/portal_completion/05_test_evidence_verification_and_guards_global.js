@@ -113,7 +113,32 @@
             createdStudentBProfile = Boolean(studentBProfileId);
         }
 
-        // Create isolated `P4 Test Placement EV-*` with 1 mandatory `document` req + 1 mandatory `other` req
+        // Remove any pre-existing résumé on Student B profile so RESUME-1 tests cleanly
+        var preResAtt = new GlideRecord('sys_attachment');
+        preResAtt.addQuery('table_name', SCOPE + '_profile');
+        preResAtt.addQuery('table_sys_id', studentBProfileId);
+        preResAtt.deleteMultiple();
+
+        // WORK-SETUP: Admin creates placement with separate Location + Work Setup, and invalid Work Setup is rejected
+        imp.impersonate(imAdminId);
+        var badWs = runWidgetServerScript('im-admin-dashboard', {
+            action: 'createPlacement',
+            form: {
+                title: 'P4 Test Placement BadWS ' + ts,
+                organization: 'P4 Test Org',
+                location: 'Cebu City',
+                work_setup: 'invalid_mode',
+                capacity: 2,
+                deadline: '2027-06-01',
+                approval_status: 'approved',
+                skills_required: 'JavaScript',
+                active: true
+            }
+        });
+        assert('WORK-SETUP-INVALID-REJECTED', Boolean(badWs.actionError), 'invalid work_setup blocked: ' + (badWs.actionError || 'none'));
+
+        imp.impersonate(origUser);
+        // Create isolated `P4 Test Placement EV-*` with separate `location` and `work_setup`
         var futureGdt = new GlideDateTime();
         futureGdt.addDaysUTC(60);
         var futureDeadline = String(futureGdt.getValue() || '').substring(0, 10);
@@ -125,12 +150,20 @@
         plc.setValue('skills_required', 'JavaScript, ServiceNow');
         plc.setValue('program_required', 'BS Computer Science');
         plc.setValue('min_year_level', 3);
-        plc.setValue('location', 'Remote');
+        plc.setValue('location', 'Cebu City');
+        plc.setValue('work_setup', 'hybrid');
         plc.setValue('deadline', futureDeadline);
         plc.setValue('approval_status', 'approved');
         plc.setValue('active', true);
         plc.setValue('capacity', 5);
         var plcId = String(plc.insert() || '');
+        var plcChk = new GlideRecord(SCOPE + '_placement');
+        plcChk.get(plcId);
+        assert(
+            'WORK-SETUP-PERSISTED-SEPARATELY',
+            String(plcChk.getValue('location')) === 'Cebu City' && String(plcChk.getValue('work_setup')) === 'hybrid',
+            'location=' + plcChk.getValue('location') + ' work_setup=' + plcChk.getValue('work_setup')
+        );
 
         var reqDoc = new GlideRecord(SCOPE + '_req');
         reqDoc.initialize();
@@ -148,7 +181,30 @@
         reqOther.setValue('mandatory', true);
         var reqOtherId = String(reqOther.insert() || '');
 
-        // Student B submits application & Admin assigns Adviser 1 -> under_adviser_review
+        // RESUME-1: Applying without a profile résumé is BLOCKED (both portal & direct server insert)
+        imp.impersonate(studentBId);
+        var noResApply = runWidgetServerScript('im-placements-browse', { action: 'apply', placementId: plcId });
+        var directNoRes = new GlideRecord(SCOPE + '_app');
+        directNoRes.initialize();
+        directNoRes.setValue('student', studentBProfileId);
+        directNoRes.setValue('placement', plcId);
+        directNoRes.setValue('state', 'submitted');
+        var directNoResId = String(directNoRes.insert() || '');
+        assert(
+            'RESUME-PREREQ-BLOCKED-WITHOUT-RESUME',
+            Boolean(noResApply.errorMsg) && !directNoResId,
+            'portalErr=' + (noResApply.errorMsg || 'none') + ' directInsertBlocked=' + (!directNoResId)
+        );
+
+        // RESUME-2: Attach valid PDF résumé to Student B profile AND set extraction_status='failed' -> apply SUCCEEDS
+        imp.impersonate(origUser);
+        var pRecB = new GlideRecord(SCOPE + '_profile');
+        pRecB.get(studentBProfileId);
+        pRecB.setValue('extraction_status', 'failed');
+        pRecB.update();
+        new GlideSysAttachment().write(pRecB, 'student_b_resume.pdf', 'application/pdf', '%PDF-1.4\n%%EOF\n');
+
+        // Student B submits application now that own profile résumé exists (even with AI extraction_status=failed)
         imp.impersonate(studentBId);
         var appGr = new GlideRecord(SCOPE + '_app');
         appGr.initialize();
@@ -156,6 +212,7 @@
         appGr.setValue('placement', plcId);
         appGr.setValue('state', 'submitted');
         var appId = String(appGr.insert() || '');
+        assert('RESUME-PREREQ-ALLOWED-WITH-OWN-RESUME', Boolean(appId), 'appId=' + appId + ' (extraction_status=failed allowed)');
 
         // Create both evidence records while application is in `submitted` (editable)
         var evDocRes = runWidgetServerScript('im-student-applications', {
@@ -186,6 +243,16 @@
             !evDocRes.errorMsg && !evOtherRes.errorMsg && Boolean(evDocId) && Boolean(evOtherId),
             'evDocId=' + evDocId + ' evOtherId=' + evOtherId
         );
+
+        // EV-UNIQUE: Duplicate evidence record for same (application, requirement) is BLOCKED
+        imp.impersonate(studentBId);
+        var dupEvInsert = new GlideRecord(SCOPE + '_evidence');
+        dupEvInsert.initialize();
+        dupEvInsert.setValue('application', appId);
+        dupEvInsert.setValue('requirement', reqDocId);
+        dupEvInsert.setValue('submitted_notes', 'Duplicate evidence attempt');
+        var dupEvId = String(dupEvInsert.insert() || '');
+        assert('EV-UNIQUE-PER-REQUIREMENT', !dupEvId, 'duplicate evidence insert blocked=' + (!dupEvId));
 
         // Assign Adviser 1 to move app -> under_adviser_review
         imp.impersonate(imAdminId);
@@ -493,10 +560,10 @@
             'advNotes=' + advEvNotes + ' stuNotes=' + stuEvNotes
         );
 
-        // Verify outcome-aware filters & KPIs (Adviser default active excludes confirmed/not_placed; Admin KPI excludes historical not_placed)
+        // Verify outcome-aware filters, effective status pills & standardized Admin/Adviser parity (not_placed filter)
         imp.impersonate(adviser1Id);
         var advActiveQ = runWidgetServerScript('im-adviser-review', null);
-        var advClosedQ = runWidgetServerScript('im-adviser-review', { stateFilter: 'closed' });
+        var advNotPlacedQ = runWidgetServerScript('im-adviser-review', { stateFilter: 'not_placed' });
         var advConfQ = runWidgetServerScript('im-adviser-review', { stateFilter: 'placement_confirmed' });
         var hasConfirmedInActive = false;
         for (var ai = 0; ai < (advActiveQ.applications || []).length; ai++) {
@@ -504,29 +571,123 @@
                 hasConfirmedInActive = true;
             }
         }
+        var advNpAllNotPlaced = (advNotPlacedQ.applications || []).length >= 1 &&
+            advNotPlacedQ.applications[0].effective_status_display === 'Not Placed';
         assert(
-            'FILTER-ADVISER-OUTCOME-AWARE',
+            'FILTER-ADVISER-STANDARDIZED-EFFECTIVE-STATUS',
             advActiveQ.stateFilter === 'active' && !hasConfirmedInActive &&
-                (advConfQ.applications || []).length >= 1 && (advClosedQ.applications || []).length >= 1,
-            'default=' + advActiveQ.stateFilter + ' confCount=' + (advConfQ.applications || []).length + ' closedCount=' + (advClosedQ.applications || []).length
+                (advConfQ.applications || []).length >= 1 && advNpAllNotPlaced,
+            'default=' + advActiveQ.stateFilter + ' confCount=' + (advConfQ.applications || []).length + ' npCount=' + (advNotPlacedQ.applications || []).length
         );
 
         imp.impersonate(imAdminId);
         var admOverview = runWidgetServerScript('im-admin-dashboard', null);
-        var admAppsTab = runWidgetServerScript('im-admin-dashboard', { action: 'loadTab', tab: 'applications', filters: { appState: 'closed' } });
+        var admAppsNp = runWidgetServerScript('im-admin-dashboard', { action: 'loadTab', tab: 'applications', filters: { appState: 'not_placed' } });
         var admConfirmedKpi = -1;
+        var admStatusConf = -1;
+        var admStatusNp = -1;
         for (var ki = 0; ki < (admOverview.kpis || []).length; ki++) {
             if (admOverview.kpis[ki].label === 'Confirmed Placements') admConfirmedKpi = admOverview.kpis[ki].value;
         }
-        var admHasOutcomeField = Boolean(
-            admAppsTab.tabPayload && admAppsTab.tabPayload.applications &&
-            admAppsTab.tabPayload.applications.length > 0 &&
-            admAppsTab.tabPayload.applications[0].outcome_display
+        for (var si = 0; si < (admOverview.stateCounts || []).length; si++) {
+            if (admOverview.stateCounts[si].state === 'placement_confirmed') admStatusConf = admOverview.stateCounts[si].count;
+            if (admOverview.stateCounts[si].state === 'not_placed') admStatusNp = admOverview.stateCounts[si].count;
+        }
+        var admHasEffStatus = Boolean(
+            admAppsNp.tabPayload && admAppsNp.tabPayload.applications &&
+            admAppsNp.tabPayload.applications.length > 0 &&
+            admAppsNp.tabPayload.applications[0].effective_status_display === 'Not Placed'
         );
         assert(
-            'ADMIN-OUTCOME-AWARE-KPI-AND-TABLE',
-            admConfirmedKpi >= 1 && admHasOutcomeField,
-            'confirmedKpi=' + admConfirmedKpi + ' closedApps=' + ((admAppsTab.tabPayload && admAppsTab.tabPayload.applications) ? admAppsTab.tabPayload.applications.length : 0)
+            'ADMIN-DASHBOARD-RECONCILED-AND-EFFECTIVE-STATUS',
+            admConfirmedKpi >= 1 && admConfirmedKpi === admStatusConf && admStatusNp >= 1 && admHasEffStatus,
+            'confirmedKpi=' + admConfirmedKpi + ' statusConf=' + admStatusConf + ' statusNp=' + admStatusNp
+        );
+
+        // WITHDRAWAL MATRIX + APPROVED -> NOT PLACED WITH REASON (isolated second app on same plc)
+        // Student B withdraws from Placement Confirmed -> BLOCKED
+        imp.impersonate(studentBId);
+        var wConfBlocked = runWidgetServerScript('im-student-applications', {
+            action: 'withdraw',
+            appId: appId,
+            reason: 'Should be blocked after placement_confirmed'
+        });
+        assert('WITHDRAW-POST-CONFIRM-BLOCKED', Boolean(wConfBlocked.errorMsg), 'post-confirm withdraw blocked=' + Boolean(wConfBlocked.errorMsg));
+
+        // Create second isolated placement for testing Approved -> Withdrawn and Approved -> Not Placed (with reason)
+        imp.impersonate(origUser);
+        var plc2 = new GlideRecord(SCOPE + '_placement');
+        plc2.initialize();
+        plc2.setValue('title', 'P4 Test Placement WDR ' + ts);
+        plc2.setValue('organization', 'P4 Test Org');
+        plc2.setValue('skills_required', 'JavaScript');
+        plc2.setValue('program_required', 'BS Computer Science');
+        plc2.setValue('min_year_level', 3);
+        plc2.setValue('location', 'Manila');
+        plc2.setValue('work_setup', 'remote');
+        plc2.setValue('deadline', futureDeadline);
+        plc2.setValue('approval_status', 'approved');
+        plc2.setValue('active', true);
+        plc2.setValue('capacity', 3);
+        var plc2Id = String(plc2.insert() || '');
+
+        // Approved -> Withdrawn (allowed before placement_confirmed, releases duplicate active pair lock)
+        imp.impersonate(studentBId);
+        var appW = new GlideRecord(SCOPE + '_app');
+        appW.initialize();
+        appW.setValue('student', studentBProfileId);
+        appW.setValue('placement', plc2Id);
+        appW.setValue('state', 'submitted');
+        var appWId = String(appW.insert() || '');
+        imp.impersonate(imAdminId);
+        var appWAss = new GlideRecord(SCOPE + '_app');
+        appWAss.get(appWId);
+        appWAss.setValue('adviser', adviser1Id);
+        appWAss.setValue('state', 'under_adviser_review');
+        appWAss.update();
+        imp.impersonate(adviser1Id);
+        runWidgetServerScript('im-adviser-review', { action: 'approve', appId: appWId, notes: 'Approved for withdrawal test' });
+        imp.impersonate(studentBId);
+        var wApprovedOk = runWidgetServerScript('im-student-applications', {
+            action: 'withdraw',
+            appId: appWId,
+            reason: 'Accepted another opportunity before confirmation'
+        });
+        // Repeat withdrawal on already-withdrawn app -> BLOCKED
+        var wRepeatBlocked = runWidgetServerScript('im-student-applications', {
+            action: 'withdraw',
+            appId: appWId,
+            reason: 'Duplicate withdraw attempt'
+        });
+        assert(
+            'WITHDRAW-APPROVED-ALLOWED-AND-REPEAT-BLOCKED',
+            !wApprovedOk.errorMsg && Boolean(wRepeatBlocked.errorMsg),
+            'approvedWithdrawErr=' + (wApprovedOk.errorMsg || 'none') + ' repeatBlocked=' + Boolean(wRepeatBlocked.errorMsg)
+        );
+
+        // Re-apply to plc2 (proving withdrawal released active_pair_key) -> Approve -> Mark Not Placed (reason required!)
+        var appNp = new GlideRecord(SCOPE + '_app');
+        appNp.initialize();
+        appNp.setValue('student', studentBProfileId);
+        appNp.setValue('placement', plc2Id);
+        appNp.setValue('state', 'submitted');
+        var appNpId = String(appNp.insert() || '');
+        imp.impersonate(imAdminId);
+        var appNpAss = new GlideRecord(SCOPE + '_app');
+        appNpAss.get(appNpId);
+        appNpAss.setValue('adviser', adviser1Id);
+        appNpAss.setValue('state', 'under_adviser_review');
+        appNpAss.update();
+        imp.impersonate(adviser1Id);
+        runWidgetServerScript('im-adviser-review', { action: 'approve', appId: appNpId, notes: 'Approved for Not Placed test' });
+        var npNoReason = runWidgetServerScript('im-adviser-review', { action: 'markNotPlaced', appId: appNpId, reason: '   ' });
+        var npWithReason = runWidgetServerScript('im-adviser-review', { action: 'markNotPlaced', appId: appNpId, reason: 'Host company filled all slots externally' });
+        imp.impersonate(studentBId);
+        var wNotPlacedBlocked = runWidgetServerScript('im-student-applications', { action: 'withdraw', appId: appNpId, reason: 'Should be blocked on Not Placed' });
+        assert(
+            'APPROVED-TO-NOT-PLACED-REASON-AND-LOCKED',
+            Boolean(appNpId) && Boolean(npNoReason.errorMsg) && !npWithReason.errorMsg && Boolean(wNotPlacedBlocked.errorMsg),
+            'reapplied=' + Boolean(appNpId) + ' noReasonBlocked=' + Boolean(npNoReason.errorMsg) + ' withReasonOk=' + (!npWithReason.errorMsg) + ' withdrawNpBlocked=' + Boolean(wNotPlacedBlocked.errorMsg)
         );
     } finally {
         imp.impersonate(origUser);

@@ -269,7 +269,21 @@
         // -----------------------------------------------------------------
         // 4. P4-3 Adviser Review Portal Actions (Adviser 1)
         // -----------------------------------------------------------------
+        var tempResumeAttId = '';
         if (studentAProfileId && testPlcId) {
+            // Satisfy profile résumé prerequisite if studentA profile has no résumé attached yet
+            imp.impersonate(origUser);
+            var chkStuARes = new GlideRecord('sys_attachment');
+            chkStuARes.addQuery('table_name', SCOPE + '_profile');
+            chkStuARes.addQuery('table_sys_id', studentAProfileId);
+            chkStuARes.setLimit(1);
+            chkStuARes.query();
+            if (!chkStuARes.hasNext()) {
+                var pRec = new GlideRecord(SCOPE + '_profile');
+                if (pRec.get(studentAProfileId)) {
+                    tempResumeAttId = String(new GlideSysAttachment().write(pRec, 'p4_runtime_resume.pdf', 'application/pdf', '%PDF-1.4\n%%EOF\n') || '');
+                }
+            }
             imp.impersonate(studentAId);
             var applyRes = runWidgetServerScript('im-placements-browse', {
                 action: 'apply',
@@ -394,6 +408,10 @@
                 restP.setValue('is_current', true);
                 restP.update();
             }
+        }
+        if (tempResumeAttId) {
+            var rAttDel = new GlideRecord('sys_attachment');
+            if (rAttDel.get(tempResumeAttId)) rAttDel.deleteRecord();
         }
         gs.info('PHASE4_CLEANUP_NOTE: Run testing/portal_completion/02_cleanup_portal_completion_scoped.js in --scope x_2320703_internma to remove synthetic scoped records.');
     }
