@@ -8,8 +8,10 @@
  * Safety:
  * - Executes inside `x_2320703_internma` scope (required because scoped tables enforce delete=false from global).
  * - Removes ONLY verified synthetic Phase 4 test fixtures (`P4 Test Period *`, `P4-SEC-*`, `P4 Test Placement *`,
- *   `im_p4_*` managed accounts, and orphaned assignment logs whose application no longer exists).
- * - Preserves retained Member 1 fixtures (`IM-PLC-*`, `im_student_a`, etc.) and any unrelated records.
+ *   `im_p4_*` managed accounts, and assignment logs conclusively linked to those synthetic Phase 4 applications or sections).
+ * - NEVER deletes unrelated assignment logs merely because `application` is null/missing, and NEVER deletes unrelated
+ *   managed accounts merely because their referenced `sys_user` is missing.
+ * - Preserves retained Member 1 fixtures (`IM-PLC-*`, `im_student_a`, etc.), Rence's preserved records, and all historical audit records.
  * - Explicitly detects and reports any failed deleteRecord() calls.
  */
 (function () {
@@ -104,7 +106,17 @@
         p4SecIds.push(String(secGr.getUniqueValue()));
     }
 
-    // 4. Delete enrollments linked to synthetic Phase 4 sections/periods
+    // 4. Delete assignment logs and enrollments conclusively linked to synthetic Phase 4 sections/periods
+    //    (executed BEFORE deleting sections so section ownership is preserved)
+    if (p4SecIds.length > 0) {
+        var secLogGr = new GlideRecord(SCOPE + '_assignment_log');
+        secLogGr.addQuery('section', 'IN', p4SecIds.join(','));
+        secLogGr.query();
+        while (secLogGr.next()) {
+            if (safeDelete(secLogGr, 'section_assignment_log')) deleted.assignment_logs++;
+        }
+    }
+
     if (p4SecIds.length > 0 || p4PeriodIds.length > 0) {
         var enrGr = new GlideRecord(SCOPE + '_enrollment');
         var qcEnr = null;
@@ -139,27 +151,21 @@
         }
     }
 
-    // 6. Delete managed accounts for synthetic `im_p4_*` users (or orphaned managed_account rows)
-    var maGr = new GlideRecord(SCOPE + '_managed_account');
-    maGr.query();
-    while (maGr.next()) {
-        var uid = String(maGr.getValue('user') || '');
-        var u = new GlideRecord('sys_user');
-        var exists = uid && u.get(uid);
-        var uName = exists ? String(u.getValue('user_name') || '').toLowerCase() : '';
-        if (!exists || uName.indexOf('im_p4_') === 0) {
-            if (safeDelete(maGr, 'managed_account')) deleted.managed_accounts++;
-        }
+    // 6. Delete managed accounts strictly for verified synthetic `im_p4_*` users ONLY
+    //    (never delete unrelated managed accounts merely because their sys_user reference is missing)
+    var p4UserIds = [];
+    var uGr = new GlideRecord('sys_user');
+    uGr.addQuery('user_name', 'STARTSWITH', 'im_p4_');
+    uGr.query();
+    while (uGr.next()) {
+        p4UserIds.push(String(uGr.getUniqueValue()));
     }
-
-    // 7. Delete orphaned assignment logs whose referenced application no longer exists
-    var allLogs = new GlideRecord(SCOPE + '_assignment_log');
-    allLogs.query();
-    while (allLogs.next()) {
-        var appRef = String(allLogs.getValue('application') || '');
-        var chkApp = new GlideRecord(SCOPE + '_app');
-        if (!appRef || !chkApp.get(appRef)) {
-            if (safeDelete(allLogs, 'orphan_assignment_log')) deleted.assignment_logs++;
+    if (p4UserIds.length > 0) {
+        var maGr = new GlideRecord(SCOPE + '_managed_account');
+        maGr.addQuery('user', 'IN', p4UserIds.join(','));
+        maGr.query();
+        while (maGr.next()) {
+            if (safeDelete(maGr, 'managed_account')) deleted.managed_accounts++;
         }
     }
 
