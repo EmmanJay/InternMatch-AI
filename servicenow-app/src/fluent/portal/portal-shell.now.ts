@@ -305,17 +305,32 @@ export const imPortalHeader = SPHeaderFooter({
   data.userInitials = parts.length >= 2
     ? (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase()
     : String(data.userName || 'U').substring(0, 2).toUpperCase();
-  var isAdmin = gs.hasRole('${ROLES.ADMIN}') || gs.hasRole('admin');
-  var isAdviser = gs.hasRole('${ROLES.ADVISER}');
-  var isStudent = gs.hasRole('${ROLES.STUDENT}');
+
+  var uid = gs.getUserID();
+  function hasExplicitRole(userId, roleName) {
+    if (!userId || !roleName) return false;
+    var r = new GlideRecord('sys_user_has_role');
+    r.addQuery('user', userId);
+    r.addQuery('role.name', roleName);
+    r.addQuery('state', 'active');
+    r.setLimit(1);
+    r.query();
+    return r.next();
+  }
+
+  var isAdmin = hasExplicitRole(uid, '${ROLES.ADMIN}') || gs.hasRole('admin');
+  var isAdviser = hasExplicitRole(uid, '${ROLES.ADVISER}');
+  var isStudent = hasExplicitRole(uid, '${ROLES.STUDENT}');
   data.canAdmin = isAdmin;
-  data.canAdviser = isAdviser || isAdmin;
-  data.canStudent = isStudent || isAdmin;
-  data.canBrowse = isStudent || isAdviser || isAdmin;
-  if (isAdmin) data.roleLabel = 'Admin';
-  else if (isAdviser) data.roleLabel = 'Adviser';
-  else if (isStudent) data.roleLabel = 'Student';
-  else data.roleLabel = 'Guest';
+  data.canAdviser = isAdviser;
+  data.canStudent = isStudent;
+  data.canBrowse = isStudent || isAdviser;
+
+  var labels = [];
+  if (isAdmin) labels.push('Admin');
+  if (isAdviser) labels.push('Adviser');
+  if (isStudent) labels.push('Student');
+  data.roleLabel = labels.length > 0 ? labels.join(' · ') : 'Guest';
 })();`,
 })
 
@@ -530,6 +545,27 @@ body, .sp-page-root, main.body {
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
   outline: none;
 }
+.im-wrap .form-control::placeholder,
+.im-wrap input::placeholder,
+.im-wrap textarea::placeholder {
+  color: #94a3b8 !important;
+  opacity: 0.72 !important;
+  font-weight: 400;
+}
+.im-wrap .form-control::-webkit-input-placeholder,
+.im-wrap input::-webkit-input-placeholder,
+.im-wrap textarea::-webkit-input-placeholder {
+  color: #94a3b8 !important;
+  opacity: 0.72 !important;
+  font-weight: 400;
+}
+.im-wrap .form-control::-moz-placeholder,
+.im-wrap input::-moz-placeholder,
+.im-wrap textarea::-moz-placeholder {
+  color: #94a3b8 !important;
+  opacity: 0.72 !important;
+  font-weight: 400;
+}
 
 .im-table {
   width: 100%;
@@ -669,6 +705,93 @@ body, .sp-page-root, main.body {
   .im-hero-art { display: none; }
   .im-hero-main { padding: 20px; }
   .im-hero-stats { padding: 12px 20px; gap: 18px; }
+}
+
+/* Shared Workspace Tabs, Forms & Modals */
+.im-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--im-border);
+  margin-bottom: 20px;
+  overflow-x: auto;
+  padding-bottom: 1px;
+}
+.im-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--im-text-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--im-transition);
+}
+.im-tab:hover { color: var(--im-text); }
+.im-tab.active {
+  color: var(--im-primary);
+  font-weight: 600;
+  border-bottom-color: var(--im-primary);
+}
+.im-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 767px) { .im-form-grid { grid-template-columns: 1fr; } }
+.im-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(2px);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.im-modal {
+  width: 100%;
+  max-width: 580px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--im-surface);
+  border: 1px solid var(--im-border);
+  border-radius: var(--im-radius-lg);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+}
+.im-modal-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--im-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.im-modal-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--im-text); }
+.im-modal-body { padding: 20px; }
+.im-modal-foot {
+  padding: 14px 20px;
+  border-top: 1px solid var(--im-border);
+  background: var(--im-bg);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.im-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  border-top: 1px solid var(--im-border);
+  background: #fafafa;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 `,
 })
