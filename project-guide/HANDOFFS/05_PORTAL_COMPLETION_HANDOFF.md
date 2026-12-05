@@ -3,9 +3,9 @@
 - **Status:** **ACCEPTED — INTEGRATED IN `main` (READY FOR PHASE 5 — AI INTEGRATION)**
 - **Contribution Ownership:** Rence (Member 2 / Phase 4 Portal Completion), with Phase 4 closure verification & fixture recovery by Project Lead + Antigravity
 - **Merged Pull Request:** PR #10 (`feature/portal-completion` → `main`)
-- **Integrated `main` Checkpoint:** `1c654c09f1d80458163cd68a3899e4b7c8b74034`
+- **Integrated `main` Checkpoint:** `1c654c09f1d80458163cd68a3899e4b7c8b74034` (PR #10), followed by Phase 4 closure & security hardening on `fix/phase-4-closure` (deployment checkpoint `f8b94d5ef9b36af0f329a2c2aa562078bbf3efeb`)
 - **Target PDI:** `https://dev488399.service-now.com` (`x_2320703_internma`, `d9a1a8db960f45ce9069ceacb22ba990`, SDK `4.14.3`)
-- **Final Deployment Rollback Context:** `96e61c54834117503bd6c7b6feaad3b2` (all 7 modified portal widgets including commit `25f1483` placeholder CSS confirmed live on PDI)
+- **Final Deployment Rollback Contexts:** PR #10 portal deployment `96e61c54834117503bd6c7b6feaad3b2`; Phase 4 closure `InternMatchAccountService.js` security fix `bb6ab5d883c917503bd6c7b6feaad3ae` (all 7 modified portal widgets + hardened `InternMatchAccountService.js` confirmed live on PDI)
 
 ---
 

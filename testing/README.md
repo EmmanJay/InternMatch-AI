@@ -22,6 +22,7 @@ All commands below are executed from the `servicenow-app/` directory using the l
 | [`testing/member_2/`](member_2/) | Member 2 Service Portal metadata, page role restrictions, impersonated widget runtime security, resume/evidence validation, and scoped runtime cleanup | `01_test_portal_metadata_and_security.js`, `02_test_portal_runtime_security.js`, `02b_cleanup_portal_runtime_scoped.js` |
 | [`testing/member_3/`](member_3/) | Member 3 Portal Performance Optimization: server-side pagination, lazy detail loading, `GlideAggregate` KPIs, cross-role security, and `checkEligibilityBatch()` parity | `01_test_portal_performance_and_pagination.js`, `02_test_batch_eligibility_parity_scoped.js` |
 | [`testing/academic_architecture/`](academic_architecture/) | Phase 3 Academic & Institutional Architecture: academic periods, sections, enrollments, profile sync/lock, managed account provisioning & security, automatic adviser routing, fallback queue, reassignment, portal role hardening, and dependency-aware cleanup | `01_test_academic_and_enrollment.js`, `02_test_account_management_security.js`, `03_test_auto_assignment_and_reassignment.js`, `04a_cleanup_architecture_fixtures_scoped.js`, `04_cleanup_architecture_fixtures_global.js` |
+| [`testing/portal_completion/`](portal_completion/) | Phase 4 Portal Completion: end-to-end widget runtime verification, strict ownership-scoped fixture cleanup, managed account deactivation effective-authorization suite, and cleanup safeguard verification | `01_test_portal_completion_runtime_global.js`, `02_cleanup_portal_completion_scoped.js`, `03_test_account_deactivation_auth_global.js`, `04_test_cleanup_ownership_safeguards_scoped.js` |
 
 *(See [`project-guide/SHARED/AUTOMATED_TESTING_PROTOCOL.md`](../project-guide/SHARED/AUTOMATED_TESTING_PROTOCOL.md) for the full project testing standard.)*
 
@@ -102,6 +103,12 @@ cd servicenow-app
 
 # 2. MANDATORY companion scoped cleanup immediately afterward (scoped tables enforce delete=false from global)
 .\node_modules\.bin\now-sdk.cmd exec --scope x_2320703_internma --reason "Phase 4 Portal Completion scoped fixture cleanup" --file ..\testing\portal_completion\02_cleanup_portal_completion_scoped.js -a internmatch-pdi
+
+# 3. Managed account deactivation & effective authorization verification (13/13: associated/provisioned student & adviser, inherited-role fail-closed, admin protection)
+.\node_modules\.bin\now-sdk.cmd exec --scope global --reason "Phase 4 managed account deactivation effective authorization verification" --file ..\testing\portal_completion\03_test_account_deactivation_auth_global.js -a internmatch-pdi
+
+# 4. Scoped cleanup ownership safeguard verification (5/5: synthetic removal, unrelated orphan log/account preservation, idempotency)
+.\node_modules\.bin\now-sdk.cmd exec --scope x_2320703_internma --reason "Phase 4 scoped cleanup ownership safeguard verification" --file ..\testing\portal_completion\04_test_cleanup_ownership_safeguards_scoped.js -a internmatch-pdi
 ```
 
 ---
