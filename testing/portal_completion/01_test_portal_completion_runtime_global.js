@@ -343,29 +343,19 @@
     } finally {
         imp.impersonate(origUser);
 
-        // Clean up synthetic records in dependency order
-        function deleteByIds(tableName, ids) {
-            for (var i = 0; i < ids.length; i++) {
-                var g = new GlideRecord(tableName);
-                if (g.get(ids[i])) g.deleteRecord();
-            }
-        }
-        deleteByIds(SCOPE + '_evidence', cleanup.evIds);
-        deleteByIds(SCOPE + '_app', cleanup.appIds);
-        deleteByIds(SCOPE + '_req', cleanup.reqIds);
-        deleteByIds(SCOPE + '_placement', cleanup.placementIds);
-        deleteByIds(SCOPE + '_enrollment', cleanup.enrollmentIds);
-        deleteByIds(SCOPE + '_section', cleanup.sectionIds);
+        // Global-scope cleanup only: deactivate synthetic test periods so current-period lock is released,
+        // restore any prior current period, and remove synthetic sys_user + sys_user_has_role records.
+        // Scoped x_2320703_internma_* records enforce delete=false from global scope and MUST be removed
+        // immediately afterward by running:
+        //   testing/portal_completion/02_cleanup_portal_completion_scoped.js (--scope x_2320703_internma)
         for (var pi = 0; pi < cleanup.periodIds.length; pi++) {
             var pg = new GlideRecord(SCOPE + '_academic_period');
             if (pg.get(cleanup.periodIds[pi])) {
                 pg.setValue('is_current', false);
                 pg.setValue('status', 'closed');
                 pg.update();
-                pg.deleteRecord();
             }
         }
-        // Also deactivate/clean any leftover P4 Test Period records from earlier aborted runs
         var staleP = new GlideRecord(SCOPE + '_academic_period');
         staleP.addQuery('name', 'STARTSWITH', 'P4 Test Period ');
         staleP.query();
@@ -374,8 +364,21 @@
             staleP.setValue('status', 'closed');
             staleP.update();
         }
-        deleteByIds(SCOPE + '_managed_account', cleanup.managedAccountIds);
-        deleteByIds('sys_user', cleanup.userIds);
+
+        for (var ui = 0; ui < cleanup.userIds.length; ui++) {
+            var uhrDel = new GlideRecord('sys_user_has_role');
+            uhrDel.addQuery('user', cleanup.userIds[ui]);
+            uhrDel.query();
+            while (uhrDel.next()) {
+                uhrDel.setWorkflow(false);
+                uhrDel.deleteRecord();
+            }
+            var uDel = new GlideRecord('sys_user');
+            if (uDel.get(cleanup.userIds[ui])) {
+                uDel.setWorkflow(false);
+                uDel.deleteRecord();
+            }
+        }
 
         if (cleanup.priorCurrentPeriodId) {
             var restP = new GlideRecord(SCOPE + '_academic_period');
@@ -384,6 +387,7 @@
                 restP.update();
             }
         }
+        gs.info('PHASE4_CLEANUP_NOTE: Run testing/portal_completion/02_cleanup_portal_completion_scoped.js in --scope x_2320703_internma to remove synthetic scoped records.');
     }
 
     var passed = 0;

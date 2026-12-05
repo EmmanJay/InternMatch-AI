@@ -1,16 +1,21 @@
 /**
  * InternMatch AI — Member 1 Safe Test Record Cleanup (SCOPED)
  *
- * Non-deployable local utility. Execute ONLY with explicit lead authorization:
- *   cd servicenow-app
- *   npx now-sdk exec --scope x_2320703_internma --reason "Member 1 test fixture cleanup" --file ../testing/member_1/04_cleanup_fixtures_scoped.js -a internmatch-pdi
+ * WARNING — DO NOT RUN DURING ROUTINE PHASE 2–5 TESTING!
+ * This script wipes the RETAINED Member 1 synthetic baseline (`im_student_a` profile,
+ * `[IM-TEST-FIXTURE]` placements/requirements, and linked applications/evidence) required
+ * by downstream regression and AI integration suites.
  *
- * Safety:
- * - Removes ONLY records linked to im_* test users or [IM-TEST-FIXTURE] placements/requirements.
- * - Deletes in strict reverse-dependency order (evidence -> apps -> recommendations -> profiles -> requirements -> placements).
- * - Never touches unrelated records.
+ * Safety Guard: Set `ALLOW_RETAINED_FIXTURE_WIPE = true` explicitly ONLY when a full
+ * Member 1 baseline teardown is intentionally authorized by the Project Lead.
  */
 (function () {
+    var ALLOW_RETAINED_FIXTURE_WIPE = false;
+    if (!ALLOW_RETAINED_FIXTURE_WIPE) {
+        gs.warn('[IM-CLEANUP-SCOPED] ABORTED: Retained Member 1 fixture wipe is disabled by default. Do not run 04_cleanup_fixtures_scoped.js during unrelated phases.');
+        return;
+    }
+
     var deleted = { evidence: 0, apps: 0, recs: 0, profiles: 0, reqs: 0, placements: 0 };
 
     // 1. Collect test user sys_ids (im_student_a, im_student_b, etc. carrying [IM-TEST-FIXTURE])
