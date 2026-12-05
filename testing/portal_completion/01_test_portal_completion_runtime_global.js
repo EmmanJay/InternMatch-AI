@@ -296,44 +296,52 @@
                 var badRej = runWidgetServerScript('im-adviser-review', { action: 'reject', appId: testAppId, reason: '   ' });
                 assert('P4-ADV-REJ-MANDATORY', Boolean(badRej.errorMsg), 'Adviser reject without reason blocked');
 
-                // Request info -> Student Resubmit -> Approve -> Verify Evidence -> Confirm Placement -> Mark Completed
+                // Request info -> Create & Attach Evidence -> Student Resubmit -> Verify Evidence -> Approve -> Confirm Placement -> Mark Completed
                 var reqInfo = runWidgetServerScript('im-adviser-review', { action: 'requestInfo', appId: testAppId, notes: 'Please verify transcript' });
                 assert('P4-ADV-REQINFO', !reqInfo.errorMsg, 'Adviser requested info: ' + (reqInfo.errorMsg || reqInfo.actionSuccess));
+
+                // Create & attach supporting document for the mandatory requirement before resubmission and approval
+                var testEvId = '';
+                if (cleanup.reqIds.length > 0) {
+                    imp.impersonate(origUser);
+                    var evGr = new GlideRecord(SCOPE + '_evidence');
+                    evGr.initialize();
+                    evGr.setValue('application', testAppId);
+                    evGr.setValue('requirement', cleanup.reqIds[0]);
+                    evGr.setValue('submitted_notes', 'P4 test evidence');
+                    testEvId = evGr.insert();
+                    if (testEvId) {
+                        cleanup.evIds.push(testEvId);
+                        var evRecAtt = new GlideRecord(SCOPE + '_evidence');
+                        if (evRecAtt.get(testEvId)) {
+                            new GlideSysAttachment().write(evRecAtt, 'p4_endorsement.pdf', 'application/pdf', '%PDF-1.4\n%%EOF\n');
+                        }
+                    }
+                }
 
                 imp.impersonate(studentAId);
                 var resub = runWidgetServerScript('im-student-applications', { action: 'resubmit', appId: testAppId, notes: 'Uploaded verified transcript' });
                 assert('P4-STU-RESUBMIT', !resub.errorMsg, 'Student resubmitted response: ' + (resub.errorMsg || resub.successMsg || 'OK'));
 
                 imp.impersonate(adviser1Id);
+                if (testEvId) {
+                    var verRes = runWidgetServerScript('im-adviser-review', { action: 'verifyEvidence', appId: testAppId, evidenceId: testEvId });
+                    assert('P4-ADV-VERIFY-EV', !verRes.errorMsg, 'Adviser verified evidence: ' + (verRes.errorMsg || verRes.actionSuccess));
+                }
+
                 var appr = runWidgetServerScript('im-adviser-review', { action: 'approve', appId: testAppId, notes: 'Approved in P4 test' });
                 assert('P4-ADV-APPROVE', !appr.errorMsg, 'Adviser approved application: ' + (appr.errorMsg || appr.actionSuccess));
-
-                // Create & verify evidence for the mandatory requirement before confirming placement
-                if (cleanup.reqIds.length > 0) {
-                    var evGr = new GlideRecord(SCOPE + '_evidence');
-                    evGr.initialize();
-                    evGr.setValue('application', testAppId);
-                    evGr.setValue('requirement', cleanup.reqIds[0]);
-                    evGr.setValue('submitted_notes', 'P4 test evidence');
-                    var evId = evGr.insert();
-                    if (evId) {
-                        cleanup.evIds.push(evId);
-                        var verRes = runWidgetServerScript('im-adviser-review', { action: 'verifyEvidence', appId: testAppId, evidenceId: evId });
-                        assert('P4-ADV-VERIFY-EV', !verRes.errorMsg, 'Adviser verified evidence: ' + (verRes.errorMsg || verRes.actionSuccess));
-                    }
-                }
 
                 var conf = runWidgetServerScript('im-adviser-review', {
                     action: 'confirmPlacement',
                     appId: testAppId,
                     host_accepted: true,
                     institutional_verified: true,
-                    host_acceptance_ref: 'P4-HOST-' + ts,
                 });
-                assert('P4-ADV-CONFIRM', !conf.errorMsg, 'Adviser confirmed placement: ' + (conf.errorMsg || conf.actionSuccess));
+                assert('P4-ADV-CONFIRM', !conf.errorMsg, 'Adviser confirmed placement without host_acceptance_ref: ' + (conf.errorMsg || conf.actionSuccess));
 
                 var comp = runWidgetServerScript('im-adviser-review', { action: 'markCompleted', appId: testAppId });
-                assert('P4-ADV-COMPLETE', !comp.errorMsg, 'Adviser marked placement completed: ' + (comp.errorMsg || comp.actionSuccess));
+                assert('P4-ADV-POSTCONFIRM-RETIRED', Boolean(comp.errorMsg), 'Post-confirmation markCompleted retired/blocked: ' + (comp.errorMsg || 'unexpectedly allowed'));
 
                 var hist = runWidgetServerScript('im-adviser-review', { action: 'loadAssignmentHistory', appId: testAppId });
                 assert('P4-ADV-HISTORY', !hist.errorMsg && Array.isArray(hist.history),

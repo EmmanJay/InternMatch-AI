@@ -62,7 +62,7 @@
             throw new Error('Required retained synthetic users not found.');
         }
 
-        // Verify MAN-01 client controller structure on live sp_widget
+        // Verify MAN-01 client controller + minimal adviser UI (no cluttered requirement_type/Mandatory pills, unchecked confirm checkboxes)
         var stuWg = new GlideRecord('sp_widget');
         stuWg.addQuery('id', 'im-student-applications');
         stuWg.setLimit(1);
@@ -75,6 +75,21 @@
                 stuClient.indexOf('clearSelectedFile(') !== -1 &&
                 stuHtml.indexOf('!c.selectedFiles[ev.sys_id]') !== -1,
             'im-student-applications manages per-evidence file selection via c.selectedFiles[ev.sys_id]'
+        );
+
+        var advWg = new GlideRecord('sp_widget');
+        advWg.addQuery('id', 'im-adviser-review');
+        advWg.setLimit(1);
+        advWg.query();
+        var advClient = advWg.next() ? String(advWg.getValue('client_script') || '') : '';
+        var advHtml = String(advWg.getValue('template') || '');
+        assert(
+            'UI-MINIMAL-EVIDENCE-AND-UNCHECKED-CONFIRM',
+            advHtml.indexOf('ev.mandatory') === -1 &&
+                advHtml.indexOf('{{::ev.requirement_type}}') === -1 &&
+                advClient.indexOf('host_accepted: false') !== -1 &&
+                advClient.indexOf('institutional_verified: false') !== -1,
+            'Minimal evidence cards (no extra pills) and unchecked confirmation checkboxes verified'
         );
 
         // Ensure im_student_b has a profile for this isolated test
@@ -242,16 +257,40 @@
             'verified=' + evAfterUnv.getValue('verified') + ' notes=' + unvNotes
         );
 
-        // Adviser requests info -> awaiting_information so Student B can upload to BOTH evidence records independently
+        // Adviser attempts to approve while mandatory evidence is incomplete/unverified -> BLOCKED
         imp.impersonate(adviser1Id);
+        var badApproveIncomplete = runWidgetServerScript('im-adviser-review', {
+            action: 'approve',
+            appId: appId,
+            notes: 'Should be blocked while mandatory evidence is unverified'
+        });
+        assert(
+            'APPROVE-BLOCKED-INCOMPLETE-EVIDENCE',
+            Boolean(badApproveIncomplete.errorMsg) && String(badApproveIncomplete.errorMsg).toLowerCase().indexOf('mandatory') !== -1,
+            'error=' + (badApproveIncomplete.errorMsg || 'none')
+        );
+
+        // Adviser requests info -> awaiting_information
         runWidgetServerScript('im-adviser-review', {
             action: 'requestInfo',
             appId: appId,
             notes: 'Please attach missing endorsement document and supporting note PDF'
         });
 
-        // MAN-01b: Student B uploads independent PDFs to BOTH evDocId and evOtherId
+        // Student attempts to resubmit BEFORE uploading mandatory document attachment -> BLOCKED
         imp.impersonate(studentBId);
+        var badResubNoDoc = runWidgetServerScript('im-student-applications', {
+            action: 'resubmit',
+            appId: appId,
+            notes: 'Attempting resubmission without mandatory document'
+        });
+        assert(
+            'RESUBMIT-BLOCKED-MISSING-MANDATORY-DOC',
+            Boolean(badResubNoDoc.errorMsg) && String(badResubNoDoc.errorMsg).toLowerCase().indexOf('supporting document') !== -1,
+            'error=' + (badResubNoDoc.errorMsg || 'none')
+        );
+
+        // MAN-01b: Student B uploads independent PDFs to BOTH evDocId and evOtherId
         var up1 = runWidgetServerScript('im-student-applications', {
             action: 'uploadEvidenceFile',
             evidenceId: evDocId,
@@ -270,12 +309,13 @@
             'up1=' + (up1.successMsg || up1.errorMsg) + ' up2=' + (up2.successMsg || up2.errorMsg)
         );
 
-        // Student resubmits -> under_adviser_review
-        runWidgetServerScript('im-student-applications', {
+        // Student resubmits now that mandatory document attachment exists -> SUCCEEDS
+        var okResub = runWidgetServerScript('im-student-applications', {
             action: 'resubmit',
             appId: appId,
             notes: 'Uploaded both supporting documents'
         });
+        assert('RESUBMIT-ALLOWED-WITH-MANDATORY-DOC', !okResub.errorMsg, 'resubmit=' + (okResub.errorMsg || 'OK'));
 
         // Adviser verifies both evidence records now that attachments exist
         imp.impersonate(adviser1Id);
@@ -309,23 +349,52 @@
             'blockedError=' + (upVerifiedBlocked.errorMsg || 'none')
         );
 
-        // MAN-04a: Adviser approves -> approved (preliminary approval preserved)
+        // MAN-04a: Adviser approves once all mandatory evidence is complete & verified -> SUCCEEDS
         imp.impersonate(adviser1Id);
         var approveRes = runWidgetServerScript('im-adviser-review', {
             action: 'approve',
             appId: appId,
-            notes: 'Preliminary adviser approval'
+            notes: 'Institutional endorsement after mandatory evidence verified'
         });
         assert(
-            'MAN04-PRELIM-APPROVAL-ALLOWED',
+            'MAN04-APPROVAL-ALLOWED-WHEN-VERIFIED',
             !approveRes.errorMsg,
             'result=' + (approveRes.actionSuccess || approveRes.errorMsg)
         );
 
-        // MAN-04b: Simulate legacy verified document with 0 attachments (delete attachment as admin with workflow off,
-        //          then verify Placement Confirmation is BLOCKED by application-before.ts)
+        // Approved Application Correction Path:
+        // Simulate unverify on Approved app -> Request Info returns Approved -> Awaiting Information & clears decision_at
+        var unvOnApproved = runWidgetServerScript('im-adviser-review', {
+            action: 'unverifyEvidence',
+            appId: appId,
+            evidenceId: evDocId,
+            reason: 'Need clearer scan before confirmation'
+        });
+        var returnForInfo = runWidgetServerScript('im-adviser-review', {
+            action: 'requestInfo',
+            appId: appId,
+            notes: 'Returning approved application so student can replace unverified document'
+        });
         imp.impersonate(origUser);
-        var savedAtt = null;
+        var chkReturned = new GlideRecord(SCOPE + '_app');
+        chkReturned.get(appId);
+        assert(
+            'APPROVED-RETURN-TO-AWAITING-INFO',
+            !unvOnApproved.errorMsg && !returnForInfo.errorMsg &&
+                String(chkReturned.getValue('state')) === 'awaiting_information' &&
+                !String(chkReturned.getValue('decision_at') || ''),
+            'state=' + chkReturned.getValue('state') + ' decision_at=' + (chkReturned.getValue('decision_at') || 'cleared')
+        );
+
+        // Student resubmits -> Adviser re-verifies -> Adviser re-approves -> Placement Confirmed
+        imp.impersonate(studentBId);
+        runWidgetServerScript('im-student-applications', { action: 'resubmit', appId: appId, notes: 'Confirmed document ready' });
+        imp.impersonate(adviser1Id);
+        runWidgetServerScript('im-adviser-review', { action: 'verifyEvidence', appId: appId, evidenceId: evDocId });
+        runWidgetServerScript('im-adviser-review', { action: 'approve', appId: appId, notes: 'Re-approved after verification' });
+
+        // MAN-04b: Simulate legacy verified document with 0 attachments -> Placement Confirmation BLOCKED
+        imp.impersonate(origUser);
         var attDel = new GlideRecord('sys_attachment');
         attDel.addQuery('table_name', SCOPE + '_evidence');
         attDel.addQuery('table_sys_id', evDocId);
@@ -348,7 +417,7 @@
             'error=' + (confirmMissingDoc.errorMsg || 'none')
         );
 
-        // Restore attachment on evDocId (unverify -> attach -> re-verify) and confirm placement -> SUCCEEDS
+        // Restore attachment -> re-verify -> confirm placement -> SUCCEEDS
         imp.impersonate(adviser1Id);
         runWidgetServerScript('im-adviser-review', { action: 'unverifyEvidence', appId: appId, evidenceId: evDocId });
         imp.impersonate(origUser);
@@ -363,25 +432,101 @@
             action: 'confirmPlacement',
             appId: appId,
             host_accepted: true,
-            institutional_verified: true,
-            host_acceptance_ref: 'P4-HOST-OK-' + ts
+            institutional_verified: true
         });
         assert(
-            'MAN04-CONFIRM-ALLOWED-WHEN-COMPLETE',
+            'MAN04-CONFIRM-ALLOWED-WITHOUT-HOST-REF',
             !confirmOk.errorMsg,
-            'result=' + (confirmOk.actionSuccess || confirmOk.errorMsg)
+            'Confirmed without host_acceptance_ref: ' + (confirmOk.actionSuccess || confirmOk.errorMsg)
         );
 
-        // MAN-03d: Post-confirmation unverify is BLOCKED
+        // Post-confirmation unverify, requestInfo, markCompleted, and markNotPlaced are ALL BLOCKED
         var postConfirmUnv = runWidgetServerScript('im-adviser-review', {
             action: 'unverifyEvidence',
             appId: appId,
             evidenceId: evDocId
         });
+        var postConfirmReqInfo = runWidgetServerScript('im-adviser-review', {
+            action: 'requestInfo',
+            appId: appId,
+            notes: 'Should be blocked after placement_confirmed'
+        });
+        var postConfirmComp = runWidgetServerScript('im-adviser-review', {
+            action: 'markCompleted',
+            appId: appId
+        });
+        var postConfirmNotPlaced = runWidgetServerScript('im-adviser-review', {
+            action: 'markNotPlaced',
+            appId: appId
+        });
         assert(
-            'MAN03-POST-CONFIRM-UNVERIFY-BLOCKED',
-            Boolean(postConfirmUnv.errorMsg),
-            'error=' + (postConfirmUnv.errorMsg || 'none')
+            'MAN03-POST-CONFIRM-LOCKED',
+            Boolean(postConfirmUnv.errorMsg) && Boolean(postConfirmReqInfo.errorMsg) &&
+                Boolean(postConfirmComp.errorMsg) && Boolean(postConfirmNotPlaced.errorMsg),
+            'all 4 post-confirmation mutations blocked'
+        );
+
+        // Verify raw [Unverified by ...] system audit lines are filtered from displayed notes while preserved in DB
+        var advDet = runWidgetServerScript('im-adviser-review', { action: 'loadReviewDetails', appId: appId });
+        var advEvNotes = '';
+        if (advDet.detailData && advDet.detailData.evidence) {
+            for (var ae = 0; ae < advDet.detailData.evidence.length; ae++) {
+                if (advDet.detailData.evidence[ae].sys_id === evOtherId) {
+                    advEvNotes = String(advDet.detailData.evidence[ae].notes || '');
+                }
+            }
+        }
+        imp.impersonate(studentBId);
+        var stuDet = runWidgetServerScript('im-student-applications', { action: 'loadAppDetails', appId: appId });
+        var stuEvNotes = '';
+        if (stuDet.detailData && stuDet.detailData.evidence) {
+            for (var se = 0; se < stuDet.detailData.evidence.length; se++) {
+                if (stuDet.detailData.evidence[se].sys_id === evOtherId) {
+                    stuEvNotes = String(stuDet.detailData.evidence[se].reviewer_notes || '');
+                }
+            }
+        }
+        assert(
+            'UI-RAW-AUDIT-HIDDEN-HUMAN-PRESERVED',
+            advEvNotes.indexOf('[Unverified by ') === -1 && stuEvNotes.indexOf('[Unverified by ') === -1 &&
+                advEvNotes.indexOf('Reversal reason: Need updated document upload') !== -1,
+            'advNotes=' + advEvNotes + ' stuNotes=' + stuEvNotes
+        );
+
+        // Verify outcome-aware filters & KPIs (Adviser default active excludes confirmed/not_placed; Admin KPI excludes historical not_placed)
+        imp.impersonate(adviser1Id);
+        var advActiveQ = runWidgetServerScript('im-adviser-review', null);
+        var advClosedQ = runWidgetServerScript('im-adviser-review', { stateFilter: 'closed' });
+        var advConfQ = runWidgetServerScript('im-adviser-review', { stateFilter: 'placement_confirmed' });
+        var hasConfirmedInActive = false;
+        for (var ai = 0; ai < (advActiveQ.applications || []).length; ai++) {
+            if (advActiveQ.applications[ai].sys_id === appId || advActiveQ.applications[ai].placement_outcome === 'not_placed') {
+                hasConfirmedInActive = true;
+            }
+        }
+        assert(
+            'FILTER-ADVISER-OUTCOME-AWARE',
+            advActiveQ.stateFilter === 'active' && !hasConfirmedInActive &&
+                (advConfQ.applications || []).length >= 1 && (advClosedQ.applications || []).length >= 1,
+            'default=' + advActiveQ.stateFilter + ' confCount=' + (advConfQ.applications || []).length + ' closedCount=' + (advClosedQ.applications || []).length
+        );
+
+        imp.impersonate(imAdminId);
+        var admOverview = runWidgetServerScript('im-admin-dashboard', null);
+        var admAppsTab = runWidgetServerScript('im-admin-dashboard', { action: 'loadTab', tab: 'applications', filters: { appState: 'closed' } });
+        var admConfirmedKpi = -1;
+        for (var ki = 0; ki < (admOverview.kpis || []).length; ki++) {
+            if (admOverview.kpis[ki].label === 'Confirmed Placements') admConfirmedKpi = admOverview.kpis[ki].value;
+        }
+        var admHasOutcomeField = Boolean(
+            admAppsTab.tabPayload && admAppsTab.tabPayload.applications &&
+            admAppsTab.tabPayload.applications.length > 0 &&
+            admAppsTab.tabPayload.applications[0].outcome_display
+        );
+        assert(
+            'ADMIN-OUTCOME-AWARE-KPI-AND-TABLE',
+            admConfirmedKpi >= 1 && admHasOutcomeField,
+            'confirmedKpi=' + admConfirmedKpi + ' closedApps=' + ((admAppsTab.tabPayload && admAppsTab.tabPayload.applications) ? admAppsTab.tabPayload.applications.length : 0)
         );
     } finally {
         imp.impersonate(origUser);
