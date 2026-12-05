@@ -217,7 +217,7 @@ const ALLOWED_TRANSITIONS: Record<string, ReadonlySet<string>> = {
         APP_STATE.UNDER_ADVISER_REVIEW,
         APP_STATE.WITHDRAWN,
     ]),
-    [APP_STATE.APPROVED]: new Set([APP_STATE.PLACEMENT_CONFIRMED]),
+    [APP_STATE.APPROVED]: new Set([APP_STATE.PLACEMENT_CONFIRMED, APP_STATE.AWAITING_INFORMATION]),
     [APP_STATE.REJECTED]: new Set([]),
     [APP_STATE.PLACEMENT_CONFIRMED]: new Set([]),
     [APP_STATE.WITHDRAWN]: new Set([]),
@@ -227,8 +227,39 @@ const NOT_PLACED_ELIGIBLE_STATES: ReadonlySet<string> = new Set([
     APP_STATE.UNDER_ADVISER_REVIEW,
     APP_STATE.APPROVED,
     APP_STATE.REJECTED,
-    APP_STATE.PLACEMENT_CONFIRMED,
 ])
+
+function hasAllMandatoryDocumentAttachments(appSysId: string, placementSysId: string): { ok: boolean; missing: string[] } {
+    const missing: string[] = []
+    const reqGr = new GlideRecord(TABLES.REQUIREMENT)
+    reqGr.addQuery('placement', placementSysId)
+    reqGr.addQuery('mandatory', true)
+    reqGr.addQuery('requirement_type', 'document')
+    reqGr.query()
+
+    while (reqGr.next()) {
+        const reqId = reqGr.getUniqueValue()
+        const reqName = String(reqGr.getValue('name') || reqId)
+        const evGr = new GlideRecord(TABLES.EVIDENCE)
+        evGr.addQuery('application', appSysId)
+        evGr.addQuery('requirement', reqId)
+        evGr.setLimit(1)
+        evGr.query()
+        if (!evGr.next()) {
+            missing.push(reqName)
+            continue
+        }
+        const attGr = new GlideRecord('sys_attachment')
+        attGr.addQuery('table_name', TABLES.EVIDENCE)
+        attGr.addQuery('table_sys_id', evGr.getUniqueValue())
+        attGr.setLimit(1)
+        attGr.query()
+        if (!attGr.hasNext()) {
+            missing.push(reqName)
+        }
+    }
+    return { ok: missing.length === 0, missing }
+}
 
 function hasAllMandatoryEvidenceVerified(appSysId: string, placementSysId: string): { ok: boolean; missing: string[] } {
     const missing: string[] = []
@@ -470,15 +501,25 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
             }
         }
 
-        // Under Adviser Review -> Awaiting Information (Request Information — assigned adviser only)
-        if (prevState === APP_STATE.UNDER_ADVISER_REVIEW && currState === APP_STATE.AWAITING_INFORMATION) {
-            if (!isPrevAssignedAdviser) {
-                abortWithError(current, 'Only the explicitly assigned adviser may request additional information.')
+        // Under Adviser Review or Approved -> Awaiting Information (Request Information — assigned adviser or admin)
+        if (
+            (prevState === APP_STATE.UNDER_ADVISER_REVIEW || prevState === APP_STATE.APPROVED) &&
+            currState === APP_STATE.AWAITING_INFORMATION
+        ) {
+            if (!isPrevAssignedAdviser && !isAdmin) {
+                abortWithError(current, 'Only the explicitly assigned adviser or an InternMatch administrator may request additional information.')
                 return
             }
             if (!String(current.getValue('adviser_request_notes') || '').trim()) {
                 abortWithError(current, 'Adviser Information Request notes are required when requesting missing information.')
                 return
+            }
+            if (prevState === APP_STATE.APPROVED) {
+                // Clear stale approval timestamp when returning an Approved application for evidence correction
+                current.setValue('decision_at', '')
+                gs.info(
+                    `IM_APP_AUDIT action=return_approved_for_info appId=${current.getUniqueValue()} actor=${currentUser}`
+                )
             }
         }
 
@@ -492,6 +533,14 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
                 abortWithError(current, 'Student Resubmission Response is required when returning from Awaiting Information.')
                 return
             }
+            const docCheck = hasAllMandatoryDocumentAttachments(current.getUniqueValue(), placementId)
+            if (!docCheck.ok) {
+                abortWithError(
+                    current,
+                    `Resubmission blocked: upload supporting document attachment(s) for mandatory requirement(s): ${docCheck.missing.join(', ')}.`
+                )
+                return
+            }
             current.setValue('resubmitted_at', nowUtcString())
         }
 
@@ -503,6 +552,16 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
             if (!isPrevAssignedAdviser) {
                 abortWithError(current, 'Only the explicitly assigned adviser may approve or reject this application.')
                 return
+            }
+            if (currState === APP_STATE.APPROVED) {
+                const evCheck = hasAllMandatoryEvidenceVerified(current.getUniqueValue(), placementId)
+                if (!evCheck.ok) {
+                    abortWithError(
+                        current,
+                        `Adviser approval blocked: mandatory requirement(s) must be complete and verified before approval: ${evCheck.missing.join(', ')}.`
+                    )
+                    return
+                }
             }
             if (currState === APP_STATE.REJECTED && !String(current.getValue('reason') || '').trim()) {
                 abortWithError(current, 'A rejection reason is required when rejecting an application.')
@@ -519,10 +578,6 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
             }
             if (!isTruthy(current.getValue('host_accepted'))) {
                 abortWithError(current, 'Placement cannot be confirmed without documented host acceptance.')
-                return
-            }
-            if (!String(current.getValue('host_acceptance_ref') || '').trim()) {
-                abortWithError(current, 'Host Acceptance Reference is required before confirming placement.')
                 return
             }
             if (!isTruthy(current.getValue('institutional_verified'))) {
@@ -589,8 +644,12 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
             abortWithError(current, 'Placement Confirmed outcome can only be set through the Approved -> Placement Confirmed transition.')
             return
         }
-        if (effectiveOutcome === PLACEMENT_OUTCOME.COMPLETED && currState !== APP_STATE.PLACEMENT_CONFIRMED) {
-            abortWithError(current, 'Completed outcome can only be recorded for a Placement Confirmed application.')
+        if (prevState === APP_STATE.PLACEMENT_CONFIRMED && !isSysAdmin) {
+            abortWithError(current, 'Placement Confirmed is the final application state; post-confirmation outcome changes are not permitted.')
+            return
+        }
+        if (effectiveOutcome === PLACEMENT_OUTCOME.COMPLETED && !isSysAdmin) {
+            abortWithError(current, 'Post-confirmation completion tracking is retired; Placement Confirmed is the final successful state.')
             return
         }
         if (effectiveOutcome === PLACEMENT_OUTCOME.NOT_PLACED && !NOT_PLACED_ELIGIBLE_STATES.has(currState)) {
