@@ -27,6 +27,11 @@ function _validatePlacementBeforeSaveImpl(current: GlideRecord): void {
         abortWithError(current, 'Minimum year level must be between 1 and 6.')
         return
     }
+    const workSetup = String(current.getValue('work_setup') || '').trim().toLowerCase()
+    if (workSetup && workSetup !== 'onsite' && workSetup !== 'hybrid' && workSetup !== 'remote') {
+        abortWithError(current, "Work Setup must be 'onsite', 'hybrid', 'remote', or left unspecified.")
+        return
+    }
 }
 
 export function validateRequirementBeforeSave(current: GlideRecord): void {

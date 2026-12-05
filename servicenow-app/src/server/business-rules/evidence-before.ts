@@ -1,5 +1,5 @@
-import { GlideRecord } from '@servicenow/glide'
-import { APP_STATE, TABLES } from '../lib/constants.ts'
+import { gs, GlideRecord } from '@servicenow/glide'
+import { APP_STATE, PLACEMENT_OUTCOME, TABLES, TERMINAL_OUTCOMES } from '../lib/constants.ts'
 import {
     abortWithError,
     getCurrentUserId,
@@ -17,6 +17,23 @@ const STUDENT_EDITABLE_APP_STATES: ReadonlySet<string> = new Set([
     APP_STATE.SUBMITTED,
     APP_STATE.AWAITING_INFORMATION,
 ])
+
+const VERIFICATION_ALLOWED_APP_STATES: ReadonlySet<string> = new Set([
+    APP_STATE.SUBMITTED,
+    APP_STATE.UNDER_ADVISER_REVIEW,
+    APP_STATE.AWAITING_INFORMATION,
+    APP_STATE.APPROVED,
+])
+
+function hasEvidenceAttachment(evidenceSysId: string): boolean {
+    if (!evidenceSysId) return false
+    const attGr = new GlideRecord('sys_attachment')
+    attGr.addQuery('table_name', TABLES.EVIDENCE)
+    attGr.addQuery('table_sys_id', evidenceSysId)
+    attGr.setLimit(1)
+    attGr.query()
+    return attGr.hasNext()
+}
 
 export function validateEvidenceBeforeSave(current: GlideRecord, previous: GlideRecord): void {
     try {
@@ -56,6 +73,22 @@ function _validateEvidenceBeforeSaveImpl(current: GlideRecord, previous: GlideRe
     if (!reqGr.get(reqId) || String(reqGr.getValue('placement') || '') !== appPlacementId) {
         abortWithError(current, 'Requirement must belong to the same Internship Placement as the application.')
         return
+    }
+
+    // Enforce one evidence record per (application, requirement) pair on insert
+    if (isNew) {
+        const dupEv = new GlideRecord(TABLES.EVIDENCE)
+        dupEv.addQuery('application', appId)
+        dupEv.addQuery('requirement', reqId)
+        dupEv.setLimit(1)
+        dupEv.query()
+        if (dupEv.hasNext()) {
+            abortWithError(
+                current,
+                'An evidence record for this requirement already exists on this application; update the existing record instead.'
+            )
+            return
+        }
     }
 
     const isOwnerStudent = Boolean(ownerUserId && ownerUserId === currentUser)
@@ -116,12 +149,37 @@ function _validateEvidenceBeforeSaveImpl(current: GlideRecord, previous: GlideRe
             abortWithError(current, 'Only the assigned adviser or an InternMatch administrator may verify or un-verify evidence.')
             return
         }
+        const appOutcome = String(appGr.getValue('placement_outcome') || PLACEMENT_OUTCOME.NONE)
+        if (!VERIFICATION_ALLOWED_APP_STATES.has(appState) || TERMINAL_OUTCOMES.has(appOutcome)) {
+            abortWithError(
+                current,
+                `Evidence verification status cannot be changed while the application is in '${appState}' state or has a finalized outcome.`
+            )
+            return
+        }
         if (isTruthy(current.getValue('verified'))) {
+            const reqType = String(reqGr.getValue('requirement_type') || '')
+            if (reqType === 'document' && !hasEvidenceAttachment(current.getUniqueValue())) {
+                abortWithError(
+                    current,
+                    'Supporting document verification requires at least one uploaded attachment for document-type requirements.'
+                )
+                return
+            }
             current.setValue('reviewer', currentUser)
             current.setValue('verified_at', nowUtcString())
         } else {
+            const tsNow = nowUtcString()
+            const existingNotes = String(current.getValue('notes') || '').trim()
+            const auditLine = `[Unverified by ${currentUser} at ${tsNow}]`
+            if (existingNotes.indexOf(auditLine) === -1) {
+                current.setValue('notes', existingNotes ? `${existingNotes}\n${auditLine}` : auditLine)
+            }
             current.setValue('reviewer', '')
             current.setValue('verified_at', '')
+            gs.info(
+                `IM_EVIDENCE_AUDIT action=unverify evidenceId=${current.getUniqueValue()} appId=${appId} reqId=${reqId} actor=${currentUser}`
+            )
         }
     }
 }

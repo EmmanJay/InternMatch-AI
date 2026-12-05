@@ -15,12 +15,12 @@ Follow `project-guide/SHARED/AUTOMATED_TESTING_PROTOCOL.md`: execute automated i
 | T09 | Apply | Student submits complete application | Submitted then Under Adviser Review, assigned adviser | 4 |
 | T10 | Duplicate application | Student applies twice same active placement | Duplicate blocked per documented rule | 4 |
 | T11 | Request info | Adviser requests missing information | Awaiting Information with notification | 4 |
-| T12 | Resubmit | Student provides missing info | Returns to Under Adviser Review | 7 |
-| T13 | Approval | Assigned adviser approves | Approved, decision timestamp and audit | 4 |
+| T12 | Resubmit | Student provides missing info & mandatory document attachments | Returns to Under Adviser Review (blocked if mandatory document attachment missing) | 7 |
+| T13 | Approval | Assigned adviser approves with complete & verified mandatory evidence | Approved (institutional endorsement), decision timestamp and audit (blocked if mandatory evidence incomplete) | 4 |
 | T14 | Unauthorized approval | Student/other adviser attempts approval | Denied server-side | 4 |
 | T15 | Rejection | Adviser rejects application | Rejected with recorded reason and notice | 4 |
 | T16 | Host acceptance | Adviser approval only, no host acceptance | Not Placement Confirmed | 5 |
-| T17 | Placement confirmation | Host acceptance + requirements verified | Placement Confirmed, notification/history | 5 |
+| T17 | Placement confirmation | Host acceptance + institutional verification + verified mandatory evidence | Placement Confirmed (final successful state; post-confirmation tracking retired), notification/history | 5 |
 | T18 | Reminder | Scheduled pending case meets threshold | One follow-up event/log; no duplicate | 6 |
 | T19 | Withdraw submitted | Student withdraws Submitted | Withdrawn; audit recorded | 8 |
 | T20 | Withdraw review | Student withdraws Under Adviser Review | Withdrawn; audit recorded | 8 |

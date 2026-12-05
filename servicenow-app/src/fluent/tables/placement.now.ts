@@ -61,6 +61,16 @@ export const x_2320703_internma_placement = Table({
             label: 'Location',
             maxLength: 120,
         }),
+        work_setup: StringColumn({
+            label: 'Work Setup',
+            maxLength: 40,
+            dropdown: 'dropdown_with_none',
+            choices: {
+                onsite: { label: 'Onsite', sequence: 10 },
+                hybrid: { label: 'Hybrid', sequence: 20 },
+                remote: { label: 'Remote', sequence: 30 },
+            },
+        }),
         deadline: DateColumn({
             label: 'Application Deadline',
             mandatory: true,

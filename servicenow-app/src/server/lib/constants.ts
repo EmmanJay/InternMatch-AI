@@ -105,9 +105,11 @@ export const PLACEMENT_OUTCOME = {
 } as const
 
 export const WITHDRAWABLE_STATES: ReadonlySet<string> = new Set([
+    APP_STATE.DRAFT,
     APP_STATE.SUBMITTED,
     APP_STATE.UNDER_ADVISER_REVIEW,
     APP_STATE.AWAITING_INFORMATION,
+    APP_STATE.APPROVED,
 ])
 
 export const TERMINAL_STATES: ReadonlySet<string> = new Set([

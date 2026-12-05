@@ -43,7 +43,7 @@ export const imStudentApplicationsWidget = SPWidget({
       </div>
       <div class="im-hero-stat">
         <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-        <div><div class="im-hero-stat-val im-mono">{{data.counts.approved || 0}}</div><div class="im-hero-stat-lbl">Approved / Confirmed</div></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.counts.placement_confirmed || 0}}</div><div class="im-hero-stat-lbl">Confirmed Placements</div></div>
       </div>
     </div>
   </div>
@@ -70,7 +70,8 @@ export const imStudentApplicationsWidget = SPWidget({
         <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'all'}" ng-disabled="c.loadingList" ng-click="c.setFilter('all')">All ({{data.counts.all || 0}})</button>
         <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'active'}" ng-disabled="c.loadingList" ng-click="c.setFilter('active')">Active ({{data.counts.active || 0}})</button>
         <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'approved'}" ng-disabled="c.loadingList" ng-click="c.setFilter('approved')">Approved ({{data.counts.approved || 0}})</button>
-        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'closed'}" ng-disabled="c.loadingList" ng-click="c.setFilter('closed')">Withdrawn / Rejected ({{data.counts.closed || 0}})</button>
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'placement_confirmed'}" ng-disabled="c.loadingList" ng-click="c.setFilter('placement_confirmed')">Placement Confirmed ({{data.counts.placement_confirmed || 0}})</button>
+        <button type="button" class="im-tab-btn" ng-class="{'active': c.statusFilter === 'closed'}" ng-disabled="c.loadingList" ng-click="c.setFilter('closed')">Closed ({{data.counts.closed || 0}})</button>
       </div>
     </div>
 
@@ -95,10 +96,7 @@ export const imStudentApplicationsWidget = SPWidget({
             <span class="im-mono" style="font-size:12.5px;">{{::app.submitted_at || 'Not yet submitted'}}</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
-            <span class="im-pill im-pill-primary">{{app.state_display}}</span>
-            <span class="im-pill" ng-class="app.outcome === 'placement_confirmed' || app.outcome === 'completed' ? 'im-pill-success' : 'im-pill-neutral'">
-              Outcome: {{app.outcome_display}}
-            </span>
+            <span class="im-pill" ng-class="app.effective_pill_class">{{app.effective_status_display}}</span>
           </div>
           <div style="text-align:right;">
             <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.toggleDetails(app)">
@@ -184,7 +182,7 @@ export const imStudentApplicationsWidget = SPWidget({
                            onchange="angular.element(this).scope().c.onEvidenceFileSelected(angular.element(this).scope().ev, this)" />
                     <button type="button" class="im-btn im-btn-secondary im-btn-xs"
                             ng-click="c.uploadEvidenceFile(app, ev)"
-                            ng-disabled="!ev._selectedFile || c.busyId === ev.sys_id">
+                            ng-disabled="!c.selectedFiles[ev.sys_id] || c.busyId === ev.sys_id">
                       {{c.busyId === ev.sys_id ? 'Uploading...' : 'Attach Document (PDF/PNG/JPG, max 5 MB)'}}
                     </button>
                   </div>
@@ -375,18 +373,47 @@ export const imStudentApplicationsWidget = SPWidget({
   c.busyId = '';
   c.loadingList = false;
   c.successMsg = '';
+  c.selectedFiles = {};
+  c.selectedFileInputs = {};
   c.statusFilter = (c.data && c.data.statusFilter) || 'all';
   c.page = (c.data && c.data.pagination && c.data.pagination.page) || 1;
   var listSeq = 0;
   var detailSeqMap = {};
 
+  function clearSelectedFile(evId) {
+    if (!evId) return;
+    delete c.selectedFiles[evId];
+    if (c.selectedFileInputs[evId]) {
+      try { c.selectedFileInputs[evId].value = ''; } catch (_e) {}
+      delete c.selectedFileInputs[evId];
+    }
+  }
+
   function applyDetailPayload(app, detail) {
     if (!app || !detail) return;
+    var prevEvIds = {};
+    var prevList = app.evidence || [];
+    for (var pi = 0; pi < prevList.length; pi++) {
+      if (prevList[pi] && prevList[pi].sys_id) prevEvIds[prevList[pi].sys_id] = true;
+    }
     app.placement_requirements = detail.placement_requirements || [];
     app.evidence = detail.evidence || [];
     app.evidence_count = app.evidence.length;
     app._detailsLoaded = true;
     app._detailError = '';
+
+    var activeEditable = {};
+    for (var ni = 0; ni < app.evidence.length; ni++) {
+      var evItem = app.evidence[ni];
+      if (evItem && evItem.sys_id && !evItem.verified) {
+        activeEditable[evItem.sys_id] = true;
+      }
+    }
+    for (var oldId in prevEvIds) {
+      if (prevEvIds.hasOwnProperty(oldId) && !activeEditable[oldId]) {
+        clearSelectedFile(oldId);
+      }
+    }
   }
 
   c.loadDetails = function(app, force) {
@@ -506,9 +533,11 @@ export const imStudentApplicationsWidget = SPWidget({
   c.onEvidenceFileSelected = function(ev, inputEl) {
     c.data.errorMsg = '';
     c.successMsg = '';
+    if (!ev || !ev.sys_id) return;
+    c.selectedFileInputs[ev.sys_id] = inputEl;
     var file = inputEl && inputEl.files && inputEl.files[0];
     if (!file) {
-      ev._selectedFile = null;
+      delete c.selectedFiles[ev.sys_id];
       $scope.$applyAsync();
       return;
     }
@@ -516,28 +545,26 @@ export const imStudentApplicationsWidget = SPWidget({
     var okExt = lower.slice(-4) === '.pdf' || lower.slice(-4) === '.png' || lower.slice(-4) === '.jpg' || lower.slice(-5) === '.jpeg';
     if (!okExt) {
       c.data.errorMsg = 'Only PDF, PNG, JPG, or JPEG supporting documents are allowed.';
-      ev._selectedFile = null;
-      inputEl.value = '';
+      clearSelectedFile(ev.sys_id);
       $scope.$applyAsync();
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       c.data.errorMsg = 'Supporting document must be 5 MB or smaller.';
-      ev._selectedFile = null;
-      inputEl.value = '';
+      clearSelectedFile(ev.sys_id);
       $scope.$applyAsync();
       return;
     }
-    ev._selectedFile = file;
+    c.selectedFiles[ev.sys_id] = file;
     $scope.$applyAsync();
   };
 
   c.uploadEvidenceFile = function(app, ev) {
-    if (!ev || !ev.sys_id || !ev._selectedFile) return;
+    if (!ev || !ev.sys_id || !c.selectedFiles[ev.sys_id]) return;
     c.data.errorMsg = '';
     c.successMsg = '';
     c.busyId = ev.sys_id;
-    var file = ev._selectedFile;
+    var file = c.selectedFiles[ev.sys_id];
     var reader = new FileReader();
     reader.onerror = function() {
       c.busyId = '';
@@ -560,6 +587,7 @@ export const imStudentApplicationsWidget = SPWidget({
         if (d.errorMsg) {
           c.data.errorMsg = d.errorMsg;
         } else {
+          clearSelectedFile(ev.sys_id);
           c.successMsg = d.successMsg || 'Supporting document attached.';
           if (d.detailData && app) applyDetailPayload(app, d.detailData);
         }
@@ -739,6 +767,20 @@ export const imStudentApplicationsWidget = SPWidget({
     return { ok: true, fileName: fileName, contentType: contentType, b64: b64 };
   }
 
+  function filterHumanReviewerNotes(rawNotes) {
+    var txt = String(rawNotes || '');
+    if (!txt) return '';
+    var lines = txt.split(/\\r?\\n/);
+    var kept = [];
+    for (var li = 0; li < lines.length; li++) {
+      var line = lines[li].trim();
+      if (!line) continue;
+      if (/^\\[Unverified by [^\\]]+\\]$/.test(line)) continue;
+      kept.push(line);
+    }
+    return kept.join('\\n');
+  }
+
   function loadAuthorizedAppDetails(targetAppId) {
     var cleanId = String(targetAppId || '').trim();
     if (!cleanId) return { ok: false, error: 'Application ID is required.' };
@@ -778,7 +820,7 @@ export const imStudentApplicationsWidget = SPWidget({
         requirement_name: String(evGr.getDisplayValue('requirement') || 'Requirement'),
         submitted_notes: String(evGr.getValue('submitted_notes') || ''),
         verified: evGr.getValue('verified') == '1' || evGr.getValue('verified') === 'true',
-        reviewer_notes: String(evGr.getValue('notes') || ''),
+        reviewer_notes: filterHumanReviewerNotes(evGr.getValue('notes')),
         attachments: []
       });
     }
@@ -957,10 +999,41 @@ export const imStudentApplicationsWidget = SPWidget({
     } else if (String(resGr.getValue('state') || '') !== 'awaiting_information') {
       data.errorMsg = 'Resubmission is only allowed when state is Awaiting Information.';
     } else {
-      resGr.setValue('student_resubmission_notes', String(input.notes || '').trim());
-      resGr.setValue('resubmitted_at', new GlideDateTime().getValue());
-      if (!resGr.update()) {
-        data.errorMsg = 'Failed to save resubmission response.';
+      var missingDocs = [];
+      var docReqGr = new GlideRecordSecure('${TABLES.REQUIREMENT}');
+      docReqGr.addQuery('placement', resGr.getValue('placement'));
+      docReqGr.addQuery('mandatory', true);
+      docReqGr.addQuery('requirement_type', 'document');
+      docReqGr.query();
+      while (docReqGr.next()) {
+        var drId = docReqGr.getUniqueValue();
+        var drName = String(docReqGr.getValue('name') || drId);
+        var drEv = new GlideRecordSecure('${TABLES.EVIDENCE}');
+        drEv.addQuery('application', resGr.getUniqueValue());
+        drEv.addQuery('requirement', drId);
+        drEv.setLimit(1);
+        drEv.query();
+        if (!drEv.next()) {
+          missingDocs.push(drName);
+        } else {
+          var drAtt = new GlideRecord('sys_attachment');
+          drAtt.addQuery('table_name', '${TABLES.EVIDENCE}');
+          drAtt.addQuery('table_sys_id', drEv.getUniqueValue());
+          drAtt.setLimit(1);
+          drAtt.query();
+          if (!drAtt.hasNext()) {
+            missingDocs.push(drName);
+          }
+        }
+      }
+      if (missingDocs.length > 0) {
+        data.errorMsg = 'Resubmission blocked: upload supporting document attachment(s) for mandatory requirement(s): ' + missingDocs.join(', ') + '.';
+      } else {
+        resGr.setValue('student_resubmission_notes', String(input.notes || '').trim());
+        resGr.setValue('resubmitted_at', new GlideDateTime().getValue());
+        if (!resGr.update()) {
+          data.errorMsg = 'Failed to save resubmission response.';
+        }
       }
     }
   }
@@ -982,7 +1055,7 @@ export const imStudentApplicationsWidget = SPWidget({
 
   // Validate pagination & status filter parameters server-side
   var rawFilter = String((input && input.statusFilter) || 'all');
-  var statusFilter = (rawFilter === 'active' || rawFilter === 'approved' || rawFilter === 'closed') ? rawFilter : 'all';
+  var statusFilter = (rawFilter === 'active' || rawFilter === 'approved' || rawFilter === 'placement_confirmed' || rawFilter === 'closed') ? rawFilter : 'all';
   var reqPage = parseInt(String((input && input.page) || '1'), 10);
   if (isNaN(reqPage) || reqPage < 1) reqPage = 1;
   var pageSize = parseInt(String((input && input.pageSize) || '10'), 10);
@@ -990,9 +1063,9 @@ export const imStudentApplicationsWidget = SPWidget({
   if (pageSize > 25) pageSize = 25;
 
   data.statusFilter = statusFilter;
-  data.counts = { all: 0, active: 0, approved: 0, closed: 0 };
+  data.counts = { all: 0, active: 0, approved: 0, placement_confirmed: 0, closed: 0 };
 
-  // Compute authorized tab counts via GlideAggregate (scoped strictly to own profileId for non-admins)
+  // Compute outcome-aware tab counts via GlideAggregate (scoped strictly to own profileId for non-admins)
   if (isAdmin || profileId) {
     var cntGa = new GlideAggregate('${TABLES.APPLICATION}');
     if (!isAdmin) {
@@ -1000,17 +1073,21 @@ export const imStudentApplicationsWidget = SPWidget({
     }
     cntGa.addAggregate('COUNT');
     cntGa.groupBy('state');
+    cntGa.groupBy('placement_outcome');
     cntGa.query();
     while (cntGa.next()) {
       var s = String(cntGa.getValue('state') || '');
+      var o = String(cntGa.getValue('placement_outcome') || 'none');
       var n = parseInt(String(cntGa.getAggregate('COUNT') || '0'), 10) || 0;
       data.counts.all += n;
-      if (s === 'draft' || s === 'submitted' || s === 'under_adviser_review' || s === 'awaiting_information') {
-        data.counts.active += n;
-      } else if (s === 'approved' || s === 'placement_confirmed') {
-        data.counts.approved += n;
-      } else if (s === 'withdrawn' || s === 'rejected') {
+      if (s === 'withdrawn' || s === 'rejected' || o === 'not_placed') {
         data.counts.closed += n;
+      } else if (s === 'placement_confirmed') {
+        data.counts.placement_confirmed += n;
+      } else if (s === 'approved') {
+        data.counts.approved += n;
+      } else if (s === 'draft' || s === 'submitted' || s === 'under_adviser_review' || s === 'awaiting_information') {
+        data.counts.active += n;
       }
     }
   }
@@ -1041,21 +1118,37 @@ export const imStudentApplicationsWidget = SPWidget({
   }
   if (statusFilter === 'active') {
     appGr.addQuery('state', 'IN', 'draft,submitted,under_adviser_review,awaiting_information');
+    appGr.addQuery('placement_outcome', '!=', 'not_placed');
   } else if (statusFilter === 'approved') {
-    appGr.addQuery('state', 'IN', 'approved,placement_confirmed');
+    appGr.addQuery('state', 'approved');
+    appGr.addQuery('placement_outcome', '!=', 'not_placed');
+  } else if (statusFilter === 'placement_confirmed') {
+    appGr.addQuery('state', 'placement_confirmed');
+    appGr.addQuery('placement_outcome', '!=', 'not_placed');
   } else if (statusFilter === 'closed') {
-    appGr.addQuery('state', 'IN', 'withdrawn,rejected');
+    var qcStuClosed = appGr.addQuery('state', 'IN', 'withdrawn,rejected');
+    qcStuClosed.addOrCondition('placement_outcome', 'not_placed');
   }
   appGr.orderByDesc('sys_created_on');
   appGr.orderByDesc('sys_id');
   appGr.chooseWindow(startRow, endRow);
   appGr.query();
 
+  function computeEffectiveStatus(st, stDisplay, out) {
+    if (out === 'not_placed') return { key: 'not_placed', label: 'Not Placed', pill: 'im-pill-warning' };
+    if (st === 'placement_confirmed') return { key: 'placement_confirmed', label: 'Placement Confirmed', pill: 'im-pill-success' };
+    if (st === 'rejected' || st === 'withdrawn') return { key: st, label: stDisplay || st, pill: 'im-pill-neutral' };
+    if (st === 'awaiting_information') return { key: st, label: stDisplay || 'Awaiting Information', pill: 'im-pill-warning' };
+    return { key: st, label: stDisplay || st, pill: 'im-pill-primary' };
+  }
+
   var pageAppIds = [];
   while (appGr.next()) {
     var appSysId = appGr.getUniqueValue();
     var st = String(appGr.getValue('state') || '');
+    var stDisp = String(appGr.getDisplayValue('state') || st);
     var out = String(appGr.getValue('placement_outcome') || 'none');
+    var eff = computeEffectiveStatus(st, stDisp, out);
     pageAppIds.push(appSysId);
     data.applications.push({
       sys_id: appSysId,
@@ -1063,9 +1156,12 @@ export const imStudentApplicationsWidget = SPWidget({
       placement_title: String(appGr.getDisplayValue('placement') || ''),
       adviser_name: String(appGr.getDisplayValue('adviser') || ''),
       state: st,
-      state_display: String(appGr.getDisplayValue('state') || st),
+      state_display: stDisp,
       outcome: out,
       outcome_display: String(appGr.getDisplayValue('placement_outcome') || out),
+      effective_status: eff.key,
+      effective_status_display: eff.label,
+      effective_pill_class: eff.pill,
       reason: String(appGr.getValue('reason') || ''),
       adviser_request_notes: String(appGr.getValue('adviser_request_notes') || ''),
       withdrawal_reason: String(appGr.getValue('withdrawal_reason') || ''),
@@ -1074,7 +1170,7 @@ export const imStudentApplicationsWidget = SPWidget({
       host_accepted: appGr.getValue('host_accepted') == '1' || appGr.getValue('host_accepted') === 'true',
       host_acceptance_ref: String(appGr.getValue('host_acceptance_ref') || ''),
       institutional_verified: appGr.getValue('institutional_verified') == '1' || appGr.getValue('institutional_verified') === 'true',
-      can_withdraw: stateGuard.canWithdrawFromState(st),
+      can_withdraw: stateGuard.canWithdrawFromState(st) && out === 'none',
       can_edit_evidence: Boolean(EDITABLE_STATES[st]),
       evidence_count: 0
     });

@@ -120,20 +120,32 @@ InternMatchAccountService.prototype = {
             return { ok: false, error: "Allowed role '" + roleName + "' could not be resolved." };
         }
 
-        // Check if already granted
+        // Check if already granted (direct or inactive)
         var existing = new GlideRecord('sys_user_has_role');
         existing.addQuery('user', userId);
         existing.addQuery('role', roleSysId);
         existing.setLimit(1);
         existing.query();
         if (existing.next()) {
-            if (String(existing.getValue('state')) !== 'active') {
+            var prevState = String(existing.getValue('state') || '');
+            if (prevState !== 'active') {
                 existing.setValue('state', 'active');
                 if (!existing.update()) {
                     return { ok: false, error: 'Failed to reactivate existing role assignment.' };
                 }
+                return {
+                    ok: true,
+                    roleAssignmentId: String(existing.getUniqueValue()),
+                    alreadyAssigned: true,
+                    alreadyActive: false
+                };
             }
-            return { ok: true, roleAssignmentId: String(existing.getUniqueValue()), alreadyAssigned: true };
+            return {
+                ok: true,
+                roleAssignmentId: String(existing.getUniqueValue()),
+                alreadyAssigned: true,
+                alreadyActive: true
+            };
         }
 
         var uhr = new GlideRecord('sys_user_has_role');
@@ -145,7 +157,80 @@ InternMatchAccountService.prototype = {
         if (!uhrId) {
             return { ok: false, error: "Failed to grant role '" + roleName + "' to user." };
         }
-        return { ok: true, roleAssignmentId: String(uhrId), alreadyAssigned: false };
+        return {
+            ok: true,
+            roleAssignmentId: String(uhrId),
+            alreadyAssigned: false,
+            alreadyActive: false
+        };
+    },
+
+    _revokeAllowlistedRoles: function (userId) {
+        var allowedRoleIds = [
+            this.ALLOWED_ROLES[this.ROLE_STUDENT],
+            this.ALLOWED_ROLES[this.ROLE_ADVISER]
+        ];
+        var rows = [];
+        var gr = new GlideRecord('sys_user_has_role');
+        gr.addQuery('user', userId);
+        gr.addQuery('role', 'IN', allowedRoleIds.join(','));
+        gr.query();
+        while (gr.next()) {
+            var state = String(gr.getValue('state') || '');
+            var inheritedVal = String(gr.getValue('inherited') || '').toLowerCase();
+            var isInherited = (inheritedVal === 'true' || inheritedVal === '1');
+            if (state !== 'inactive' && isInherited) {
+                return {
+                    ok: false,
+                    error: 'Blocked: target user holds an inherited or group-derived InternMatch role that cannot be safely revoked by Managed Account deactivation. Remove the external group or parent-role grant first.'
+                };
+            }
+            if (state !== 'inactive') {
+                rows.push(String(gr.getUniqueValue()));
+            }
+        }
+
+        var deactivatedIds = [];
+        for (var i = 0; i < rows.length; i++) {
+            var upd = new GlideRecord('sys_user_has_role');
+            if (!upd.get(rows[i])) {
+                this._restoreRoleRowsById(deactivatedIds);
+                return {
+                    ok: false,
+                    error: 'Failed to locate InternMatch role assignment during deactivation; changes were rolled back.'
+                };
+            }
+            upd.setValue('state', 'inactive');
+            if (!upd.update()) {
+                this._restoreRoleRowsById(deactivatedIds);
+                return {
+                    ok: false,
+                    error: 'Failed to deactivate InternMatch role assignment; changes were rolled back.'
+                };
+            }
+            deactivatedIds.push(rows[i]);
+        }
+
+        return {
+            ok: true,
+            deactivatedIds: deactivatedIds,
+            alreadyInactive: deactivatedIds.length === 0
+        };
+    },
+
+    _restoreRoleRowsById: function (rowIds) {
+        if (!rowIds || !rowIds.length) return;
+        for (var i = 0; i < rowIds.length; i++) {
+            try {
+                var r = new GlideRecord('sys_user_has_role');
+                if (r.get(rowIds[i])) {
+                    r.setValue('state', 'active');
+                    r.update();
+                }
+            } catch (_e) {
+                // best-effort rollback
+            }
+        }
     },
 
     _deactivateOrphanUser: function (userId) {
@@ -526,22 +611,79 @@ InternMatchAccountService.prototype = {
         }
 
         var ownershipSource = String(mGr.getValue('ownership_source') || '');
+        var accountType = String(mGr.getValue('account_type') || '').trim().toLowerCase();
+        var targetRoleName = '';
+        if (accountType === 'student') {
+            targetRoleName = this.ROLE_STUDENT;
+        } else if (accountType === 'adviser') {
+            targetRoleName = this.ROLE_ADVISER;
+        }
         var globalAccountModified = false;
+        var prevSysUserActive = null;
+        var deactivatedRoleIds = [];
+        var reactivatedRoleId = '';
 
-        // 3. Provisioned accounts: update sys_user.active; Associated accounts: NEVER globally deactivate sys_user
-        if (ownershipSource === 'provisioned') {
-            var uGr = new GlideRecord('sys_user');
-            if (!uGr.get(userId)) {
-                return { ok: false, error: 'Referenced ServiceNow user not found.' };
+        if (!wantActive) {
+            // 3a. Deactivation: revoke allowlisted InternMatch roles first (fail-closed on inherited or failed role update)
+            var revokeRes = this._revokeAllowlistedRoles(userId);
+            if (!revokeRes.ok) {
+                return { ok: false, error: revokeRes.error };
             }
-            uGr.setValue('active', wantActive);
-            if (!uGr.update()) {
-                return { ok: false, error: 'Failed to update provisioned user active status.' };
+            deactivatedRoleIds = revokeRes.deactivatedIds || [];
+
+            // 3b. Provisioned accounts: also deactivate sys_user; Associated accounts: NEVER globally deactivate sys_user
+            if (ownershipSource === 'provisioned') {
+                var uDeact = new GlideRecord('sys_user');
+                if (!uDeact.get(userId)) {
+                    this._restoreRoleRowsById(deactivatedRoleIds);
+                    return { ok: false, error: 'Referenced ServiceNow user not found; role revocation rolled back.' };
+                }
+                prevSysUserActive = (String(uDeact.getValue('active')) === '1');
+                uDeact.setValue('active', false);
+                if (!uDeact.update()) {
+                    this._restoreRoleRowsById(deactivatedRoleIds);
+                    return { ok: false, error: 'Failed to update provisioned user active status; role revocation rolled back.' };
+                }
+                globalAccountModified = true;
             }
-            globalAccountModified = true;
+        } else {
+            // 3a. Reactivation: verify target allowlisted role
+            if (!targetRoleName) {
+                return { ok: false, error: "Managed Account has unsupported account_type '" + accountType + "'." };
+            }
+
+            // 3b. Provisioned accounts: reactivate sys_user before restoring InternMatch role
+            if (ownershipSource === 'provisioned') {
+                var uAct = new GlideRecord('sys_user');
+                if (!uAct.get(userId)) {
+                    return { ok: false, error: 'Referenced ServiceNow user not found.' };
+                }
+                prevSysUserActive = (String(uAct.getValue('active')) === '1');
+                uAct.setValue('active', true);
+                if (!uAct.update()) {
+                    return { ok: false, error: 'Failed to activate provisioned user account.' };
+                }
+                globalAccountModified = true;
+            }
+
+            // 3c. Restore only the intended allowlisted InternMatch role
+            var grantRes = this._grantAllowlistedRole(userId, targetRoleName);
+            if (!grantRes.ok) {
+                if (globalAccountModified && prevSysUserActive !== null) {
+                    var uRollback1 = new GlideRecord('sys_user');
+                    if (uRollback1.get(userId)) {
+                        uRollback1.setValue('active', prevSysUserActive);
+                        uRollback1.update();
+                    }
+                }
+                return { ok: false, error: 'Failed to restore InternMatch role: ' + grantRes.error };
+            }
+            if (!grantRes.alreadyActive && grantRes.roleAssignmentId) {
+                reactivatedRoleId = grantRes.roleAssignmentId;
+            }
         }
 
-        // 4. Update Managed Account status via trusted context
+        // 4. Update Managed Account status via trusted context (compensate on failure)
         var managedUpdated = false;
         this._putTrustedContext(userId, 'update');
         try {
@@ -553,7 +695,23 @@ InternMatchAccountService.prototype = {
         }
 
         if (!managedUpdated) {
-            return { ok: false, error: 'Failed to update Managed Account status.' };
+            if (globalAccountModified && prevSysUserActive !== null) {
+                var uRollback2 = new GlideRecord('sys_user');
+                if (uRollback2.get(userId)) {
+                    uRollback2.setValue('active', prevSysUserActive);
+                    uRollback2.update();
+                }
+            }
+            if (!wantActive) {
+                this._restoreRoleRowsById(deactivatedRoleIds);
+            } else if (reactivatedRoleId) {
+                var rRollback = new GlideRecord('sys_user_has_role');
+                if (rRollback.get(reactivatedRoleId)) {
+                    rRollback.setValue('state', 'inactive');
+                    rRollback.update();
+                }
+            }
+            return { ok: false, error: 'Failed to update Managed Account status; account and role changes were rolled back.' };
         }
 
         gs.info(
@@ -565,6 +723,7 @@ InternMatchAccountService.prototype = {
                 ownershipSource +
                 ' globalAccountModified=' +
                 globalAccountModified +
+                ' internMatchRoleSynced=true' +
                 ' actor=' +
                 gs.getUserID()
         );
@@ -574,7 +733,8 @@ InternMatchAccountService.prototype = {
             userId: String(userId),
             managedStatus: wantActive ? 'active' : 'inactive',
             ownershipSource: ownershipSource,
-            globalAccountModified: globalAccountModified
+            globalAccountModified: globalAccountModified,
+            internMatchRoleSynced: true
         };
     },
 

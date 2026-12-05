@@ -58,12 +58,12 @@ export const imAdminDashboardWidget = SPWidget({
     <!-- Admin Portal Navigation Tabs -->
     <div class="im-tabs" role="tablist">
       <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'overview'}" ng-click="c.switchTab('overview')">Overview</button>
-      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'academic'}" ng-click="c.switchTab('academic')">Academic &amp; Sections</button>
-      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'accounts'}" ng-click="c.switchTab('accounts')">Managed Accounts</button>
+      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'academic'}" ng-click="c.switchTab('academic')">Academic Setup</button>
+      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'accounts'}" ng-click="c.switchTab('accounts')">User Accounts</button>
       <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'enrollments'}" ng-click="c.switchTab('enrollments')">Enrollments</button>
-      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'placements'}" ng-click="c.switchTab('placements')">Placements &amp; Reqs</button>
+      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'placements'}" ng-click="c.switchTab('placements')">Internship Listings</button>
       <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'applications'}" ng-click="c.switchTab('applications')">
-        Applications &amp; Assignments
+        Applications
         <span class="im-pill im-pill-warning im-mono" ng-if="data.diagnostics.unassignedApps > 0" style="margin-left:4px;">{{data.diagnostics.unassignedApps}}</span>
       </button>
     </div>
@@ -75,14 +75,14 @@ export const imAdminDashboardWidget = SPWidget({
       <div class="im-grid-2">
         <div class="im-card" style="margin-bottom:0;">
           <div class="im-card-header">
-            <h3 class="im-card-title">Applications by State</h3>
+            <h3 class="im-card-title">Applications by Status</h3>
           </div>
           <table class="im-table">
-            <thead><tr><th>State</th><th class="text-right">Count</th></tr></thead>
+            <thead><tr><th>Status</th><th style="text-align:right; width:96px;">Count</th></tr></thead>
             <tbody>
               <tr ng-repeat="row in data.stateCounts track by row.state">
                 <td>{{::row.label}}</td>
-                <td class="text-right"><span class="im-pill im-pill-neutral im-mono">{{::row.count}}</span></td>
+                <td style="text-align:right; width:96px;"><span class="im-pill im-pill-neutral im-mono">{{::row.count}}</span></td>
               </tr>
             </tbody>
           </table>
@@ -372,12 +372,14 @@ export const imAdminDashboardWidget = SPWidget({
         <div style="padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; border-bottom:1px solid var(--im-border); background:#fafafa;">
           <input type="text" class="form-control" style="max-width:240px;" ng-model="c.filters.appSearch" placeholder="Search number, student, placement..." />
           <select class="form-control" style="width:auto;" ng-model="c.filters.appState">
-            <option value="">All States</option>
+            <option value="active">Active Applications</option>
+            <option value="">All Applications</option>
             <option value="submitted">Submitted</option>
             <option value="under_adviser_review">Under Adviser Review</option>
             <option value="awaiting_information">Awaiting Information</option>
             <option value="approved">Approved</option>
             <option value="placement_confirmed">Placement Confirmed</option>
+            <option value="not_placed">Not Placed</option>
             <option value="rejected">Rejected</option>
             <option value="withdrawn">Withdrawn</option>
           </select>
@@ -385,14 +387,14 @@ export const imAdminDashboardWidget = SPWidget({
         </div>
         <table class="im-table">
           <thead>
-            <tr><th>Number</th><th>Student</th><th>Placement</th><th>State</th><th>Adviser / Mode</th><th class="text-right">Actions</th></tr>
+            <tr><th>Number</th><th>Student</th><th>Placement</th><th>Status</th><th>Adviser / Mode</th><th class="text-right">Actions</th></tr>
           </thead>
           <tbody>
             <tr ng-repeat="a in c.tabData.applications track by a.sys_id">
               <td class="im-mono"><strong>{{::a.number}}</strong></td>
               <td>{{::a.student_name}}</td>
               <td>{{::a.placement_title}}</td>
-              <td><span class="im-pill im-pill-primary">{{::a.state_display}}</span></td>
+              <td><span class="im-pill" ng-class="a.effective_pill_class">{{::a.effective_status_display}}</span></td>
               <td>{{a.adviser_name || 'Unassigned'}} <span class="small text-muted">({{::a.assignment_mode}})</span></td>
               <td class="text-right" style="white-space:nowrap;">
                 <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.openAppHistory(a)">History</button>
@@ -656,26 +658,35 @@ export const imAdminDashboardWidget = SPWidget({
           <div class="im-form-grid">
             <div class="form-group">
               <label>Location</label>
-              <input type="text" class="form-control" ng-model="c.modal.form.location" />
+              <input type="text" class="form-control" ng-model="c.modal.form.location" placeholder="e.g. Cebu City, Manila, Makati City" />
             </div>
             <div class="form-group">
-              <label>Capacity <span class="text-danger">*</span></label>
-              <input type="number" min="1" class="form-control" ng-model="c.modal.form.capacity" />
+              <label>Work Setup</label>
+              <select class="form-control" ng-model="c.modal.form.work_setup">
+                <option value="">-- Unspecified --</option>
+                <option value="onsite">Onsite</option>
+                <option value="hybrid">Hybrid</option>
+                <option value="remote">Remote</option>
+              </select>
             </div>
           </div>
           <div class="im-form-grid">
             <div class="form-group">
+              <label>Capacity <span class="text-danger">*</span></label>
+              <input type="number" min="1" class="form-control" ng-model="c.modal.form.capacity" />
+            </div>
+            <div class="form-group">
               <label>Deadline (YYYY-MM-DD)</label>
               <input type="text" class="form-control" ng-model="c.modal.form.deadline" placeholder="2026-12-31" />
             </div>
-            <div class="form-group">
-              <label>Approval Status</label>
-              <select class="form-control" ng-model="c.modal.form.approval_status">
-                <option value="approved">Approved</option>
-                <option value="pending_approval">Pending Approval</option>
-                <option value="rejected">Rejected</option>
-              </select>
-            </div>
+          </div>
+          <div class="form-group">
+            <label>Approval Status</label>
+            <select class="form-control" ng-model="c.modal.form.approval_status">
+              <option value="approved">Approved</option>
+              <option value="draft">Draft</option>
+              <option value="closed">Closed</option>
+            </select>
           </div>
           <div class="form-group">
             <label>Skills Required</label>
@@ -1124,6 +1135,8 @@ export const imAdminDashboardWidget = SPWidget({
         program_required: String(gr.getValue('program_required') || ''),
         min_year_level: parseInt(String(gr.getValue('min_year_level') || '1'), 10) || 1,
         location: String(gr.getValue('location') || ''),
+        work_setup: String(gr.getValue('work_setup') || ''),
+        work_setup_display: String(gr.getDisplayValue('work_setup') || ''),
         capacity: parseInt(String(gr.getValue('capacity') || '1'), 10) || 1,
         deadline: String(gr.getValue('deadline') || ''),
         approval_status: String(gr.getValue('approval_status') || 'approved'),
@@ -1155,12 +1168,37 @@ export const imAdminDashboardWidget = SPWidget({
     };
   }
 
+  function computeEffectiveStatus(st, stDisplay, out) {
+    if (out === 'not_placed') return { key: 'not_placed', label: 'Not Placed', pill: 'im-pill-warning' };
+    if (st === 'placement_confirmed') return { key: 'placement_confirmed', label: 'Placement Confirmed', pill: 'im-pill-success' };
+    if (st === 'rejected' || st === 'withdrawn') return { key: st, label: stDisplay || st, pill: 'im-pill-neutral' };
+    if (st === 'awaiting_information') return { key: st, label: stDisplay || 'Awaiting Information', pill: 'im-pill-warning' };
+    return { key: st, label: stDisplay || st, pill: 'im-pill-primary' };
+  }
+
   function listApplicationsData(page, filters) {
     var p = Math.max(1, parseInt(page, 10) || 1);
     var ps = 15;
     var offset = (p - 1) * ps;
     var gr = new GlideRecordSecure('${TABLES.APPLICATION}');
-    if (filters && filters.appState) gr.addQuery('state', String(filters.appState));
+    if (filters && filters.appState) {
+      var af = String(filters.appState);
+      if (af === 'active') {
+        gr.addQuery('state', 'IN', 'submitted,under_adviser_review,awaiting_information,approved');
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
+      } else if (af === 'placement_confirmed') {
+        gr.addQuery('state', 'placement_confirmed');
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
+      } else if (af === 'approved') {
+        gr.addQuery('state', 'approved');
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
+      } else if (af === 'not_placed') {
+        gr.addQuery('placement_outcome', 'not_placed');
+      } else if (af !== 'all') {
+        gr.addQuery('state', af);
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
+      }
+    }
     if (filters && filters.appSearch) {
       var q = String(filters.appSearch).trim();
       var qc = gr.addQuery('number', 'CONTAINS', q);
@@ -1173,14 +1211,22 @@ export const imAdminDashboardWidget = SPWidget({
     gr.query();
     var items = [];
     while (gr.next()) {
+      var stVal = String(gr.getValue('state') || '');
+      var stDisp = String(gr.getDisplayValue('state') || '');
+      var outVal = String(gr.getValue('placement_outcome') || 'none');
+      var eff = computeEffectiveStatus(stVal, stDisp, outVal);
       items.push({
         sys_id: gr.getUniqueValue(),
         number: String(gr.getValue('number') || ''),
         student_name: String(gr.getDisplayValue('student') || ''),
         placement_title: String(gr.getDisplayValue('placement') || ''),
-        state: String(gr.getValue('state') || ''),
-        state_display: String(gr.getDisplayValue('state') || ''),
-        placement_outcome: String(gr.getValue('placement_outcome') || 'none'),
+        state: stVal,
+        state_display: stDisp,
+        placement_outcome: outVal,
+        outcome_display: String(gr.getDisplayValue('placement_outcome') || 'None'),
+        effective_status: eff.key,
+        effective_status_display: eff.label,
+        effective_pill_class: eff.pill,
         adviser_name: String(gr.getDisplayValue('adviser') || ''),
         assignment_mode: String(gr.getValue('assignment_mode') || 'none')
       });
@@ -1357,6 +1403,12 @@ export const imAdminDashboardWidget = SPWidget({
       plGr.setValue('program_required', String(f.program_required || '').trim());
       plGr.setValue('min_year_level', parseInt(f.min_year_level, 10) || 1);
       plGr.setValue('location', String(f.location || '').trim());
+      var wsVal = String(f.work_setup || '').trim().toLowerCase();
+      if (wsVal && wsVal !== 'onsite' && wsVal !== 'hybrid' && wsVal !== 'remote') {
+        data.actionError = "Work Setup must be 'onsite', 'hybrid', 'remote', or left unspecified.";
+        return;
+      }
+      plGr.setValue('work_setup', wsVal);
       plGr.setValue('capacity', parseInt(f.capacity, 10) || 1);
       if (f.deadline) plGr.setValue('deadline', String(f.deadline).trim());
       plGr.setValue('approval_status', String(f.approval_status || 'approved'));
@@ -1430,7 +1482,7 @@ export const imAdminDashboardWidget = SPWidget({
     { label: 'Student Profiles', value: countRecords('${TABLES.PROFILE}', '') },
     { label: 'Approved Active Placements', value: countRecords('${TABLES.PLACEMENT}', 'approval_status=approved^active=true') },
     { label: 'Total Applications', value: countRecords('${TABLES.APPLICATION}', '') },
-    { label: 'Confirmed Placements', value: countRecords('${TABLES.APPLICATION}', 'state=placement_confirmed') }
+    { label: 'Confirmed Placements', value: countRecords('${TABLES.APPLICATION}', 'state=placement_confirmed^placement_outcome!=not_placed') }
   ];
 
   var states = [
@@ -1440,6 +1492,7 @@ export const imAdminDashboardWidget = SPWidget({
     { state: 'awaiting_information', label: 'Awaiting Information' },
     { state: 'approved', label: 'Approved' },
     { state: 'placement_confirmed', label: 'Placement Confirmed' },
+    { state: 'not_placed', label: 'Not Placed' },
     { state: 'rejected', label: 'Rejected' },
     { state: 'withdrawn', label: 'Withdrawn' }
   ];
@@ -1447,10 +1500,14 @@ export const imAdminDashboardWidget = SPWidget({
   var stGa = new GlideAggregate('${TABLES.APPLICATION}');
   stGa.addAggregate('COUNT');
   stGa.groupBy('state');
+  stGa.groupBy('placement_outcome');
   stGa.query();
   while (stGa.next()) {
     var stKey = String(stGa.getValue('state') || '');
-    if (stKey) countsByState[stKey] = parseInt(String(stGa.getAggregate('COUNT') || '0'), 10) || 0;
+    var outKey = String(stGa.getValue('placement_outcome') || 'none');
+    var stCnt = parseInt(String(stGa.getAggregate('COUNT') || '0'), 10) || 0;
+    var effKey = (outKey === 'not_placed') ? 'not_placed' : stKey;
+    if (effKey) countsByState[effKey] = (countsByState[effKey] || 0) + stCnt;
   }
   for (var i = 0; i < states.length; i++) {
     data.stateCounts.push({ state: states[i].state, label: states[i].label, count: countsByState[states[i].state] || 0 });

@@ -37,8 +37,8 @@ Academic internship programs typically struggle with manual spreadsheet tracking
 | Role | Scope Role | Responsibilities & Portal Workflows |
 |---|---|---|
 | **Student** | `x_2320703_internma.student` | Manage own student profile and résumé PDF, browse approved placements with deterministic eligibility checks, submit applications, upload supporting evidence, respond to adviser information requests, and withdraw eligible applications. |
-| **Adviser** | `x_2320703_internma.adviser` | View assigned sections and assigned applications, request missing information, verify supporting evidence, approve or reject applications, confirm placements, and record placement outcomes. |
-| **Institutional Administrator** | `x_2320703_internma.admin` | Manage academic periods, academic sections, section primary advisers, official student enrollments and transfers, managed student/adviser accounts, manual assignment exception queues, exceptional adviser reassignments, and institutional oversight dashboards. |
+| **Adviser** | `x_2320703_internma.adviser` | View assigned sections and assigned applications, request missing information, verify or reverse supporting evidence before confirmation, endorse (approve) or reject applications, and confirm actual external host placements (`Placement Confirmed` is the final successful state). |
+| **Institutional Administrator** | `x_2320703_internma.admin` | Manage academic periods, academic sections, section primary advisers, official student enrollments and transfers, student/adviser user accounts, approved internship listings & requirements, manual assignment exception queues, exceptional adviser reassignments, and outcome-aware institutional oversight dashboards. |
 
 ---
 
@@ -47,17 +47,17 @@ Academic internship programs typically struggle with manual spreadsheet tracking
 ### Implemented Backend & Portal Foundation
 - **Student Profiles & Résumé Management:** 1:1 user-owned profiles (`x_2320703_internma_profile`), server-side PDF validation (extension, `%PDF-` header signature, 5 MB cap), consent tracking, and official `program`/`year_level` synchronization & edit-locking while actively enrolled.
 - **Approved Placements & Deterministic Eligibility:** Placement catalog (`x_2320703_internma_placement`) with structured requirements (`x_2320703_internma_req`), server-side `checkEligibility()` and batched `checkEligibilityBatch()` validation, and duplicate active application prevention.
-- **Internship Applications & Adviser Review Workflow:** Full state machine (`draft` → `submitted` → `under_adviser_review` ↔ `awaiting_information` → `approved`/`rejected`/`withdrawn` → `placement_confirmed`), separate placement outcomes (`placement_confirmed`, `not_placed`, `completed`), Flow-driven notifications, and scheduled SLA reminders.
-- **Evidence Submission & Verified Evidence Immutability:** Student evidence uploads (`x_2320703_internma_evidence`) with server-validated attachments and a Global Verified Evidence Attachment Guard preventing tampering after adviser verification.
+- **Internship Applications & Adviser Review Workflow:** Placement-focused state machine (`draft` → `submitted` → `under_adviser_review` ↔ `awaiting_information` → `approved` [institutional endorsement] / `rejected` / `withdrawn` → `placement_confirmed` [final successful state after external company acceptance]). Ordinary post-confirmation tracking (`Mark Completed`, post-confirmation `Mark Not Placed`) is retired while preserving historical outcomes for backward compatibility.
+- **Evidence Submission & Verified Evidence Immutability:** Student evidence uploads (`x_2320703_internma_evidence`) with per-record independent file selection, server-validated attachments, mandatory document attachment enforcement on resubmission/verification/approval/confirmation, authorized pre-confirmation verification reversal, and a Global Verified Evidence Attachment Guard preventing tampering after adviser verification.
 - **Academic Period, Section & Enrollment Lifecycle:** Normalized `academic_period`, `section`, and `enrollment` tables with DB-enforced uniqueness (`period_key`, `current_period_lock`, `section_key`, `active_enrollment_key`), compensating section transfers, and historical record preservation.
 - **Managed Account Provisioning:** Scoped `InternMatchAccountService` backed by an explicit `managed_account` ownership registry, strict role allowlist (`.student` and `.adviser` only), PBKDF2 salted temporary passwords with mandatory reset, and protection against modifying privileged or unrelated platform accounts.
 - **Hybrid Automatic Adviser Assignment & Audited Reassignment:** Automatic routing on student submit via single-use verified server context, manual fallback exception queue (`manual_fallback`), exceptional adviser reassignment with mandatory reason, immediate previous-adviser ACL revocation, and append-only `assignment_log` audit history.
 - **Portal Performance Optimization:** Server-side pagination, `GlideAggregate` dashboard KPIs, batched eligibility checks, lazy detail loading, bounded chunked catalog evaluation, and composite database indexes.
-- **Role-Based Access Control:** Scoped table/field ACLs, explicit student-role portal hardening, and package-private Script Include boundaries.
+- **Role-Based Access Control:** Scoped table/field ACLs, explicit student-role portal hardening, role-specific header navigation (`im-portal-header`), and package-private Script Include boundaries.
+- **Complete Portal-Only Daily Workflows (Phase 4):** Full 6-tab Institutional Administrator portal (`/internmatch?id=im_admin`: `Overview`, `Academic Setup`, `User Accounts`, `Enrollments`, `Internship Listings`, `Applications`), full Adviser review/evidence-verification/confirmation workflow (`/internmatch?id=im_adviser`) with outcome-aware filtering, dynamic current academic period banners, and official student enrollment visibility/field-locking inside `/internmatch`.
 
-### Portal Interfaces Awaiting Phase 4 Implementation
-- Dedicated Institutional Administrator portal pages for academic periods, sections, enrollments/transfers, managed accounts, manual assignment exception queue, and exceptional reassignment (backend services and contracts are complete and ready in [Academic Architecture Handoff for Phase 4](project-guide/HANDOFFS/04_ACADEMIC_ARCHITECTURE_HANDOFF.md)).
-- Full Adviser portal action controls (request information, approve, reject, verify evidence, confirm placement, record outcomes) and role-tailored portal navigation/dynamic academic term headers.
+### Capabilities Awaiting Phase 5 Implementation
+- Live external AI résumé extraction (`InternMatchDocumentProcessor` / `IM – Extract Student Resume`) and live AI-assisted internship matching explanations (`x_2320703_internma_rec`), replacing current stub/mock previews while preserving deterministic eligibility and official enrollment field locks.
 
 ---
 
@@ -158,7 +158,8 @@ InternMatch-AI/
 │   ├── member_1/                             # Backend provisioning, cross-scope & invariant suites
 │   ├── member_2/                             # Portal metadata, runtime security & cleanup suites
 │   ├── member_3/                             # Portal performance, pagination & batch parity suites
-│   └── academic_architecture/                # Phase 3 academic, account, auto-assign & cleanup suites
+│   ├── academic_architecture/                # Phase 3 academic, account, auto-assign & cleanup suites
+│   └── portal_completion/                    # Phase 4 full portal runtime & scoped cleanup suites
 └── project-guide/                            # Authoritative documentation, handoffs & references
     ├── 00_START_HERE.md                      # Team onboarding guide
     ├── 01_GITHUB_AND_PDI_SETUP.md            # GitHub, SDK & PDI setup instructions
@@ -223,8 +224,8 @@ InternMatch AI combines **comprehensive automated server-side verification** wit
 | **Member 2 — Portal Foundation** | `feature/portal` (PR #3–#5) | **Completed & Integrated** |
 | **Member 3 — Workflow & Security** | `feature/workflow-security` (PR #7) | **Completed & Integrated** |
 | **Portal Performance Optimization** | `feature/portal-performance` (PR #8) | **Completed & Integrated** |
-| **Academic Architecture & Business Logic (Phase 3)** | `feature/section-assignment` | **Completed Locally & Accepted** *(PR pending)* |
-| **Portal Completion (Phase 4)** | `feature/portal-completion` | **Pending** |
+| **Academic Architecture & Business Logic (Phase 3)** | `feature/section-assignment` (PR #9) | **Completed & Integrated** |
+| **Portal Completion (Phase 4)** | `feature/portal-completion` (PR #10) | **Completed & Integrated** |
 | **AI Integration (Phase 5)** | `feature/ai` | **Pending** |
 | **Final UI/UX & System Integration Testing** | `feature/ui-ux-refinement` | **Pending** |
 
@@ -253,7 +254,6 @@ InternMatch AI combines **comprehensive automated server-side verification** wit
 
 ## Known Limitations
 
-- **Portal Completion Pending (Phase 4):** Full Institutional Administrator management screens, complete Adviser review/confirmation/outcome portal actions, role-tailored admin navigation, and dynamic academic term headers are scheduled for Phase 4.
 - **AI Integration Pending (Phase 5):** Résumé extraction and AI match recommendations currently rely on defined backend contracts, stubs, and mock previews until live AI integration is implemented.
-- **Interactive Provisioned-Account Login Check Pending:** Scoped PBKDF2 password hashing and `password_needs_reset = true` persistence are verified automatically; interactive first-login password-reset browser verification is scheduled alongside the Phase 4 Admin Account Provisioning UI.
 - **Concurrency Stress Testing Not Performed:** Compensating recovery for enrollment transfers and current-period switching is verified functionally; high-concurrency multi-thread stress testing has not been performed.
+- **Manual Verification Scope:** Student account provisioning, temporary password login, and first-login password reset are developer-confirmed by Rence; managed-account deactivation and core portal workflows are verified automatically. Full end-to-end team release verification is scheduled in Phase 7.

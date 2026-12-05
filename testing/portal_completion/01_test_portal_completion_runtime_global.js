@@ -269,7 +269,21 @@
         // -----------------------------------------------------------------
         // 4. P4-3 Adviser Review Portal Actions (Adviser 1)
         // -----------------------------------------------------------------
+        var tempResumeAttId = '';
         if (studentAProfileId && testPlcId) {
+            // Satisfy profile résumé prerequisite if studentA profile has no résumé attached yet
+            imp.impersonate(origUser);
+            var chkStuARes = new GlideRecord('sys_attachment');
+            chkStuARes.addQuery('table_name', SCOPE + '_profile');
+            chkStuARes.addQuery('table_sys_id', studentAProfileId);
+            chkStuARes.setLimit(1);
+            chkStuARes.query();
+            if (!chkStuARes.hasNext()) {
+                var pRec = new GlideRecord(SCOPE + '_profile');
+                if (pRec.get(studentAProfileId)) {
+                    tempResumeAttId = String(new GlideSysAttachment().write(pRec, 'p4_runtime_resume.pdf', 'application/pdf', '%PDF-1.4\n%%EOF\n') || '');
+                }
+            }
             imp.impersonate(studentAId);
             var applyRes = runWidgetServerScript('im-placements-browse', {
                 action: 'apply',
@@ -296,44 +310,52 @@
                 var badRej = runWidgetServerScript('im-adviser-review', { action: 'reject', appId: testAppId, reason: '   ' });
                 assert('P4-ADV-REJ-MANDATORY', Boolean(badRej.errorMsg), 'Adviser reject without reason blocked');
 
-                // Request info -> Student Resubmit -> Approve -> Verify Evidence -> Confirm Placement -> Mark Completed
+                // Request info -> Create & Attach Evidence -> Student Resubmit -> Verify Evidence -> Approve -> Confirm Placement -> Mark Completed
                 var reqInfo = runWidgetServerScript('im-adviser-review', { action: 'requestInfo', appId: testAppId, notes: 'Please verify transcript' });
                 assert('P4-ADV-REQINFO', !reqInfo.errorMsg, 'Adviser requested info: ' + (reqInfo.errorMsg || reqInfo.actionSuccess));
+
+                // Create & attach supporting document for the mandatory requirement before resubmission and approval
+                var testEvId = '';
+                if (cleanup.reqIds.length > 0) {
+                    imp.impersonate(origUser);
+                    var evGr = new GlideRecord(SCOPE + '_evidence');
+                    evGr.initialize();
+                    evGr.setValue('application', testAppId);
+                    evGr.setValue('requirement', cleanup.reqIds[0]);
+                    evGr.setValue('submitted_notes', 'P4 test evidence');
+                    testEvId = evGr.insert();
+                    if (testEvId) {
+                        cleanup.evIds.push(testEvId);
+                        var evRecAtt = new GlideRecord(SCOPE + '_evidence');
+                        if (evRecAtt.get(testEvId)) {
+                            new GlideSysAttachment().write(evRecAtt, 'p4_endorsement.pdf', 'application/pdf', '%PDF-1.4\n%%EOF\n');
+                        }
+                    }
+                }
 
                 imp.impersonate(studentAId);
                 var resub = runWidgetServerScript('im-student-applications', { action: 'resubmit', appId: testAppId, notes: 'Uploaded verified transcript' });
                 assert('P4-STU-RESUBMIT', !resub.errorMsg, 'Student resubmitted response: ' + (resub.errorMsg || resub.successMsg || 'OK'));
 
                 imp.impersonate(adviser1Id);
+                if (testEvId) {
+                    var verRes = runWidgetServerScript('im-adviser-review', { action: 'verifyEvidence', appId: testAppId, evidenceId: testEvId });
+                    assert('P4-ADV-VERIFY-EV', !verRes.errorMsg, 'Adviser verified evidence: ' + (verRes.errorMsg || verRes.actionSuccess));
+                }
+
                 var appr = runWidgetServerScript('im-adviser-review', { action: 'approve', appId: testAppId, notes: 'Approved in P4 test' });
                 assert('P4-ADV-APPROVE', !appr.errorMsg, 'Adviser approved application: ' + (appr.errorMsg || appr.actionSuccess));
-
-                // Create & verify evidence for the mandatory requirement before confirming placement
-                if (cleanup.reqIds.length > 0) {
-                    var evGr = new GlideRecord(SCOPE + '_evidence');
-                    evGr.initialize();
-                    evGr.setValue('application', testAppId);
-                    evGr.setValue('requirement', cleanup.reqIds[0]);
-                    evGr.setValue('submitted_notes', 'P4 test evidence');
-                    var evId = evGr.insert();
-                    if (evId) {
-                        cleanup.evIds.push(evId);
-                        var verRes = runWidgetServerScript('im-adviser-review', { action: 'verifyEvidence', appId: testAppId, evidenceId: evId });
-                        assert('P4-ADV-VERIFY-EV', !verRes.errorMsg, 'Adviser verified evidence: ' + (verRes.errorMsg || verRes.actionSuccess));
-                    }
-                }
 
                 var conf = runWidgetServerScript('im-adviser-review', {
                     action: 'confirmPlacement',
                     appId: testAppId,
                     host_accepted: true,
                     institutional_verified: true,
-                    host_acceptance_ref: 'P4-HOST-' + ts,
                 });
-                assert('P4-ADV-CONFIRM', !conf.errorMsg, 'Adviser confirmed placement: ' + (conf.errorMsg || conf.actionSuccess));
+                assert('P4-ADV-CONFIRM', !conf.errorMsg, 'Adviser confirmed placement without host_acceptance_ref: ' + (conf.errorMsg || conf.actionSuccess));
 
                 var comp = runWidgetServerScript('im-adviser-review', { action: 'markCompleted', appId: testAppId });
-                assert('P4-ADV-COMPLETE', !comp.errorMsg, 'Adviser marked placement completed: ' + (comp.errorMsg || comp.actionSuccess));
+                assert('P4-ADV-POSTCONFIRM-RETIRED', Boolean(comp.errorMsg), 'Post-confirmation markCompleted retired/blocked: ' + (comp.errorMsg || 'unexpectedly allowed'));
 
                 var hist = runWidgetServerScript('im-adviser-review', { action: 'loadAssignmentHistory', appId: testAppId });
                 assert('P4-ADV-HISTORY', !hist.errorMsg && Array.isArray(hist.history),
@@ -343,29 +365,19 @@
     } finally {
         imp.impersonate(origUser);
 
-        // Clean up synthetic records in dependency order
-        function deleteByIds(tableName, ids) {
-            for (var i = 0; i < ids.length; i++) {
-                var g = new GlideRecord(tableName);
-                if (g.get(ids[i])) g.deleteRecord();
-            }
-        }
-        deleteByIds(SCOPE + '_evidence', cleanup.evIds);
-        deleteByIds(SCOPE + '_app', cleanup.appIds);
-        deleteByIds(SCOPE + '_req', cleanup.reqIds);
-        deleteByIds(SCOPE + '_placement', cleanup.placementIds);
-        deleteByIds(SCOPE + '_enrollment', cleanup.enrollmentIds);
-        deleteByIds(SCOPE + '_section', cleanup.sectionIds);
+        // Global-scope cleanup only: deactivate synthetic test periods so current-period lock is released,
+        // restore any prior current period, and remove synthetic sys_user + sys_user_has_role records.
+        // Scoped x_2320703_internma_* records enforce delete=false from global scope and MUST be removed
+        // immediately afterward by running:
+        //   testing/portal_completion/02_cleanup_portal_completion_scoped.js (--scope x_2320703_internma)
         for (var pi = 0; pi < cleanup.periodIds.length; pi++) {
             var pg = new GlideRecord(SCOPE + '_academic_period');
             if (pg.get(cleanup.periodIds[pi])) {
                 pg.setValue('is_current', false);
                 pg.setValue('status', 'closed');
                 pg.update();
-                pg.deleteRecord();
             }
         }
-        // Also deactivate/clean any leftover P4 Test Period records from earlier aborted runs
         var staleP = new GlideRecord(SCOPE + '_academic_period');
         staleP.addQuery('name', 'STARTSWITH', 'P4 Test Period ');
         staleP.query();
@@ -374,8 +386,21 @@
             staleP.setValue('status', 'closed');
             staleP.update();
         }
-        deleteByIds(SCOPE + '_managed_account', cleanup.managedAccountIds);
-        deleteByIds('sys_user', cleanup.userIds);
+
+        for (var ui = 0; ui < cleanup.userIds.length; ui++) {
+            var uhrDel = new GlideRecord('sys_user_has_role');
+            uhrDel.addQuery('user', cleanup.userIds[ui]);
+            uhrDel.query();
+            while (uhrDel.next()) {
+                uhrDel.setWorkflow(false);
+                uhrDel.deleteRecord();
+            }
+            var uDel = new GlideRecord('sys_user');
+            if (uDel.get(cleanup.userIds[ui])) {
+                uDel.setWorkflow(false);
+                uDel.deleteRecord();
+            }
+        }
 
         if (cleanup.priorCurrentPeriodId) {
             var restP = new GlideRecord(SCOPE + '_academic_period');
@@ -384,6 +409,11 @@
                 restP.update();
             }
         }
+        if (tempResumeAttId) {
+            var rAttDel = new GlideRecord('sys_attachment');
+            if (rAttDel.get(tempResumeAttId)) rAttDel.deleteRecord();
+        }
+        gs.info('PHASE4_CLEANUP_NOTE: Run testing/portal_completion/02_cleanup_portal_completion_scoped.js in --scope x_2320703_internma to remove synthetic scoped records.');
     }
 
     var passed = 0;
