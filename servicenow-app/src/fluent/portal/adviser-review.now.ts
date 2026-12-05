@@ -856,8 +856,28 @@ export const imAdviserReviewWidget = SPWidget({
       data.errorMsg = 'You are not authorized to update verification for this evidence.';
       return;
     }
+    var evAppState = String(evApp.getValue('state') || '');
+    var evAppOutcome = String(evApp.getValue('placement_outcome') || 'none');
+    var EV_ALLOWED_STATES = { submitted: true, under_adviser_review: true, awaiting_information: true, approved: true };
+    if (!EV_ALLOWED_STATES[evAppState] || evAppOutcome === 'completed' || evAppOutcome === 'not_placed') {
+      data.errorMsg = "Evidence verification status cannot be changed while the application is in '" + evAppState + "' state or has a finalized outcome.";
+      return;
+    }
     var targetVerified = input.action === 'verifyEvidence';
-    if (!targetVerified) {
+    if (targetVerified) {
+      var evReqType = String(evVerifyGr.requirement.requirement_type || '');
+      if (evReqType === 'document') {
+        var docAtt = new GlideRecord('sys_attachment');
+        docAtt.addQuery('table_name', '${TABLES.EVIDENCE}');
+        docAtt.addQuery('table_sys_id', evVerifyGr.getUniqueValue());
+        docAtt.setLimit(1);
+        docAtt.query();
+        if (!docAtt.hasNext()) {
+          data.errorMsg = 'Supporting document verification requires at least one uploaded attachment for document-type requirements.';
+          return;
+        }
+      }
+    } else {
       var revReason = String(input.reason || '').trim();
       if (revReason) {
         var curNotes = String(evVerifyGr.getValue('notes') || '').trim();
@@ -866,7 +886,7 @@ export const imAdviserReviewWidget = SPWidget({
     }
     evVerifyGr.setValue('verified', targetVerified);
     if (!evVerifyGr.update()) {
-      data.errorMsg = gs.getErrorMessages().join(' ') || (targetVerified ? 'Evidence verification failed.' : 'Evidence verification reversal failed.');
+      data.errorMsg = (typeof evVerifyGr.getLastErrorMessage === 'function' && evVerifyGr.getLastErrorMessage()) || (targetVerified ? 'Evidence verification failed.' : 'Evidence verification reversal failed.');
     } else {
       data.updatedNotes = String(evVerifyGr.getValue('notes') || '');
       data.actionSuccess = targetVerified ? 'Evidence verified.' : 'Evidence marked unverified for correction.';
@@ -948,6 +968,39 @@ export const imAdviserReviewWidget = SPWidget({
       var hostRef = String(input.host_acceptance_ref || '').trim();
       if (!input.host_accepted || !input.institutional_verified || !hostRef) {
         data.errorMsg = 'Host acceptance, institutional verification, and host acceptance reference are required.';
+        return;
+      }
+      var missingReqs = [];
+      var mReqGr = new GlideRecordSecure('${TABLES.REQUIREMENT}');
+      mReqGr.addQuery('placement', mutApp.getValue('placement'));
+      mReqGr.addQuery('mandatory', true);
+      mReqGr.addQuery('requirement_type', 'IN', 'document,other');
+      mReqGr.query();
+      while (mReqGr.next()) {
+        var mReqId = mReqGr.getUniqueValue();
+        var mReqName = String(mReqGr.getValue('name') || mReqId);
+        var mReqType = String(mReqGr.getValue('requirement_type') || '');
+        var mEvGr = new GlideRecordSecure('${TABLES.EVIDENCE}');
+        mEvGr.addQuery('application', mutApp.getUniqueValue());
+        mEvGr.addQuery('requirement', mReqId);
+        mEvGr.addQuery('verified', true);
+        mEvGr.setLimit(1);
+        mEvGr.query();
+        if (!mEvGr.next()) {
+          missingReqs.push(mReqName + ' (unverified)');
+        } else if (mReqType === 'document') {
+          var mAttGr = new GlideRecord('sys_attachment');
+          mAttGr.addQuery('table_name', '${TABLES.EVIDENCE}');
+          mAttGr.addQuery('table_sys_id', mEvGr.getUniqueValue());
+          mAttGr.setLimit(1);
+          mAttGr.query();
+          if (!mAttGr.hasNext()) {
+            missingReqs.push(mReqName + ' (missing supporting attachment)');
+          }
+        }
+      }
+      if (missingReqs.length > 0) {
+        data.errorMsg = 'Placement confirmation blocked: mandatory requirement(s) incomplete: ' + missingReqs.join(', ') + '.';
         return;
       }
       mutApp.setValue('host_accepted', true);
