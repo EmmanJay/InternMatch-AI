@@ -184,7 +184,7 @@ export const imStudentApplicationsWidget = SPWidget({
                            onchange="angular.element(this).scope().c.onEvidenceFileSelected(angular.element(this).scope().ev, this)" />
                     <button type="button" class="im-btn im-btn-secondary im-btn-xs"
                             ng-click="c.uploadEvidenceFile(app, ev)"
-                            ng-disabled="!ev._selectedFile || c.busyId === ev.sys_id">
+                            ng-disabled="!c.selectedFiles[ev.sys_id] || c.busyId === ev.sys_id">
                       {{c.busyId === ev.sys_id ? 'Uploading...' : 'Attach Document (PDF/PNG/JPG, max 5 MB)'}}
                     </button>
                   </div>
@@ -375,18 +375,47 @@ export const imStudentApplicationsWidget = SPWidget({
   c.busyId = '';
   c.loadingList = false;
   c.successMsg = '';
+  c.selectedFiles = {};
+  c.selectedFileInputs = {};
   c.statusFilter = (c.data && c.data.statusFilter) || 'all';
   c.page = (c.data && c.data.pagination && c.data.pagination.page) || 1;
   var listSeq = 0;
   var detailSeqMap = {};
 
+  function clearSelectedFile(evId) {
+    if (!evId) return;
+    delete c.selectedFiles[evId];
+    if (c.selectedFileInputs[evId]) {
+      try { c.selectedFileInputs[evId].value = ''; } catch (_e) {}
+      delete c.selectedFileInputs[evId];
+    }
+  }
+
   function applyDetailPayload(app, detail) {
     if (!app || !detail) return;
+    var prevEvIds = {};
+    var prevList = app.evidence || [];
+    for (var pi = 0; pi < prevList.length; pi++) {
+      if (prevList[pi] && prevList[pi].sys_id) prevEvIds[prevList[pi].sys_id] = true;
+    }
     app.placement_requirements = detail.placement_requirements || [];
     app.evidence = detail.evidence || [];
     app.evidence_count = app.evidence.length;
     app._detailsLoaded = true;
     app._detailError = '';
+
+    var activeEditable = {};
+    for (var ni = 0; ni < app.evidence.length; ni++) {
+      var evItem = app.evidence[ni];
+      if (evItem && evItem.sys_id && !evItem.verified) {
+        activeEditable[evItem.sys_id] = true;
+      }
+    }
+    for (var oldId in prevEvIds) {
+      if (prevEvIds.hasOwnProperty(oldId) && !activeEditable[oldId]) {
+        clearSelectedFile(oldId);
+      }
+    }
   }
 
   c.loadDetails = function(app, force) {
@@ -506,9 +535,11 @@ export const imStudentApplicationsWidget = SPWidget({
   c.onEvidenceFileSelected = function(ev, inputEl) {
     c.data.errorMsg = '';
     c.successMsg = '';
+    if (!ev || !ev.sys_id) return;
+    c.selectedFileInputs[ev.sys_id] = inputEl;
     var file = inputEl && inputEl.files && inputEl.files[0];
     if (!file) {
-      ev._selectedFile = null;
+      delete c.selectedFiles[ev.sys_id];
       $scope.$applyAsync();
       return;
     }
@@ -516,28 +547,26 @@ export const imStudentApplicationsWidget = SPWidget({
     var okExt = lower.slice(-4) === '.pdf' || lower.slice(-4) === '.png' || lower.slice(-4) === '.jpg' || lower.slice(-5) === '.jpeg';
     if (!okExt) {
       c.data.errorMsg = 'Only PDF, PNG, JPG, or JPEG supporting documents are allowed.';
-      ev._selectedFile = null;
-      inputEl.value = '';
+      clearSelectedFile(ev.sys_id);
       $scope.$applyAsync();
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       c.data.errorMsg = 'Supporting document must be 5 MB or smaller.';
-      ev._selectedFile = null;
-      inputEl.value = '';
+      clearSelectedFile(ev.sys_id);
       $scope.$applyAsync();
       return;
     }
-    ev._selectedFile = file;
+    c.selectedFiles[ev.sys_id] = file;
     $scope.$applyAsync();
   };
 
   c.uploadEvidenceFile = function(app, ev) {
-    if (!ev || !ev.sys_id || !ev._selectedFile) return;
+    if (!ev || !ev.sys_id || !c.selectedFiles[ev.sys_id]) return;
     c.data.errorMsg = '';
     c.successMsg = '';
     c.busyId = ev.sys_id;
-    var file = ev._selectedFile;
+    var file = c.selectedFiles[ev.sys_id];
     var reader = new FileReader();
     reader.onerror = function() {
       c.busyId = '';
@@ -560,6 +589,7 @@ export const imStudentApplicationsWidget = SPWidget({
         if (d.errorMsg) {
           c.data.errorMsg = d.errorMsg;
         } else {
+          clearSelectedFile(ev.sys_id);
           c.successMsg = d.successMsg || 'Supporting document attached.';
           if (d.detailData && app) applyDetailPayload(app, d.detailData);
         }

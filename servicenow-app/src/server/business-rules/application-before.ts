@@ -241,6 +241,7 @@ function hasAllMandatoryEvidenceVerified(appSysId: string, placementSysId: strin
     while (reqGr.next()) {
         const reqId = reqGr.getUniqueValue()
         const reqName = String(reqGr.getValue('name') || reqId)
+        const reqType = String(reqGr.getValue('requirement_type') || '')
         const evGr = new GlideRecord(TABLES.EVIDENCE)
         evGr.addQuery('application', appSysId)
         evGr.addQuery('requirement', reqId)
@@ -249,6 +250,17 @@ function hasAllMandatoryEvidenceVerified(appSysId: string, placementSysId: strin
         evGr.query()
         if (!evGr.next()) {
             missing.push(reqName)
+            continue
+        }
+        if (reqType === 'document') {
+            const attGr = new GlideRecord('sys_attachment')
+            attGr.addQuery('table_name', TABLES.EVIDENCE)
+            attGr.addQuery('table_sys_id', evGr.getUniqueValue())
+            attGr.setLimit(1)
+            attGr.query()
+            if (!attGr.hasNext()) {
+                missing.push(`${reqName} (missing supporting attachment)`)
+            }
         }
     }
     return { ok: missing.length === 0, missing }

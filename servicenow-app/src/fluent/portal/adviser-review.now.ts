@@ -74,6 +74,7 @@ export const imAdviserReviewWidget = SPWidget({
         <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
         <div ng-if="c.modal.mode === 'approve'">
           <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
+          <p class="small text-muted"><em>Note: Preliminary adviser approval advances this application to Approved, while final Placement Confirmation requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
           <div class="form-group">
             <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
             <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
@@ -198,6 +199,7 @@ export const imAdviserReviewWidget = SPWidget({
         <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
         <div ng-if="c.modal.mode === 'approve'">
           <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
+          <p class="small text-muted"><em>Note: Preliminary adviser approval advances this application to Approved, while final Placement Confirmation requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
           <div class="form-group">
             <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
             <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
@@ -298,17 +300,31 @@ export const imAdviserReviewWidget = SPWidget({
               <ul class="list-unstyled small" ng-if="(app.evidence || []).length > 0">
                 <li ng-repeat="ev in app.evidence track by ev.sys_id" style="margin-bottom:8px; padding:6px 8px; border:1px solid var(--im-border); border-radius:6px; background:var(--im-bg);">
                   <div>
-                    <strong>{{::ev.requirement}}</strong> &mdash;
+                    <strong>{{::ev.requirement}}</strong>
+                    <span class="im-pill im-pill-neutral" ng-if="ev.requirement_type" style="margin-left:4px;">{{::ev.requirement_type}}</span>
+                    <span class="im-pill im-pill-warning" ng-if="ev.mandatory" style="margin-left:4px;">Mandatory</span>
+                    &mdash;
                     <span class="im-pill" ng-class="ev.verified ? 'im-pill-success' : 'im-pill-warning'">
                       {{ev.verified ? 'Verified' : 'Unverified'}}
                     </span>
                     <button type="button" class="im-btn im-btn-primary im-btn-xs" style="margin-left:8px;"
-                            ng-if="!ev.verified" ng-disabled="c.busyId === ev.sys_id"
+                            ng-if="!ev.verified && (app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved')"
+                            ng-disabled="c.busyId === ev.sys_id || (ev.requirement_type === 'document' && (!ev.attachments || ev.attachments.length === 0))"
                             ng-click="c.verifyEvidence(app, ev)">
                       {{c.busyId === ev.sys_id ? 'Verifying...' : 'Verify Evidence'}}
                     </button>
+                    <button type="button" class="im-btn im-btn-secondary im-btn-xs" style="margin-left:8px;"
+                            ng-if="ev.verified && (app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved')"
+                            ng-disabled="c.busyId === ev.sys_id"
+                            ng-click="c.unverifyEvidence(app, ev)">
+                      {{c.busyId === ev.sys_id ? 'Updating...' : 'Unverify'}}
+                    </button>
+                  </div>
+                  <div class="text-danger" ng-if="!ev.verified && ev.requirement_type === 'document' && (!ev.attachments || ev.attachments.length === 0)" style="margin-top:3px;">
+                    Supporting document attachment required before verification.
                   </div>
                   <div class="text-muted" ng-if="ev.submitted_notes" style="margin-top:3px;">Notes: {{::ev.submitted_notes}}</div>
+                  <div class="text-muted" ng-if="ev.notes" style="margin-top:3px;">Reviewer Audit: {{ev.notes}}</div>
                   <div class="text-muted" ng-if="ev.attachments && ev.attachments.length > 0" style="margin-top:3px;">
                     Files ({{ev.attachments.length}}):
                     <span ng-repeat="att in ev.attachments track by att.sys_id">
@@ -363,6 +379,7 @@ export const imAdviserReviewWidget = SPWidget({
         <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
         <div ng-if="c.modal.mode === 'approve'">
           <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
+          <p class="small text-muted"><em>Note: Preliminary adviser approval advances this application to Approved, while final Placement Confirmation requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
           <div class="form-group">
             <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
             <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
@@ -467,6 +484,7 @@ export const imAdviserReviewWidget = SPWidget({
         <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
         <div ng-if="c.modal.mode === 'approve'">
           <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
+          <p class="small text-muted"><em>Note: Preliminary adviser approval advances this application to Approved, while final Placement Confirmation requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
           <div class="form-group">
             <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
             <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
@@ -726,6 +744,26 @@ export const imAdviserReviewWidget = SPWidget({
     });
   };
 
+  c.unverifyEvidence = function(app, ev) {
+    c.successMsg = '';
+    c.data.errorMsg = '';
+    c.busyId = ev.sys_id;
+    c.server.get({ action: 'unverifyEvidence', appId: app.sys_id, evidenceId: ev.sys_id }).then(function(resp) {
+      c.busyId = '';
+      var d = resp && resp.data;
+      if (!d || d.errorMsg) {
+        c.data.errorMsg = (d && d.errorMsg) || 'Evidence verification reversal failed.';
+        return;
+      }
+      ev.verified = false;
+      if (d.updatedNotes !== undefined) ev.notes = d.updatedNotes;
+      c.successMsg = d.actionSuccess || 'Evidence marked unverified for correction.';
+    }, function() {
+      c.busyId = '';
+      c.data.errorMsg = 'Network error while reversing evidence verification.';
+    });
+  };
+
   c.openHistory = function(app) {
     c.modal = {
       open: true,
@@ -802,7 +840,7 @@ export const imAdviserReviewWidget = SPWidget({
     return gr;
   }
 
-  if (input && input.action === 'verifyEvidence') {
+  if (input && (input.action === 'verifyEvidence' || input.action === 'unverifyEvidence')) {
     var evApp = loadAuthorizedApp(input.appId);
     var evId = String(input.evidenceId || '').trim();
     if (!evApp || !evId) {
@@ -815,14 +853,23 @@ export const imAdviserReviewWidget = SPWidget({
       return;
     }
     if (!evVerifyGr.canWrite()) {
-      data.errorMsg = 'You are not authorized to verify this evidence.';
+      data.errorMsg = 'You are not authorized to update verification for this evidence.';
       return;
     }
-    evVerifyGr.setValue('verified', true);
+    var targetVerified = input.action === 'verifyEvidence';
+    if (!targetVerified) {
+      var revReason = String(input.reason || '').trim();
+      if (revReason) {
+        var curNotes = String(evVerifyGr.getValue('notes') || '').trim();
+        evVerifyGr.setValue('notes', curNotes ? (curNotes + '\nReversal reason: ' + revReason) : ('Reversal reason: ' + revReason));
+      }
+    }
+    evVerifyGr.setValue('verified', targetVerified);
     if (!evVerifyGr.update()) {
-      data.errorMsg = 'Evidence verification failed.';
+      data.errorMsg = gs.getErrorMessages().join(' ') || (targetVerified ? 'Evidence verification failed.' : 'Evidence verification reversal failed.');
     } else {
-      data.actionSuccess = 'Evidence verified.';
+      data.updatedNotes = String(evVerifyGr.getValue('notes') || '');
+      data.actionSuccess = targetVerified ? 'Evidence verified.' : 'Evidence marked unverified for correction.';
     }
     return;
   }
@@ -954,7 +1001,10 @@ export const imAdviserReviewWidget = SPWidget({
       evList.push({
         sys_id: evId,
         requirement: String(evGr.getDisplayValue('requirement') || 'Evidence'),
+        requirement_type: String(evGr.requirement.requirement_type || ''),
+        mandatory: evGr.requirement.mandatory == '1' || evGr.requirement.mandatory === 'true',
         submitted_notes: String(evGr.getValue('submitted_notes') || ''),
+        notes: String(evGr.getValue('notes') || ''),
         verified: evGr.getValue('verified') == '1' || evGr.getValue('verified') === 'true',
         attachments: []
       });
