@@ -2,19 +2,19 @@ var InternMatchStateGuard = Class.create();
 InternMatchStateGuard.prototype = {
     initialize: function () {
         this.TRANSITIONS = {
-            draft: ['submitted'],
+            draft: ['submitted', 'withdrawn'],
             submitted: ['under_adviser_review', 'withdrawn'],
             under_adviser_review: ['awaiting_information', 'approved', 'rejected', 'withdrawn'],
             awaiting_information: ['under_adviser_review', 'withdrawn'],
-            approved: ['placement_confirmed'],
+            approved: ['placement_confirmed', 'awaiting_information', 'withdrawn'],
             rejected: [],
             placement_confirmed: [],
             withdrawn: [],
         };
-        this.WITHDRAWABLE = ['submitted', 'under_adviser_review', 'awaiting_information'];
+        this.WITHDRAWABLE = ['draft', 'submitted', 'under_adviser_review', 'awaiting_information', 'approved'];
         this.TERMINAL_STATES = ['rejected', 'withdrawn'];
         this.TERMINAL_OUTCOMES = ['not_placed', 'completed'];
-        this.NOT_PLACED_STATES = ['under_adviser_review', 'approved', 'rejected', 'placement_confirmed'];
+        this.NOT_PLACED_STATES = ['under_adviser_review', 'approved', 'rejected'];
     },
 
     isTransitionStructurallyValid: function (fromState, toState) {
@@ -31,7 +31,7 @@ InternMatchStateGuard.prototype = {
         if (this.TERMINAL_OUTCOMES.indexOf(fromVal) !== -1) return false;
         if (toVal === 'none') return false;
         if (toVal === 'placement_confirmed') return stateVal === 'placement_confirmed';
-        if (toVal === 'completed') return stateVal === 'placement_confirmed';
+        if (toVal === 'completed') return false;
         if (toVal === 'not_placed') return this.NOT_PLACED_STATES.indexOf(stateVal) !== -1;
         return false;
     },

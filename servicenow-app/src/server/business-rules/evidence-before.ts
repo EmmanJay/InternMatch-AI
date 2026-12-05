@@ -75,6 +75,22 @@ function _validateEvidenceBeforeSaveImpl(current: GlideRecord, previous: GlideRe
         return
     }
 
+    // Enforce one evidence record per (application, requirement) pair on insert
+    if (isNew) {
+        const dupEv = new GlideRecord(TABLES.EVIDENCE)
+        dupEv.addQuery('application', appId)
+        dupEv.addQuery('requirement', reqId)
+        dupEv.setLimit(1)
+        dupEv.query()
+        if (dupEv.hasNext()) {
+            abortWithError(
+                current,
+                'An evidence record for this requirement already exists on this application; update the existing record instead.'
+            )
+            return
+        }
+    }
+
     const isOwnerStudent = Boolean(ownerUserId && ownerUserId === currentUser)
     const isAssignedAdviser = Boolean(assignedAdviserId && assignedAdviserId === currentUser)
 

@@ -205,7 +205,7 @@ const STUDENT_FORBIDDEN_FIELDS = [
 ] as const
 
 const ALLOWED_TRANSITIONS: Record<string, ReadonlySet<string>> = {
-    [APP_STATE.DRAFT]: new Set([APP_STATE.SUBMITTED]),
+    [APP_STATE.DRAFT]: new Set([APP_STATE.SUBMITTED, APP_STATE.WITHDRAWN]),
     [APP_STATE.SUBMITTED]: new Set([APP_STATE.UNDER_ADVISER_REVIEW, APP_STATE.WITHDRAWN]),
     [APP_STATE.UNDER_ADVISER_REVIEW]: new Set([
         APP_STATE.AWAITING_INFORMATION,
@@ -217,10 +217,20 @@ const ALLOWED_TRANSITIONS: Record<string, ReadonlySet<string>> = {
         APP_STATE.UNDER_ADVISER_REVIEW,
         APP_STATE.WITHDRAWN,
     ]),
-    [APP_STATE.APPROVED]: new Set([APP_STATE.PLACEMENT_CONFIRMED, APP_STATE.AWAITING_INFORMATION]),
+    [APP_STATE.APPROVED]: new Set([APP_STATE.PLACEMENT_CONFIRMED, APP_STATE.AWAITING_INFORMATION, APP_STATE.WITHDRAWN]),
     [APP_STATE.REJECTED]: new Set([]),
     [APP_STATE.PLACEMENT_CONFIRMED]: new Set([]),
     [APP_STATE.WITHDRAWN]: new Set([]),
+}
+
+function hasProfileResumeAttachment(studentProfileId: string): boolean {
+    if (!studentProfileId) return false
+    const attGr = new GlideRecord('sys_attachment')
+    attGr.addQuery('table_name', TABLES.PROFILE)
+    attGr.addQuery('table_sys_id', studentProfileId)
+    attGr.setLimit(1)
+    attGr.query()
+    return attGr.hasNext()
 }
 
 const NOT_PLACED_ELIGIBLE_STATES: ReadonlySet<string> = new Set([
@@ -449,6 +459,14 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
             return
         }
 
+        if (currState === APP_STATE.SUBMITTED && !hasProfileResumeAttachment(studentProfileId)) {
+            abortWithError(
+                current,
+                'A résumé PDF must be attached to your Student Profile before submitting an internship application. Please upload your résumé on the Profile page and try again.'
+            )
+            return
+        }
+
         const eligibility = evaluateEligibility(studentProfileId, placementId)
         if (!eligibility.eligible) {
             abortWithError(
@@ -477,6 +495,13 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
         if (prevState === APP_STATE.DRAFT && currState === APP_STATE.SUBMITTED) {
             if (!isOwnerStudent) {
                 abortWithError(current, 'Only the owning student may submit a Draft application.')
+                return
+            }
+            if (!hasProfileResumeAttachment(studentProfileId)) {
+                abortWithError(
+                    current,
+                    'A résumé PDF must be attached to your Student Profile before submitting an internship application. Please upload your résumé on the Profile page and try again.'
+                )
                 return
             }
             const eligibility = evaluateEligibility(studentProfileId, placementId, current.getUniqueValue())
@@ -607,10 +632,10 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
             current.setValue('outcome_at', nowUtcString())
         }
 
-        // Student-initiated withdrawal (Phase 8 Step 19 — owning student only, allowed states only)
+        // Student-initiated withdrawal (owning student only, allowed non-terminal pre-confirmation states)
         if (currState === APP_STATE.WITHDRAWN) {
-            if (!WITHDRAWABLE_STATES.has(prevState)) {
-                abortWithError(current, `Applications in '${prevState}' state cannot be withdrawn.`)
+            if (!WITHDRAWABLE_STATES.has(prevState) || prevOutcome !== PLACEMENT_OUTCOME.NONE) {
+                abortWithError(current, `Applications in '${prevState}' state with outcome '${prevOutcome}' cannot be withdrawn.`)
                 return
             }
             if (!isOwnerStudent) {
@@ -654,6 +679,10 @@ function _validateApplicationBeforeSaveImpl(current: GlideRecord, previous: Glid
         }
         if (effectiveOutcome === PLACEMENT_OUTCOME.NOT_PLACED && !NOT_PLACED_ELIGIBLE_STATES.has(currState)) {
             abortWithError(current, `Not Placed outcome cannot be recorded while application is in '${currState}' state.`)
+            return
+        }
+        if (effectiveOutcome === PLACEMENT_OUTCOME.NOT_PLACED && !String(current.getValue('reason') || '').trim()) {
+            abortWithError(current, 'A reason is required when marking an application Not Placed.')
             return
         }
         current.setValue('outcome_at', nowUtcString())

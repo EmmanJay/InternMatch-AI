@@ -1936,6 +1936,17 @@ declare global {
                     },
                     {
                         table: 'sys_choice'
+                        id: '1fa3c9a99ab24bf38a34392629213a29'
+                        key: {
+                            name: 'x_2320703_internma_placement'
+                            element: 'work_setup'
+                            value: 'onsite'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
                         id: '209e5433eb254cbbb9d5486cbc95d905'
                         key: {
                             name: 'x_2320703_internma_app'
@@ -2386,6 +2397,14 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_profile'
                             element: 'extraction_status'
+                        }
+                    },
+                    {
+                        table: 'sys_choice_set'
+                        id: '2f753bb441a343e0ac2f4eff105ed384'
+                        key: {
+                            name: 'x_2320703_internma_placement'
+                            element: 'work_setup'
                         }
                     },
                     {
@@ -4505,6 +4524,15 @@ declare global {
                     },
                     {
                         table: 'sys_documentation'
+                        id: '7de5cc05be9846d583ab38e03c06d73a'
+                        key: {
+                            name: 'x_2320703_internma_placement'
+                            element: 'work_setup'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
                         id: '7e0c8ae9473348bf8b1d0f4785f26b45'
                         key: {
                             name: 'x_2320703_internma_rec'
@@ -5302,6 +5330,14 @@ declare global {
                             name: 'x_2320703_internma_enrollment'
                             element: 'section'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '978dae4c6c0648dd933a8623bd11d574'
+                        key: {
+                            name: 'x_2320703_internma_placement'
+                            element: 'work_setup'
                         }
                     },
                     {
@@ -6588,6 +6624,17 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_choice'
+                        id: 'c6c7fb9694be43cabe6e97ee72a30d34'
+                        key: {
+                            name: 'x_2320703_internma_placement'
+                            element: 'work_setup'
+                            value: 'hybrid'
+                            language: 'en'
+                            dependent_value: 'NULL'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: 'c7072db4df1844089f48c3b8a0fa600d'
                         key: {
@@ -7618,6 +7665,17 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_app'
                             element: 'institutional_verified'
+                        }
+                    },
+                    {
+                        table: 'sys_choice'
+                        id: 'ed2567dd06934273b0850ce8f61e1c8d'
+                        key: {
+                            name: 'x_2320703_internma_placement'
+                            element: 'work_setup'
+                            value: 'remote'
+                            language: 'en'
+                            dependent_value: 'NULL'
                         }
                     },
                     {
