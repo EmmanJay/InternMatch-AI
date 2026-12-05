@@ -861,7 +861,7 @@ export const imAdviserReviewWidget = SPWidget({
       var revReason = String(input.reason || '').trim();
       if (revReason) {
         var curNotes = String(evVerifyGr.getValue('notes') || '').trim();
-        evVerifyGr.setValue('notes', curNotes ? (curNotes + '\nReversal reason: ' + revReason) : ('Reversal reason: ' + revReason));
+        evVerifyGr.setValue('notes', curNotes ? (curNotes + '\\nReversal reason: ' + revReason) : ('Reversal reason: ' + revReason));
       }
     }
     evVerifyGr.setValue('verified', targetVerified);
