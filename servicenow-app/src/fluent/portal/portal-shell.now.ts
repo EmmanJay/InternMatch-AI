@@ -545,6 +545,27 @@ body, .sp-page-root, main.body {
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
   outline: none;
 }
+.im-wrap .form-control::placeholder,
+.im-wrap input::placeholder,
+.im-wrap textarea::placeholder {
+  color: #94a3b8 !important;
+  opacity: 0.72 !important;
+  font-weight: 400;
+}
+.im-wrap .form-control::-webkit-input-placeholder,
+.im-wrap input::-webkit-input-placeholder,
+.im-wrap textarea::-webkit-input-placeholder {
+  color: #94a3b8 !important;
+  opacity: 0.72 !important;
+  font-weight: 400;
+}
+.im-wrap .form-control::-moz-placeholder,
+.im-wrap input::-moz-placeholder,
+.im-wrap textarea::-moz-placeholder {
+  color: #94a3b8 !important;
+  opacity: 0.72 !important;
+  font-weight: 400;
+}
 
 .im-table {
   width: 100%;
