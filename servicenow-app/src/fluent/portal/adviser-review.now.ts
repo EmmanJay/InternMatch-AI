@@ -35,13 +35,13 @@ export const imAdviserReviewWidget = SPWidget({
         <div><div class="im-hero-stat-val im-mono">{{data.totalAssigned || 0}}</div><div class="im-hero-stat-lbl">Assigned Applications</div></div>
       </div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed'))">
+           ng-if="(app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved') && app.placement_outcome === 'none'">
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
                 ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('approve', app)">Approve</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
+                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || (app.state === 'approved' && app.placement_outcome === 'none')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('requestInfo', app)">Request Info</button>
         <button type="button" class="im-btn im-btn-danger im-btn-xs"
@@ -49,15 +49,11 @@ export const imAdviserReviewWidget = SPWidget({
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('reject', app)">Reject</button>
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'approved'"
+                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
-        <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.runDirectAction('markCompleted', app)">Mark Completed</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
+                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
       </div>
@@ -74,7 +70,7 @@ export const imAdviserReviewWidget = SPWidget({
         <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
         <div ng-if="c.modal.mode === 'approve'">
           <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
-          <p class="small text-muted"><em>Note: Preliminary adviser approval advances this application to Approved, while final Placement Confirmation requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
+          <p class="small text-muted"><em>Approving records institutional endorsement and requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
           <div class="form-group">
             <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
             <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
@@ -101,10 +97,6 @@ export const imAdviserReviewWidget = SPWidget({
           </div>
           <div class="checkbox">
             <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
-          </div>
-          <div class="form-group">
-            <label for="im-adv-host-ref">Host Acceptance Reference <span class="text-danger">*</span></label>
-            <input id="im-adv-host-ref" type="text" class="form-control" ng-model="c.modal.host_acceptance_ref" placeholder="e.g. HOST-2026-001" />
           </div>
         </div>
         <div ng-if="c.modal.mode === 'history'">
@@ -148,25 +140,27 @@ export const imAdviserReviewWidget = SPWidget({
       <input type="text" class="form-control" style="max-width:300px;" ng-model="c.searchText" ng-change="c.onSearchChange()" placeholder="Search by number, placement, or student..." />
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <select class="form-control" style="width:auto;" ng-model="c.stateFilter" ng-change="c.onFilterChange()">
-          <option value="all">All States</option>
+          <option value="active">Active Applications</option>
+          <option value="all">All Applications</option>
           <option value="submitted">Submitted</option>
           <option value="under_adviser_review">Under Adviser Review</option>
           <option value="awaiting_information">Awaiting Information</option>
           <option value="approved">Approved</option>
           <option value="placement_confirmed">Placement Confirmed</option>
+          <option value="closed">Closed Applications</option>
           <option value="rejected">Rejected</option>
           <option value="withdrawn">Withdrawn</option>
         </select>
         <span class="im-pill im-pill-neutral im-mono">{{data.pagination ? data.pagination.totalItems : data.applications.length}} matching</span>
       </div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed'))">
+           ng-if="(app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved') && app.placement_outcome === 'none'">
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
                 ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('approve', app)">Approve</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
+                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || (app.state === 'approved' && app.placement_outcome === 'none')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('requestInfo', app)">Request Info</button>
         <button type="button" class="im-btn im-btn-danger im-btn-xs"
@@ -174,15 +168,11 @@ export const imAdviserReviewWidget = SPWidget({
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('reject', app)">Reject</button>
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'approved'"
+                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
-        <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.runDirectAction('markCompleted', app)">Mark Completed</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
+                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
       </div>
@@ -199,7 +189,7 @@ export const imAdviserReviewWidget = SPWidget({
         <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
         <div ng-if="c.modal.mode === 'approve'">
           <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
-          <p class="small text-muted"><em>Note: Preliminary adviser approval advances this application to Approved, while final Placement Confirmation requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
+          <p class="small text-muted"><em>Approving records institutional endorsement and requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
           <div class="form-group">
             <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
             <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
@@ -226,10 +216,6 @@ export const imAdviserReviewWidget = SPWidget({
           </div>
           <div class="checkbox">
             <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
-          </div>
-          <div class="form-group">
-            <label for="im-adv-host-ref">Host Acceptance Reference <span class="text-danger">*</span></label>
-            <input id="im-adv-host-ref" type="text" class="form-control" ng-model="c.modal.host_acceptance_ref" placeholder="e.g. HOST-2026-001" />
           </div>
         </div>
         <div ng-if="c.modal.mode === 'history'">
@@ -300,10 +286,7 @@ export const imAdviserReviewWidget = SPWidget({
               <ul class="list-unstyled small" ng-if="(app.evidence || []).length > 0">
                 <li ng-repeat="ev in app.evidence track by ev.sys_id" style="margin-bottom:8px; padding:6px 8px; border:1px solid var(--im-border); border-radius:6px; background:var(--im-bg);">
                   <div>
-                    <strong>{{::ev.requirement}}</strong>
-                    <span class="im-pill im-pill-neutral" ng-if="ev.requirement_type" style="margin-left:4px;">{{::ev.requirement_type}}</span>
-                    <span class="im-pill im-pill-warning" ng-if="ev.mandatory" style="margin-left:4px;">Mandatory</span>
-                    &mdash;
+                    <strong>{{::ev.requirement}}</strong> &mdash;
                     <span class="im-pill" ng-class="ev.verified ? 'im-pill-success' : 'im-pill-warning'">
                       {{ev.verified ? 'Verified' : 'Unverified'}}
                     </span>
@@ -324,7 +307,7 @@ export const imAdviserReviewWidget = SPWidget({
                     Supporting document attachment required before verification.
                   </div>
                   <div class="text-muted" ng-if="ev.submitted_notes" style="margin-top:3px;">Notes: {{::ev.submitted_notes}}</div>
-                  <div class="text-muted" ng-if="ev.notes" style="margin-top:3px;">Reviewer Audit: {{ev.notes}}</div>
+                  <div class="text-muted" ng-if="ev.notes" style="margin-top:3px;">Reviewer Notes: {{ev.notes}}</div>
                   <div class="text-muted" ng-if="ev.attachments && ev.attachments.length > 0" style="margin-top:3px;">
                     Files ({{ev.attachments.length}}):
                     <span ng-repeat="att in ev.attachments track by att.sys_id">
@@ -340,13 +323,13 @@ export const imAdviserReviewWidget = SPWidget({
         </div>
       </div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed'))">
+           ng-if="(app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved') && app.placement_outcome === 'none'">
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
                 ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('approve', app)">Approve</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
+                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || (app.state === 'approved' && app.placement_outcome === 'none')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('requestInfo', app)">Request Info</button>
         <button type="button" class="im-btn im-btn-danger im-btn-xs"
@@ -354,15 +337,11 @@ export const imAdviserReviewWidget = SPWidget({
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('reject', app)">Reject</button>
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'approved'"
+                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
-        <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.runDirectAction('markCompleted', app)">Mark Completed</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
+                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
       </div>
@@ -379,7 +358,7 @@ export const imAdviserReviewWidget = SPWidget({
         <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
         <div ng-if="c.modal.mode === 'approve'">
           <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
-          <p class="small text-muted"><em>Note: Preliminary adviser approval advances this application to Approved, while final Placement Confirmation requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
+          <p class="small text-muted"><em>Approving records institutional endorsement and requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
           <div class="form-group">
             <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
             <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
@@ -406,10 +385,6 @@ export const imAdviserReviewWidget = SPWidget({
           </div>
           <div class="checkbox">
             <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
-          </div>
-          <div class="form-group">
-            <label for="im-adv-host-ref">Host Acceptance Reference <span class="text-danger">*</span></label>
-            <input id="im-adv-host-ref" type="text" class="form-control" ng-model="c.modal.host_acceptance_ref" placeholder="e.g. HOST-2026-001" />
           </div>
         </div>
         <div ng-if="c.modal.mode === 'history'">
@@ -445,13 +420,13 @@ export const imAdviserReviewWidget = SPWidget({
         <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-disabled="!data.pagination.hasNext || c.loadingList" ng-click="c.goToPage(data.pagination.page + 1)">Next</button>
       </div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved' || (app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed'))">
+           ng-if="(app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved') && app.placement_outcome === 'none'">
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
                 ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('approve', app)">Approve</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
+                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || (app.state === 'approved' && app.placement_outcome === 'none')"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('requestInfo', app)">Request Info</button>
         <button type="button" class="im-btn im-btn-danger im-btn-xs"
@@ -459,15 +434,11 @@ export const imAdviserReviewWidget = SPWidget({
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('reject', app)">Reject</button>
         <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'approved'"
+                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
-        <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.runDirectAction('markCompleted', app)">Mark Completed</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'placement_confirmed' && (app.placement_outcome === 'none' || app.placement_outcome === 'placement_confirmed')"
+                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
                 ng-disabled="c.busyId === app.sys_id"
                 ng-click="c.runDirectAction('markNotPlaced', app)">Mark Not Placed</button>
       </div>
@@ -484,7 +455,7 @@ export const imAdviserReviewWidget = SPWidget({
         <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
         <div ng-if="c.modal.mode === 'approve'">
           <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
-          <p class="small text-muted"><em>Note: Preliminary adviser approval advances this application to Approved, while final Placement Confirmation requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
+          <p class="small text-muted"><em>Approving records institutional endorsement and requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
           <div class="form-group">
             <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
             <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
@@ -511,10 +482,6 @@ export const imAdviserReviewWidget = SPWidget({
           </div>
           <div class="checkbox">
             <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
-          </div>
-          <div class="form-group">
-            <label for="im-adv-host-ref">Host Acceptance Reference <span class="text-danger">*</span></label>
-            <input id="im-adv-host-ref" type="text" class="form-control" ng-model="c.modal.host_acceptance_ref" placeholder="e.g. HOST-2026-001" />
           </div>
         </div>
         <div ng-if="c.modal.mode === 'history'">
@@ -650,8 +617,8 @@ export const imAdviserReviewWidget = SPWidget({
       app: app,
       notes: '',
       reason: '',
-      host_accepted: true,
-      institutional_verified: true,
+      host_accepted: false,
+      institutional_verified: false,
       host_acceptance_ref: app.host_acceptance_ref || '',
       error: '',
       submitting: false,
@@ -679,13 +646,12 @@ export const imAdviserReviewWidget = SPWidget({
       }
       payload.reason = c.modal.reason;
     } else if (c.modal.mode === 'confirmPlacement') {
-      if (!c.modal.host_accepted || !c.modal.institutional_verified || !String(c.modal.host_acceptance_ref || '').trim()) {
-        c.modal.error = 'Host acceptance, institutional verification, and host acceptance reference are all required.';
+      if (!c.modal.host_accepted || !c.modal.institutional_verified) {
+        c.modal.error = 'Host organization acceptance and institutional verification must both be confirmed.';
         return;
       }
       payload.host_accepted = true;
       payload.institutional_verified = true;
-      payload.host_acceptance_ref = c.modal.host_acceptance_ref;
     }
     c.modal.submitting = true;
     c.server.get(payload).then(function(resp) {
@@ -840,6 +806,20 @@ export const imAdviserReviewWidget = SPWidget({
     return gr;
   }
 
+  function filterHumanReviewerNotes(rawNotes) {
+    var txt = String(rawNotes || '');
+    if (!txt) return '';
+    var lines = txt.split(/\\r?\\n/);
+    var kept = [];
+    for (var li = 0; li < lines.length; li++) {
+      var line = lines[li].trim();
+      if (!line) continue;
+      if (/^\\[Unverified by [^\\]]+\\]$/.test(line)) continue;
+      kept.push(line);
+    }
+    return kept.join('\\n');
+  }
+
   if (input && (input.action === 'verifyEvidence' || input.action === 'unverifyEvidence')) {
     var evApp = loadAuthorizedApp(input.appId);
     var evId = String(input.evidenceId || '').trim();
@@ -888,7 +868,7 @@ export const imAdviserReviewWidget = SPWidget({
     if (!evVerifyGr.update()) {
       data.errorMsg = (typeof evVerifyGr.getLastErrorMessage === 'function' && evVerifyGr.getLastErrorMessage()) || (targetVerified ? 'Evidence verification failed.' : 'Evidence verification reversal failed.');
     } else {
-      data.updatedNotes = String(evVerifyGr.getValue('notes') || '');
+      data.updatedNotes = filterHumanReviewerNotes(evVerifyGr.getValue('notes'));
       data.actionSuccess = targetVerified ? 'Evidence verified.' : 'Evidence marked unverified for correction.';
     }
     return;
@@ -914,6 +894,39 @@ export const imAdviserReviewWidget = SPWidget({
     return;
   }
 
+  function findIncompleteMandatoryEvidence(appSysId, placementSysId) {
+    var missing = [];
+    var mReqGr = new GlideRecordSecure('${TABLES.REQUIREMENT}');
+    mReqGr.addQuery('placement', placementSysId);
+    mReqGr.addQuery('mandatory', true);
+    mReqGr.addQuery('requirement_type', 'IN', 'document,other');
+    mReqGr.query();
+    while (mReqGr.next()) {
+      var mReqId = mReqGr.getUniqueValue();
+      var mReqName = String(mReqGr.getValue('name') || mReqId);
+      var mReqType = String(mReqGr.getValue('requirement_type') || '');
+      var mEvGr = new GlideRecordSecure('${TABLES.EVIDENCE}');
+      mEvGr.addQuery('application', appSysId);
+      mEvGr.addQuery('requirement', mReqId);
+      mEvGr.addQuery('verified', true);
+      mEvGr.setLimit(1);
+      mEvGr.query();
+      if (!mEvGr.next()) {
+        missing.push(mReqName + ' (unverified)');
+      } else if (mReqType === 'document') {
+        var mAttGr = new GlideRecord('sys_attachment');
+        mAttGr.addQuery('table_name', '${TABLES.EVIDENCE}');
+        mAttGr.addQuery('table_sys_id', mEvGr.getUniqueValue());
+        mAttGr.setLimit(1);
+        mAttGr.query();
+        if (!mAttGr.hasNext()) {
+          missing.push(mReqName + ' (missing supporting attachment)');
+        }
+      }
+    }
+    return missing;
+  }
+
   var MUTATION_ACTIONS = {
     approve: true, requestInfo: true, reject: true,
     confirmPlacement: true, markCompleted: true, markNotPlaced: true
@@ -933,12 +946,21 @@ export const imAdviserReviewWidget = SPWidget({
         data.errorMsg = 'Application cannot be approved from state: ' + curState;
         return;
       }
+      var missingForApprove = findIncompleteMandatoryEvidence(mutApp.getUniqueValue(), mutApp.getValue('placement'));
+      if (missingForApprove.length > 0) {
+        data.errorMsg = 'Adviser approval blocked: mandatory requirement(s) must be complete and verified before approval: ' + missingForApprove.join(', ') + '. Request additional information if evidence is incomplete.';
+        return;
+      }
       mutApp.setValue('state', 'approved');
       var appNotes = String(input.notes || '').trim();
       if (appNotes) mutApp.setValue('adviser_notes', appNotes);
     } else if (act === 'requestInfo') {
-      if (curState !== 'submitted' && curState !== 'under_adviser_review') {
-        data.errorMsg = 'Information can only be requested for submitted or under-review applications.';
+      if (curState !== 'submitted' && curState !== 'under_adviser_review' && curState !== 'approved') {
+        data.errorMsg = 'Information can only be requested for submitted, under-review, or unconfirmed approved applications.';
+        return;
+      }
+      if (curOutcome !== 'none') {
+        data.errorMsg = 'Cannot request information after a placement outcome has been recorded.';
         return;
       }
       var reqNotes = String(input.notes || '').trim();
@@ -965,57 +987,30 @@ export const imAdviserReviewWidget = SPWidget({
         data.errorMsg = 'Only approved applications can be confirmed for placement.';
         return;
       }
-      var hostRef = String(input.host_acceptance_ref || '').trim();
-      if (!input.host_accepted || !input.institutional_verified || !hostRef) {
-        data.errorMsg = 'Host acceptance, institutional verification, and host acceptance reference are required.';
+      if (!input.host_accepted || !input.institutional_verified) {
+        data.errorMsg = 'Host organization acceptance and institutional verification are required.';
         return;
       }
-      var missingReqs = [];
-      var mReqGr = new GlideRecordSecure('${TABLES.REQUIREMENT}');
-      mReqGr.addQuery('placement', mutApp.getValue('placement'));
-      mReqGr.addQuery('mandatory', true);
-      mReqGr.addQuery('requirement_type', 'IN', 'document,other');
-      mReqGr.query();
-      while (mReqGr.next()) {
-        var mReqId = mReqGr.getUniqueValue();
-        var mReqName = String(mReqGr.getValue('name') || mReqId);
-        var mReqType = String(mReqGr.getValue('requirement_type') || '');
-        var mEvGr = new GlideRecordSecure('${TABLES.EVIDENCE}');
-        mEvGr.addQuery('application', mutApp.getUniqueValue());
-        mEvGr.addQuery('requirement', mReqId);
-        mEvGr.addQuery('verified', true);
-        mEvGr.setLimit(1);
-        mEvGr.query();
-        if (!mEvGr.next()) {
-          missingReqs.push(mReqName + ' (unverified)');
-        } else if (mReqType === 'document') {
-          var mAttGr = new GlideRecord('sys_attachment');
-          mAttGr.addQuery('table_name', '${TABLES.EVIDENCE}');
-          mAttGr.addQuery('table_sys_id', mEvGr.getUniqueValue());
-          mAttGr.setLimit(1);
-          mAttGr.query();
-          if (!mAttGr.hasNext()) {
-            missingReqs.push(mReqName + ' (missing supporting attachment)');
-          }
-        }
-      }
+      var missingReqs = findIncompleteMandatoryEvidence(mutApp.getUniqueValue(), mutApp.getValue('placement'));
       if (missingReqs.length > 0) {
         data.errorMsg = 'Placement confirmation blocked: mandatory requirement(s) incomplete: ' + missingReqs.join(', ') + '.';
         return;
       }
       mutApp.setValue('host_accepted', true);
       mutApp.setValue('institutional_verified', true);
-      mutApp.setValue('host_acceptance_ref', hostRef);
+      var optHostRef = String(input.host_acceptance_ref || '').trim();
+      if (optHostRef) mutApp.setValue('host_acceptance_ref', optHostRef);
       mutApp.setValue('state', 'placement_confirmed');
     } else if (act === 'markCompleted') {
-      if (curState !== 'placement_confirmed' || (curOutcome !== 'none' && curOutcome !== 'placement_confirmed')) {
-        data.errorMsg = 'Only confirmed placements without a final outcome can be marked completed.';
+      data.errorMsg = 'Post-confirmation completion tracking is retired; Placement Confirmed is the final successful state.';
+      return;
+    } else if (act === 'markNotPlaced') {
+      if (curState === 'placement_confirmed') {
+        data.errorMsg = 'Placement Confirmed is the final application state; post-confirmation outcome changes are not permitted.';
         return;
       }
-      mutApp.setValue('placement_outcome', 'completed');
-    } else if (act === 'markNotPlaced') {
-      if (curState !== 'placement_confirmed' || (curOutcome !== 'none' && curOutcome !== 'placement_confirmed')) {
-        data.errorMsg = 'Only confirmed placements without a final outcome can be marked not placed.';
+      if (curState !== 'approved' || curOutcome !== 'none') {
+        data.errorMsg = 'Mark Not Placed is only available for unconfirmed approved applications without a recorded outcome.';
         return;
       }
       mutApp.setValue('placement_outcome', 'not_placed');
@@ -1057,7 +1052,7 @@ export const imAdviserReviewWidget = SPWidget({
         requirement_type: String(evGr.requirement.requirement_type || ''),
         mandatory: evGr.requirement.mandatory == '1' || evGr.requirement.mandatory === 'true',
         submitted_notes: String(evGr.getValue('submitted_notes') || ''),
-        notes: String(evGr.getValue('notes') || ''),
+        notes: filterHumanReviewerNotes(evGr.getValue('notes')),
         verified: evGr.getValue('verified') == '1' || evGr.getValue('verified') === 'true',
         attachments: []
       });
@@ -1091,11 +1086,11 @@ export const imAdviserReviewWidget = SPWidget({
 
   // Validate pagination, state filter, and search inputs server-side
   var VALID_STATES = {
-    submitted: true, under_adviser_review: true, awaiting_information: true,
-    approved: true, placement_confirmed: true, rejected: true, withdrawn: true
+    active: true, all: true, submitted: true, under_adviser_review: true, awaiting_information: true,
+    approved: true, placement_confirmed: true, closed: true, rejected: true, withdrawn: true
   };
-  var rawState = String((input && input.stateFilter) || 'all');
-  var stateFilter = VALID_STATES[rawState] ? rawState : 'all';
+  var rawState = String((input && input.stateFilter) || 'active');
+  var stateFilter = VALID_STATES[rawState] ? rawState : 'active';
   var searchText = String((input && input.searchText) || '').trim().substring(0, 100);
   var reqPage = parseInt(String((input && input.page) || '1'), 10);
   if (isNaN(reqPage) || reqPage < 1) reqPage = 1;
@@ -1111,7 +1106,19 @@ export const imAdviserReviewWidget = SPWidget({
       gr.addQuery('adviser', uid);
     }
     if (includeFilters) {
-      if (stateFilter !== 'all') {
+      if (stateFilter === 'active') {
+        gr.addQuery('state', 'IN', 'submitted,under_adviser_review,awaiting_information,approved');
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
+      } else if (stateFilter === 'approved') {
+        gr.addQuery('state', 'approved');
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
+      } else if (stateFilter === 'placement_confirmed') {
+        gr.addQuery('state', 'placement_confirmed');
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
+      } else if (stateFilter === 'closed') {
+        var qcClosed = gr.addQuery('state', 'IN', 'rejected,withdrawn');
+        qcClosed.addOrCondition('placement_outcome', 'not_placed');
+      } else if (stateFilter !== 'all') {
         gr.addQuery('state', stateFilter);
       }
       if (searchText) {

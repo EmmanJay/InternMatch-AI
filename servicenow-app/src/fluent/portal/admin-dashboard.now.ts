@@ -58,12 +58,12 @@ export const imAdminDashboardWidget = SPWidget({
     <!-- Admin Portal Navigation Tabs -->
     <div class="im-tabs" role="tablist">
       <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'overview'}" ng-click="c.switchTab('overview')">Overview</button>
-      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'academic'}" ng-click="c.switchTab('academic')">Academic &amp; Sections</button>
-      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'accounts'}" ng-click="c.switchTab('accounts')">Managed Accounts</button>
+      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'academic'}" ng-click="c.switchTab('academic')">Academic Setup</button>
+      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'accounts'}" ng-click="c.switchTab('accounts')">User Accounts</button>
       <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'enrollments'}" ng-click="c.switchTab('enrollments')">Enrollments</button>
-      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'placements'}" ng-click="c.switchTab('placements')">Placements &amp; Reqs</button>
+      <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'placements'}" ng-click="c.switchTab('placements')">Internship Listings</button>
       <button type="button" class="im-tab" ng-class="{'is-active': c.activeTab === 'applications'}" ng-click="c.switchTab('applications')">
-        Applications &amp; Assignments
+        Applications
         <span class="im-pill im-pill-warning im-mono" ng-if="data.diagnostics.unassignedApps > 0" style="margin-left:4px;">{{data.diagnostics.unassignedApps}}</span>
       </button>
     </div>
@@ -372,12 +372,13 @@ export const imAdminDashboardWidget = SPWidget({
         <div style="padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; border-bottom:1px solid var(--im-border); background:#fafafa;">
           <input type="text" class="form-control" style="max-width:240px;" ng-model="c.filters.appSearch" placeholder="Search number, student, placement..." />
           <select class="form-control" style="width:auto;" ng-model="c.filters.appState">
-            <option value="">All States</option>
+            <option value="">All Applications</option>
             <option value="submitted">Submitted</option>
             <option value="under_adviser_review">Under Adviser Review</option>
             <option value="awaiting_information">Awaiting Information</option>
             <option value="approved">Approved</option>
             <option value="placement_confirmed">Placement Confirmed</option>
+            <option value="closed">Closed / Not Placed</option>
             <option value="rejected">Rejected</option>
             <option value="withdrawn">Withdrawn</option>
           </select>
@@ -385,7 +386,7 @@ export const imAdminDashboardWidget = SPWidget({
         </div>
         <table class="im-table">
           <thead>
-            <tr><th>Number</th><th>Student</th><th>Placement</th><th>State</th><th>Adviser / Mode</th><th class="text-right">Actions</th></tr>
+            <tr><th>Number</th><th>Student</th><th>Placement</th><th>State</th><th>Outcome</th><th>Adviser / Mode</th><th class="text-right">Actions</th></tr>
           </thead>
           <tbody>
             <tr ng-repeat="a in c.tabData.applications track by a.sys_id">
@@ -393,6 +394,7 @@ export const imAdminDashboardWidget = SPWidget({
               <td>{{::a.student_name}}</td>
               <td>{{::a.placement_title}}</td>
               <td><span class="im-pill im-pill-primary">{{::a.state_display}}</span></td>
+              <td><span class="im-pill" ng-class="a.placement_outcome === 'placement_confirmed' || a.placement_outcome === 'completed' ? 'im-pill-success' : (a.placement_outcome === 'not_placed' ? 'im-pill-warning' : 'im-pill-neutral')">{{::a.outcome_display}}</span></td>
               <td>{{a.adviser_name || 'Unassigned'}} <span class="small text-muted">({{::a.assignment_mode}})</span></td>
               <td class="text-right" style="white-space:nowrap;">
                 <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.openAppHistory(a)">History</button>
@@ -402,7 +404,7 @@ export const imAdminDashboardWidget = SPWidget({
               </td>
             </tr>
             <tr ng-if="!c.tabData.applications || c.tabData.applications.length === 0">
-              <td colspan="6" class="text-center text-muted">No applications match the filter.</td>
+              <td colspan="7" class="text-center text-muted">No applications match the filter.</td>
             </tr>
           </tbody>
         </table>
@@ -655,8 +657,8 @@ export const imAdminDashboardWidget = SPWidget({
           </div>
           <div class="im-form-grid">
             <div class="form-group">
-              <label>Location</label>
-              <input type="text" class="form-control" ng-model="c.modal.form.location" />
+              <label>Location / Work Setup</label>
+              <input type="text" class="form-control" ng-model="c.modal.form.location" placeholder="e.g. Manila / Hybrid, Remote, or Onsite" />
             </div>
             <div class="form-group">
               <label>Capacity <span class="text-danger">*</span></label>
@@ -672,8 +674,8 @@ export const imAdminDashboardWidget = SPWidget({
               <label>Approval Status</label>
               <select class="form-control" ng-model="c.modal.form.approval_status">
                 <option value="approved">Approved</option>
-                <option value="pending_approval">Pending Approval</option>
-                <option value="rejected">Rejected</option>
+                <option value="draft">Draft</option>
+                <option value="closed">Closed</option>
               </select>
             </div>
           </div>
@@ -1160,7 +1162,21 @@ export const imAdminDashboardWidget = SPWidget({
     var ps = 15;
     var offset = (p - 1) * ps;
     var gr = new GlideRecordSecure('${TABLES.APPLICATION}');
-    if (filters && filters.appState) gr.addQuery('state', String(filters.appState));
+    if (filters && filters.appState) {
+      var af = String(filters.appState);
+      if (af === 'placement_confirmed') {
+        gr.addQuery('state', 'placement_confirmed');
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
+      } else if (af === 'approved') {
+        gr.addQuery('state', 'approved');
+        gr.addQuery('placement_outcome', '!=', 'not_placed');
+      } else if (af === 'closed') {
+        var qcAdmClosed = gr.addQuery('state', 'IN', 'rejected,withdrawn');
+        qcAdmClosed.addOrCondition('placement_outcome', 'not_placed');
+      } else {
+        gr.addQuery('state', af);
+      }
+    }
     if (filters && filters.appSearch) {
       var q = String(filters.appSearch).trim();
       var qc = gr.addQuery('number', 'CONTAINS', q);
@@ -1181,6 +1197,7 @@ export const imAdminDashboardWidget = SPWidget({
         state: String(gr.getValue('state') || ''),
         state_display: String(gr.getDisplayValue('state') || ''),
         placement_outcome: String(gr.getValue('placement_outcome') || 'none'),
+        outcome_display: String(gr.getDisplayValue('placement_outcome') || 'None'),
         adviser_name: String(gr.getDisplayValue('adviser') || ''),
         assignment_mode: String(gr.getValue('assignment_mode') || 'none')
       });
@@ -1430,7 +1447,7 @@ export const imAdminDashboardWidget = SPWidget({
     { label: 'Student Profiles', value: countRecords('${TABLES.PROFILE}', '') },
     { label: 'Approved Active Placements', value: countRecords('${TABLES.PLACEMENT}', 'approval_status=approved^active=true') },
     { label: 'Total Applications', value: countRecords('${TABLES.APPLICATION}', '') },
-    { label: 'Confirmed Placements', value: countRecords('${TABLES.APPLICATION}', 'state=placement_confirmed') }
+    { label: 'Confirmed Placements', value: countRecords('${TABLES.APPLICATION}', 'state=placement_confirmed^placement_outcome!=not_placed') }
   ];
 
   var states = [
