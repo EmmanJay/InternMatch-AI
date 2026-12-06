@@ -6,7 +6,7 @@ InternMatchAiClient.prototype = {
         this.PROP_ENABLED = 'x_2320703_internma.ai_enabled';
         this.PROP_FORCE_FAIL = 'x_2320703_internma.ai_force_fail';
         this.DEFAULT_MODEL = 'gemini-3.6-flash';
-        this.DEFAULT_TIMEOUT_MS = 90000;
+        this.DEFAULT_TIMEOUT_MS = 30000;
         this.MAX_BODY_LOG_CHARS = 280;
     },
 
@@ -228,6 +228,7 @@ InternMatchAiClient.prototype = {
             generationConfig: {
                 temperature: 0.2,
                 responseMimeType: 'application/json',
+                maxOutputTokens: 2048,
             },
         };
 
@@ -252,15 +253,16 @@ InternMatchAiClient.prototype = {
         }
         try {
             var gsa = new GlideSysAttachment();
-            var bytes = gsa.getBytes(attachmentGr);
-            if (!bytes || !bytes.length) {
-                return { ok: false, error: 'Attachment has no readable content.' };
-            }
-            if (bytes.length > 5 * 1024 * 1024) {
+            var sizeBytes = parseInt(String(attachmentGr.getValue('size_bytes') || '0'), 10);
+            if (!isNaN(sizeBytes) && sizeBytes > 5 * 1024 * 1024) {
                 return { ok: false, error: 'Attachment exceeds the 5 MB extraction limit.' };
             }
-            var b64 = Packages.java.util.Base64.getEncoder().encodeToString(bytes);
-            return { ok: true, base64: b64, size: bytes.length };
+            // getContentBase64 is supported in scoped apps; getBytes is not.
+            var b64 = String(gsa.getContentBase64(attachmentGr) || '');
+            if (!b64) {
+                return { ok: false, error: 'Attachment has no readable content.' };
+            }
+            return { ok: true, base64: b64, size: sizeBytes > 0 ? sizeBytes : Math.floor((b64.length * 3) / 4) };
         } catch (ex) {
             return { ok: false, error: 'Failed to read attachment bytes: ' + String(ex) };
         }
