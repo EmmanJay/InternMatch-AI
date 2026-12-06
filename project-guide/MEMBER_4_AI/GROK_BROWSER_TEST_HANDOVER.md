@@ -279,10 +279,10 @@ Use a **sanitized fake résumé PDF** (create a minimal PDF locally or use a tea
 
 ## 11. Known limitations (do not file as product bugs without context)
 
-- Matching evaluates up to **12** approved placements per **Generate Matches** click.
+- Matching evaluates up to **4** approved placements per **Generate Matches** click (intentionally bounded for reliability and response time).
 - Recommendation table is **append-only**; repeated runs may add rows (UI shows top 10 by score).
-- Automated script `testing/member_4/01_test_ai_integration_scoped.js` may fail on **attachment write in scoped exec**; portal upload path is the authoritative extraction test (A01).
-- Extraction does **not** auto-overwrite institution-managed **program** / **year_level** when officially enrolled.
+- Automated script `testing/member_4/01_test_ai_integration_scoped.js` may still need fixture tuning in shared PDI; portal A01/A04/A05 remains the authoritative browser validation.
+- Extraction reads attachment content via scoped-safe Base64 APIs and does **not** auto-overwrite institution-managed **program** / **year_level** when officially enrolled.
 
 ---
 

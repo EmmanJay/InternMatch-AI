@@ -35,9 +35,41 @@
         return plc.next() ? plc.getUniqueValue() : '';
     }
 
-    // Minimal valid PDF (Hello)
-    var miniPdfB64 =
-        'JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFszIDAgUl0KL0NvdW50IDEKPj4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAyIDAgUgovTWVkaWFCb3ggWzAgMCAyMDAgMjAwXQovQ29udGVudHMgNCAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL0xlbmd0aCA0NAo+PgpzdHJlYW0KQlQKL0YxIDEyIFRmCjEwIDEwMCBUZAooSGVsbG8pIFRqCkVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDUKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDEwIDAwMDAwIG4gCjAwMDAwMDAwNjAgMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjEyIDAwMDAwIG4gCnRyYWlsZXIKPDwKL1NpemUgNQovUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKMjk3CiUlRU9G';
+    function withRetries(label, maxAttempts, fn) {
+        var attempt = 0;
+        var last = null;
+        while (attempt < maxAttempts) {
+            attempt++;
+            try {
+                last = fn(attempt);
+            } catch (e) {
+                last = { ok: false, error: String(e) };
+            }
+            if (!last) continue;
+            if (last.ok === true || last.success === true) {
+                if (attempt > 1) {
+                    gs.info('[IM-M4-RETRY] ' + label + ' succeeded on attempt ' + attempt);
+                }
+                return last;
+            }
+            var err = String(last.error || '');
+            // Retry only transient transport/network style failures.
+            if (err.indexOf('HTTP 0') === -1 && err.indexOf('transport error') === -1 && err.indexOf('timeout') === -1) {
+                break;
+            }
+        }
+        return last || { ok: false, error: label + ' failed with no result.' };
+    }
+    function getLatestPdfAttachmentId(profileSysId) {
+        var a = new GlideRecord('sys_attachment');
+        a.addQuery('table_name', PROFILE_TABLE);
+        a.addQuery('table_sys_id', profileSysId);
+        a.addQuery('file_name', 'ENDSWITH', '.pdf');
+        a.orderByDesc('sys_created_on');
+        a.setLimit(1);
+        a.query();
+        return a.next() ? a.getUniqueValue() : '';
+    }
 
     var studentA = getUserId('im_student_a');
     var profA = getStudentProfileId(studentA);
@@ -48,7 +80,7 @@
 
     assert('M4-AI-01_CONFIGURED', ai.isConfigured(), 'Gemini key configured=' + ai.isConfigured());
 
-    var ping = ai.ping();
+    var ping = withRetries('ping', 3, function () { return ai.ping(); });
     assert('M4-AI-02_PING', ping.ok === true, ping.ok ? 'ping ok' : ping.error);
 
     assert('M4-AI-03_STUDENT_PROFILE', Boolean(profA), 'studentA profile=' + profA);
@@ -68,18 +100,8 @@
             noConsentProf.update();
         }
 
-        // Synthetic attachment + extraction happy path (scoped fixture; cleaned below)
-        var att = new GlideSysAttachment();
-        var attId = String(
-            att.write(
-                PROFILE_TABLE,
-                profA,
-                'im_m4_resume_test.pdf',
-                'application/pdf',
-                GlideStringUtil.base64DecodeAsBytes(miniPdfB64)
-            ) || ''
-        );
-
+        // Scoped-safe happy path: use latest existing profile PDF attachment.
+        var attId = getLatestPdfAttachmentId(profA);
         if (attId) {
             var profGr = new GlideRecord(PROFILE_TABLE);
             if (profGr.get(profA)) {
@@ -89,20 +111,26 @@
                 profGr.update();
             }
 
-            var extract = processor.processResume(profA, attId);
+            var extract = withRetries('extractResume', 3, function () {
+                var reset = new GlideRecord(PROFILE_TABLE);
+                if (reset.get(profA)) {
+                    reset.setValue('extraction_status', 'not_started');
+                    reset.setValue('extraction_error', '');
+                    reset.update();
+                }
+                return processor.processResume(profA, attId);
+            });
             assert('M4-EXT-03_HAPPY', extract.success === true, extract.success ? 'status=' + extract.status : extract.error);
             if (extract.success) {
                 assert('M4-EXT-04_JSON', Boolean(extract.data && extract.data.skills !== undefined), JSON.stringify(extract.data).substring(0, 240));
             }
-
-            att.deleteAttachment(attId);
         } else {
-            assert('M4-EXT-03_HAPPY', false, 'Failed to create synthetic PDF attachment.');
+            assert('M4-EXT-03_HAPPY', false, 'No profile PDF attachment found for happy-path extraction test.');
         }
     }
 
     if (profA) {
-        var matchRes = matching.generateRecommendations(profA);
+        var matchRes = withRetries('generateRecommendations', 3, function () { return matching.generateRecommendations(profA); });
         assert('M4-MATCH-01_GENERATE', matchRes.success === true, matchRes.success ? 'generated=' + matchRes.generated : matchRes.error);
         if (matchRes.results) {
             for (var i = 0; i < matchRes.results.length; i++) {
@@ -129,13 +157,13 @@
     gs.setProperty('x_2320703_internma.ai_force_fail', 'false');
     assert('M4-AI-04_FORCE_FAIL', failPing.ok === false, failPing.error);
 
-    gs.print('InternMatch Member 4 AI Integration Results');
+    gs.info('InternMatch Member 4 AI Integration Results');
     var pass = 0;
     var fail = 0;
     for (var r = 0; r < results.length; r++) {
         if (results[r].status === 'PASS') pass++;
         else fail++;
-        gs.print(results[r].id + ': ' + results[r].status + ' — ' + results[r].detail);
+        gs.info(results[r].id + ': ' + results[r].status + ' — ' + results[r].detail);
     }
-    gs.print('SUMMARY pass=' + pass + ' fail=' + fail);
+    gs.info('SUMMARY pass=' + pass + ' fail=' + fail);
 })();
