@@ -5,7 +5,7 @@ InternMatchAiClient.prototype = {
         this.PROP_MODEL = 'x_2320703_internma.gemini_model';
         this.PROP_ENABLED = 'x_2320703_internma.ai_enabled';
         this.PROP_FORCE_FAIL = 'x_2320703_internma.ai_force_fail';
-        this.DEFAULT_MODEL = 'gemini-2.0-flash';
+        this.DEFAULT_MODEL = 'gemini-3.6-flash';
         this.DEFAULT_TIMEOUT_MS = 90000;
         this.MAX_BODY_LOG_CHARS = 280;
     },
@@ -39,6 +39,26 @@ InternMatchAiClient.prototype = {
             cleaned = cleaned.substring(0, this.MAX_BODY_LOG_CHARS) + '…';
         }
         return cleaned.replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[REDACTED_API_KEY]');
+    },
+
+    _parseApiErrorMessage: function (body, status) {
+        var fallback = 'Gemini API request failed (HTTP ' + status + ').';
+        try {
+            var parsed = JSON.parse(String(body || '{}'));
+            var msg = parsed && parsed.error && parsed.error.message ? String(parsed.error.message) : '';
+            if (!msg) return fallback;
+            if (status === 404 && msg.indexOf('no longer available') !== -1) {
+                return (
+                    'Gemini model "' +
+                    this.getModel() +
+                    '" is unavailable. Update scoped property x_2320703_internma.gemini_model (recommended: gemini-3.6-flash). ' +
+                    msg
+                ).substring(0, 1900);
+            }
+            return (fallback + ' ' + msg).substring(0, 1900);
+        } catch (e) {
+            return fallback;
+        }
     },
 
     _extractJsonObject: function (rawText) {
@@ -113,7 +133,7 @@ InternMatchAiClient.prototype = {
                 return {
                     ok: false,
                     status: status,
-                    error: 'Gemini API request failed (HTTP ' + status + ').',
+                    error: this._parseApiErrorMessage(body, status),
                     raw: body,
                 };
             }

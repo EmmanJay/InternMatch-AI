@@ -53,17 +53,17 @@
         {
             title: 'IM-PLC-INELIGIBLE-1',
             organization: 'Synthetic Senior Systems Ltd',
-            description: TAG + ' Approved placement with unmet Year 4 mandatory requirement for Student A.',
+            description: TAG + ' Approved placement with unmet Year 5 mandatory requirement for retained Student A (year 3–4).',
             skills_required: 'ServiceNow, Architecture',
             program_required: 'BS Computer Science',
-            min_year_level: 4,
+            min_year_level: 5,
             location: 'Onsite',
             deadline: futureDeadline,
             capacity: 1,
             approval_status: 'approved',
             active: true,
             requirements: [
-                { name: 'IM-REQ-YR4', mandatory: true, requirement_type: 'year_level', min_value: '4', description: TAG + ' Mandatory Year 4 standing.' },
+                { name: 'IM-REQ-YR5', mandatory: true, requirement_type: 'year_level', min_value: '5', description: TAG + ' Mandatory Year 5 standing.' },
             ],
         },
         {

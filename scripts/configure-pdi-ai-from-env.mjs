@@ -28,7 +28,7 @@ function loadEnv(path) {
 
 const env = loadEnv(envPath);
 const apiKey = env.INTERNMATCH_GEMINI_API_KEY || '';
-const model = env.INTERNMATCH_GEMINI_MODEL || 'gemini-2.0-flash';
+const model = env.INTERNMATCH_GEMINI_MODEL || 'gemini-3.6-flash';
 
 if (!apiKey) {
     console.error('Missing INTERNMATCH_GEMINI_API_KEY in .env');

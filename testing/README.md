@@ -123,11 +123,14 @@ node ../scripts/configure-pdi-ai-from-env.mjs
 
 # Live AI connectivity, résumé extraction, matching, and eligibility guardrails
 npx now-sdk exec --scope x_2320703_internma --reason "Member 4 AI integration regression" --file ../testing/member_4/01_test_ai_integration_scoped.js -a internmatch-pdi
+
+# One-time (if IM-PLC-INELIGIBLE-1 is eligible for Student A after enrollment sync)
+npx now-sdk exec --scope x_2320703_internma --reason "Repair ineligible placement fixture" --file ../testing/member_4/02_repair_ineligible_fixture_scoped.js -a internmatch-pdi
 ```
 
 Scoped AI credentials (set via the bootstrap script above or manually in **System Properties**):
 - `x_2320703_internma.gemini_api_key` (`password2`)
-- `x_2320703_internma.gemini_model` (default `gemini-2.0-flash`)
+- `x_2320703_internma.gemini_model` (default `gemini-3.6-flash`)
 - `x_2320703_internma.ai_enabled` (`true`/`false`)
 - `x_2320703_internma.ai_force_fail` (test-only forced failure switch)
 

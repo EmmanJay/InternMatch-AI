@@ -201,6 +201,9 @@ export const imStudentProfileWidget = SPWidget({
         </div>
         <div class="im-card-body">
           <p class="small text-muted" ng-if="data.profile.consent_timestamp">Consent recorded: {{::data.profile.consent_timestamp}}</p>
+          <div class="im-alert im-alert-danger" ng-if="data.profile.extraction_status === 'failed' && data.profile.extraction_error" role="alert">
+            <strong>Extraction failed:</strong> {{data.profile.extraction_error}}
+          </div>
           <div class="im-extracted-box" ng-if="data.profile.extracted_data_json && data.profile.extraction_status === 'completed'">
             <strong>Latest AI extraction (review before applying extracted values manually):</strong>
             <pre class="im-extracted-json im-mono">{{data.profile.extracted_data_json}}</pre>
