@@ -201,15 +201,34 @@ export const imStudentProfileWidget = SPWidget({
         </div>
         <div class="im-card-body">
           <p class="small text-muted" ng-if="data.profile.consent_timestamp">Consent recorded: {{::data.profile.consent_timestamp}}</p>
-          <div class="im-alert im-alert-warning" style="margin-bottom:0; font-size:12.5px;">
-            <strong>Downstream Dependency (Member 4):</strong> Automated AI resume extraction is not yet connected. Uploaded PDFs are securely linked to your profile record.
+          <div class="im-extracted-box" ng-if="data.profile.extracted_data_json && data.profile.extraction_status === 'completed'">
+            <strong>Latest AI extraction (review before applying extracted values manually):</strong>
+            <pre class="im-extracted-json im-mono">{{data.profile.extracted_data_json}}</pre>
           </div>
+          <p class="small text-muted" style="margin-top:8px;" ng-if="data.profile.consent_given">
+            After you upload a PDF résumé with consent enabled, the IM Extract Student Resume flow runs automatically and updates extraction status on this profile.
+          </p>
         </div>
       </div>
     </div>
   </div>
 </div>`,
   customCss: `
+.im-extracted-box {
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+.im-extracted-json {
+  margin-top: 6px;
+  max-height: 180px;
+  overflow: auto;
+  font-size: 11px;
+  background: var(--im-surface-subtle);
+  border: 1px solid var(--im-border);
+  border-radius: 8px;
+  padding: 8px;
+  white-space: pre-wrap;
+}
 .im-consent-box {
   background: var(--im-surface-subtle);
   border: 1px solid var(--im-border);
@@ -478,7 +497,9 @@ export const imStudentProfileWidget = SPWidget({
       consent_given: gr.getValue('consent_given') == '1' || gr.getValue('consent_given') === 'true',
       consent_timestamp: String(gr.getDisplayValue('consent_timestamp') || ''),
       extraction_status: String(gr.getValue('extraction_status') || ''),
-      extraction_status_display: String(gr.getDisplayValue('extraction_status') || '')
+      extraction_status_display: String(gr.getDisplayValue('extraction_status') || ''),
+      extracted_data_json: String(gr.getValue('extracted_data_json') || ''),
+      extraction_error: String(gr.getValue('extraction_error') || '')
     };
 
     var attGr = new GlideRecord('sys_attachment');

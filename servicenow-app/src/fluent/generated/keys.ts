@@ -769,6 +769,10 @@ declare global {
                         table: 'sys_script_include'
                         id: 'fc9ad04b054a42038282b500f265a641'
                     }
+                    im_si_ai_client: {
+                        table: 'sys_script_include'
+                        id: 'f1a2b3c483b897103bd6c7b6feaad410'
+                    }
                     im_si_assignment_service: {
                         table: 'sys_script_include'
                         id: 'd8fe75480c36468bb2fe567358c9e0df'
@@ -784,6 +788,10 @@ declare global {
                     im_si_enrollment_service: {
                         table: 'sys_script_include'
                         id: '07618d5cc4e64a08ab276cbfd7276710'
+                    }
+                    im_si_matching_service: {
+                        table: 'sys_script_include'
+                        id: 'f1a2b3c583b897103bd6c7b6feaad411'
                     }
                     im_si_pending_service: {
                         table: 'sys_script_include'
@@ -929,6 +937,10 @@ declare global {
                         table: 'sys_module'
                         id: '5515e3ba584b4997952cb257e0f89728'
                     }
+                    'src_server_script-includes_InternMatchAiClient_js': {
+                        table: 'sys_module'
+                        id: '0eba2d3b0a604f7da6ab59a8d3d4e0e0'
+                    }
                     'src_server_script-includes_InternMatchAssignmentService_js': {
                         table: 'sys_module'
                         id: 'b635745719e84b1a9d0aba3c658c4905'
@@ -944,6 +956,10 @@ declare global {
                     'src_server_script-includes_InternMatchEnrollmentService_js': {
                         table: 'sys_module'
                         id: '5e4389a271714f7a9dc15cb437202475'
+                    }
+                    'src_server_script-includes_InternMatchMatchingService_js': {
+                        table: 'sys_module'
+                        id: '4a3038702d9d4e1681ee9b9dee1bc89b'
                     }
                     'src_server_script-includes_InternMatchPendingService_js': {
                         table: 'sys_module'

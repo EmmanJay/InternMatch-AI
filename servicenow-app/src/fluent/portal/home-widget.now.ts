@@ -222,15 +222,15 @@ export const imRoleHomeWidget = SPWidget({
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             <span>AI Matching Engine</span>
           </h3>
-          <span class="im-pill im-pill-warning">Member 4 Pending</span>
+          <span class="im-pill im-pill-success">Live</span>
         </div>
         <div class="im-card-body">
           <p style="font-size:13px; color:var(--im-text-muted); margin-bottom:10px;">
-            Deterministic eligibility filtering is active. Automated AI resume extraction and compatibility scoring will connect in Member 4.
+            Deterministic eligibility is enforced server-side. Résumé extraction runs after consented PDF uploads, and students can generate live AI match explanations from Placements.
           </p>
           <a ng-if="data.isStudent || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-secondary im-btn-xs">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            <span>View Mock Preview</span>
+            <span>Open Placements &amp; Matches</span>
           </a>
         </div>
       </div>

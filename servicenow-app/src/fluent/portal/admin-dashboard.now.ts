@@ -110,7 +110,7 @@ export const imAdminDashboardWidget = SPWidget({
             </tbody>
           </table>
           <div style="padding:12px 16px; border-top:1px solid var(--im-border); background:var(--im-bg); font-size:12.5px; color:var(--im-text-muted);">
-            Note: Automated AI extraction/matching metrics will populate after Member 4 integration.
+            AI diagnostics count failed extraction and matching attempts recorded on student profiles and recommendations.
           </div>
         </div>
       </div>
