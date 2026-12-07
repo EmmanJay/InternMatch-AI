@@ -124,8 +124,15 @@ node ../scripts/configure-pdi-ai-from-env.mjs
 # Live AI connectivity, résumé extraction, matching, and eligibility guardrails (10/10; uses ~3 live Gemini API calls)
 npx now-sdk exec --scope x_2320703_internma --reason "Member 4 AI integration regression" --file ../testing/member_4/01_test_ai_integration_scoped.js -a internmatch-pdi
 
-# Zero-quota Phase 5 hardening & dedup check (8/8: x-goog-api-key header auth, cross-scope AI SI isolation, latest-per-placement dedup, eligible-first sorting, cooldown, forced-failure handling, non-student denial, zero secret leakage)
+# Zero-quota Phase 5 hardening & dedup check (10/10: x-goog-api-key header auth, cross-scope AI SI isolation, latest-batch dedup, eligible-first sorting, cooldown, fallback diagnostic logging, non-student denial, zero secret leakage)
 npx now-sdk exec --scope global --reason "Phase 5 AI hardening and deduplication verification" --file ../testing/member_4/03_test_ai_hardening_and_dedup_global.js -a internmatch-pdi
+
+# Zero-quota Final System Refinement suite (7/7: 5/page recommendation pagination, hybrid 40/25/20/15 weights, independent eligibility, single active résumé + readable extraction, no-op save skip, dedicated adviser review + authorized résumé download + denials, enhanced admin diagnostics, portal hierarchy)
+npx now-sdk exec --scope global --reason "Final system refinement verification (0 quota)" --file ../testing/member_4/04_test_final_refinement_global.js -a internmatch-pdi
+npx now-sdk exec --scope x_2320703_internma --reason "Final refinement scoped cleanup" --file ../testing/member_4/04b_cleanup_final_refinement_scoped.js -a internmatch-pdi
+
+# Dry-run preview of reusable idempotent Cebu demo dataset seed (DRY_RUN = true by default; 0 Gemini calls)
+npx now-sdk exec --scope x_2320703_internma --reason "Cebu demo dataset dry-run preview" --file ../scripts/seed-cebu-demo-dataset.js -a internmatch-pdi
 
 # One-time (if IM-PLC-INELIGIBLE-1 is eligible for Student A after enrollment sync)
 npx now-sdk exec --scope x_2320703_internma --reason "Repair ineligible placement fixture" --file ../testing/member_4/02_repair_ineligible_fixture_scoped.js -a internmatch-pdi

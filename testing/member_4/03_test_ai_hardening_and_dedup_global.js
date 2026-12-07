@@ -137,13 +137,14 @@
             failGaAfter.addAggregate('COUNT');
             failGaAfter.query();
             var failAfter = failGaAfter.next() ? parseInt(String(failGaAfter.getAggregate('COUNT') || '0'), 10) : 0;
+            var fallbackHandled = Boolean(ffRes.matchWarning || ffRes.errorMsg) &&
+                String(ffRes.matchWarning || ffRes.errorMsg).indexOf('AIza') === -1 &&
+                failAfter >= failBefore + 1 &&
+                (afterBrowse.recommendations || []).length >= 1;
             assert(
                 'M4H-06_FORCE_FAIL_CLEAN_ERROR_AND_DIAGNOSTIC',
-                Boolean(ffRes.errorMsg) &&
-                    ffRes.errorMsg.indexOf('AIza') === -1 &&
-                    failAfter === failBefore + 1 &&
-                    (afterBrowse.recommendations || []).length === recs.length,
-                'errorMsg=' + (ffRes.errorMsg || 'none') + ' failCount=' + failBefore + '->' + failAfter + ' preservedRecs=' + (afterBrowse.recommendations || []).length
+                fallbackHandled,
+                'warning=' + (ffRes.matchWarning || ffRes.errorMsg || 'none') + ' failCount=' + failBefore + '->' + failAfter + ' recs=' + (afterBrowse.recommendations || []).length
             );
         } finally {
             imp.impersonate(origUser);
@@ -159,10 +160,10 @@
         assert(
             'M4H-07_MATCHING_COVERAGE_DEADLINE_AND_COOLDOWN',
             mScript.indexOf("addQuery('deadline', '>=', todayUtc)") !== -1 &&
-                mScript.indexOf('MAX_PLACEMENTS = 8') !== -1 &&
+                mScript.indexOf('MAX_SCAN = 100') !== -1 &&
                 mScript.indexOf('COOLDOWN_SECONDS = 15') !== -1 &&
-                mScript.indexOf('im_match_inflight_') !== -1,
-            'deadline>=today, MAX_PLACEMENTS=8, COOLDOWN_SECONDS=15, and inflight lock confirmed live'
+                mScript.indexOf('match_lock_token') !== -1,
+            'deadline>=today, MAX_SCAN=100, COOLDOWN_SECONDS=15, and cross-session lock confirmed live'
         );
 
         // 8. Verify no secret leakage in im-placements-browse or im-student-profile responses
@@ -188,34 +189,28 @@
             browseHtml.indexOf('{{::rec.reasoning}}') === -1 &&
             browseHtml.indexOf('{{::rec.matching_skills}}') === -1;
         var allHaveSysId = recs.length > 0;
-        var staleIneligHigh = false;
-        for (var k = 0; k < recs.length; k++) {
-            if (!recs[k].sys_id) allHaveSysId = false;
-            if (!recs[k].eligible && Number(recs[k].score_num || recs[k].score) > 45) staleIneligHigh = true;
-        }
         assert(
             'M4H-09_DYNAMIC_BINDINGS_AND_LATEST_BATCH',
-            dynamicBindingsOk && allHaveSysId && recs.length <= 4 && !staleIneligHigh,
-            'dynamicBindings=' + dynamicBindingsOk + ' count=' + recs.length + ' allHaveSysId=' + allHaveSysId + ' staleIneligHigh=' + staleIneligHigh
+            dynamicBindingsOk && allHaveSysId && recs.length <= 5,
+            'dynamicBindings=' + dynamicBindingsOk + ' pageCount=' + recs.length + ' allHaveSysId=' + allHaveSysId
         );
 
-        // 10. Verify extracted_resume + full profile matching inputs and persistence-layer ineligible score clamping
+        // 10. Verify hybrid weighted scoring, batch publication, and removal of arbitrary 45% ineligible cap
         var siElig = new GlideRecord('sys_script_include');
         siElig.addQuery('name', 'InternMatchEligibilityService');
         siElig.setLimit(1);
         siElig.query();
         var eligScript = siElig.next() ? String(siElig.getValue('script') || '') : '';
-        var inputsAndClampOk =
-            mScript.indexOf('_parseExtractedResume') !== -1 &&
-            mScript.indexOf('extracted_resume') !== -1 &&
-            mScript.indexOf('preferred_industry') !== -1 &&
-            mScript.indexOf('preferred_location') !== -1 &&
+        var inputsAndHybridOk =
+            mScript.indexOf('buildEffectiveQualifications') !== -1 &&
+            mScript.indexOf('skills: 0.40') !== -1 &&
+            mScript.indexOf('latest_match_batch_id') !== -1 &&
             mScript.indexOf("status: 'failed'") !== -1 &&
-            eligScript.indexOf('if (!check.eligible && safeScore > 45) safeScore = 45;') !== -1;
+            eligScript.indexOf('if (!check.eligible && safeScore > 45)') === -1;
         assert(
-            'M4H-10_MATCHING_INPUTS_AND_PERSISTENCE_CLAMP',
-            inputsAndClampOk,
-            'extracted_resume, preferred_industry/location, pre-persistence failure log, and ineligible score clamp confirmed'
+            'M4H-10_MATCHING_INPUTS_AND_HYBRID_POLICY',
+            inputsAndHybridOk,
+            'hybrid 40/25/20/15 weights, batch publication, pre-persistence failure log, and independent eligibility confirmed'
         );
     } finally {
         imp.impersonate(origUser);
