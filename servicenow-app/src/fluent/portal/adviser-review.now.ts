@@ -18,7 +18,7 @@ export const imAdviserReviewWidget = SPWidget({
           <span>{{data.periodLabel || 'Academic Period'}}</span>
         </div>
         <h2>Adviser Review Queue</h2>
-        <p>Only applications explicitly assigned to you (or all applications for Scoped Admin) are displayed via server-side ACLs.</p>
+        <p>Review internship applications assigned to you across your academic sections.</p>
       </div>
       <div class="im-hero-art" aria-hidden="true">
         <svg width="92" height="92" viewBox="0 0 96 96" fill="none">
@@ -55,6 +55,10 @@ export const imAdviserReviewWidget = SPWidget({
     <div style="padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#fafafa;">
       <input type="text" class="form-control" style="max-width:300px;" ng-model="c.searchText" ng-change="c.onSearchChange()" placeholder="Search by number, placement, or student..." />
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <select class="form-control" style="width:auto;" ng-if="data.assignedSections && data.assignedSections.length > 0" ng-model="c.sectionFilter" ng-change="c.onFilterChange()">
+          <option value="">All Assigned Sections</option>
+          <option ng-repeat="sec in data.assignedSections track by sec.sys_id" value="{{sec.sys_id}}">{{sec.name}} ({{sec.program}} Y{{sec.year_level}})</option>
+        </select>
         <select class="form-control" style="width:auto;" ng-model="c.stateFilter" ng-change="c.onFilterChange()">
           <option value="active">Active Applications</option>
           <option value="all">All Applications</option>
@@ -252,6 +256,7 @@ export const imAdviserReviewWidget = SPWidget({
   var c = this;
   c.searchText = (c.data && c.data.searchText) || '';
   c.stateFilter = (c.data && c.data.stateFilter) || 'all';
+  c.sectionFilter = (c.data && c.data.sectionFilter) || '';
   c.loadingList = false;
   c.busyId = '';
   c.successMsg = '';
@@ -269,6 +274,7 @@ export const imAdviserReviewWidget = SPWidget({
       page: targetPage || 1,
       pageSize: 10,
       stateFilter: c.stateFilter || 'all',
+      sectionFilter: c.sectionFilter || '',
       searchText: c.searchText || ''
     }).then(function(resp) {
       if (reqId !== listSeq) return;
@@ -845,6 +851,18 @@ export const imAdviserReviewWidget = SPWidget({
   };
   var rawState = String((input && input.stateFilter) || 'active');
   var stateFilter = VALID_STATES[rawState] ? rawState : 'active';
+  var rawSec = String((input && input.sectionFilter) || '').trim();
+  var allowedSecMap = {};
+  for (var as = 0; as < data.assignedSections.length; as++) {
+    allowedSecMap[data.assignedSections[as].sys_id] = true;
+  }
+  if (rawSec && !isAdmin && !allowedSecMap[rawSec]) {
+    data.errorMsg = 'You are not authorized to filter by that section.';
+    data.applications = [];
+    data.pagination = { page: 1, pageSize: 10, totalItems: 0, totalPages: 1, hasPrev: false, hasNext: false };
+    return;
+  }
+  var sectionFilter = rawSec;
   var searchText = String((input && input.searchText) || '').trim().substring(0, 100);
   var reqPage = parseInt(String((input && input.page) || '1'), 10);
   if (isNaN(reqPage) || reqPage < 1) reqPage = 1;
@@ -853,6 +871,7 @@ export const imAdviserReviewWidget = SPWidget({
   if (pageSize > 25) pageSize = 25;
 
   data.stateFilter = stateFilter;
+  data.sectionFilter = sectionFilter;
   data.searchText = searchText;
 
   function applyBaseFilters(gr, includeFilters) {
@@ -860,6 +879,21 @@ export const imAdviserReviewWidget = SPWidget({
       gr.addQuery('adviser', uid);
     }
     if (includeFilters) {
+      if (sectionFilter) {
+        var secStuIds = [];
+        var eSec = new GlideRecord('${TABLES.ENROLLMENT}');
+        eSec.addQuery('section', sectionFilter);
+        eSec.addQuery('status', 'active');
+        eSec.query();
+        while (eSec.next()) {
+          var sid = String(eSec.getValue('student') || '');
+          if (sid) secStuIds.push(sid);
+        }
+        var secCond = gr.addQuery('section', sectionFilter);
+        if (secStuIds.length > 0) {
+          secCond.addOrCondition('student', 'IN', secStuIds.join(','));
+        }
+      }
       if (stateFilter === 'active') {
         gr.addQuery('state', 'IN', 'submitted,under_adviser_review,awaiting_information,approved');
         gr.addQuery('placement_outcome', '!=', 'not_placed');
@@ -892,7 +926,7 @@ export const imAdviserReviewWidget = SPWidget({
 
   // Filtered total count via GlideAggregate
   var totalItems = data.totalAssigned;
-  if (stateFilter !== 'all' || searchText) {
+  if (stateFilter !== 'all' || searchText || sectionFilter) {
     var fltGa = new GlideAggregate('${TABLES.APPLICATION}');
     applyBaseFilters(fltGa, true);
     fltGa.addAggregate('COUNT');

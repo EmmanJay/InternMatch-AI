@@ -228,29 +228,13 @@ export const imRoleHomeWidget = SPWidget({
           <p style="font-size:13px; color:var(--im-text-muted); margin-bottom:10px;">
             Deterministic eligibility is enforced server-side. Résumé extraction runs after consented PDF uploads, and students can generate live AI match explanations from Placements.
           </p>
-          <a ng-if="data.isStudent || data.isAdmin" href="?id=im_placements" class="im-btn im-btn-secondary im-btn-xs">
+          <a ng-if="data.isStudent" href="?id=im_placements" class="im-btn im-btn-secondary im-btn-xs">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <span>Open Placements &amp; Matches</span>
           </a>
-        </div>
-      </div>
-
-      <!-- Role Quick Stats -->
-      <div class="im-card">
-        <div class="im-card-header">
-          <h3 class="im-card-title im-title-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            <span>Workspace Summary</span>
-          </h3>
-        </div>
-        <div class="im-card-body" style="padding:0;">
-          <table class="im-table">
-            <tbody>
-              <tr><td>Approved Placements</td><td class="text-right im-mono"><strong>{{::data.totalApprovedPlacements}}</strong></td></tr>
-              <tr><td>Visible Applications</td><td class="text-right im-mono"><strong>{{::data.totalApps}}</strong></td></tr>
-              <tr ng-if="data.isAdviser || data.isAdmin"><td>Pending Adviser Review</td><td class="text-right im-mono"><strong>{{::data.pendingReviewCount}}</strong></td></tr>
-            </tbody>
-          </table>
+          <a ng-if="data.isAdmin && !data.isStudent" href="?id=im_admin" class="im-btn im-btn-secondary im-btn-xs">
+            <span>Open Admin Supervision</span>
+          </a>
         </div>
       </div>
     </div>
@@ -365,7 +349,7 @@ export const imRoleHomeWidget = SPWidget({
     }
   } catch (e) {}
 
-  if (isAdmin) data.primaryRole = 'InternMatch Admin';
+  if (isAdmin) data.primaryRole = 'Institutional Admin';
   else if (isAdviser) data.primaryRole = 'Faculty Adviser';
   else if (isStudent) data.primaryRole = 'Student';
   else data.primaryRole = 'Unassigned';
@@ -430,14 +414,17 @@ export const imRoleHomeWidget = SPWidget({
   plcGa.query();
   data.totalApprovedPlacements = plcGa.next() ? (parseInt(String(plcGa.getAggregate('COUNT') || '0'), 10) || 0) : 0;
 
+  var todayUtcHome = String(new GlideDateTime().getValue() || '').substring(0, 10);
   var featRows = [];
   var featIds = {};
   var featGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
   featGr.addQuery('approval_status', 'approved');
   featGr.addQuery('active', true);
+  if (todayUtcHome) featGr.addQuery('deadline', '>=', todayUtcHome);
+  featGr.addQuery('title', 'DOES NOT CONTAIN', 'IM-PLC-');
   featGr.orderBy('deadline');
   featGr.orderBy('sys_id');
-  featGr.setLimit(4);
+  featGr.setLimit(12);
   featGr.query();
   while (featGr.next()) {
     var fpid = featGr.getUniqueValue();
@@ -480,12 +467,13 @@ export const imRoleHomeWidget = SPWidget({
     }
   }
 
+  var featMapped = [];
   for (var fi = 0; fi < featRows.length; fi++) {
     var fr = featRows[fi];
     var elig = profileId
       ? (featEligMap[fr.sys_id] || { eligible: false, remainingCapacity: 0 })
       : { eligible: false, remainingCapacity: parseInt(fr.capacity || '0', 10) || 0 };
-    data.featuredPlacements.push({
+    featMapped.push({
       sys_id: fr.sys_id,
       title: fr.title,
       organization: fr.organization,
@@ -496,6 +484,13 @@ export const imRoleHomeWidget = SPWidget({
       eligible: elig.eligible
     });
   }
+  if (profileId) {
+    featMapped.sort(function(a, b) {
+      if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
+      return a.deadline < b.deadline ? -1 : 1;
+    });
+  }
+  data.featuredPlacements = featMapped.slice(0, 4);
 
   // Visible applications: scoped aggregate counts + bounded setLimit(5) recentApps preview
   var stateGuard = new InternMatchStateGuard();

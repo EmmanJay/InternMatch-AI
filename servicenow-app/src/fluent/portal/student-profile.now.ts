@@ -299,10 +299,11 @@ export const imStudentProfileWidget = SPWidget({
         </div>
 
         <div class="im-ext-section">
-          <label class="im-ext-label" for="im-custom-ext-skills">Supplemental Skills (optional)</label>
+          <label class="im-ext-label" for="im-custom-ext-skills">Supplemental Résumé Skills (optional)</label>
+          <p class="small text-muted" style="margin:0 0 6px;">Add skills from your résumé that AI missed. These supplement your extracted résumé highlights for matching without altering your manual profile skills.</p>
           <input id="im-custom-ext-skills" type="text" class="form-control input-sm" ng-model="c.overrides.custom_skills"
                  ng-change="c.scheduleOverrideSave()"
-                 placeholder="Add skills from your résumé not listed above, e.g. Docker, TypeScript" />
+                 placeholder="e.g. Docker, TypeScript, Figma" />
         </div>
 
         <div class="im-grid-2" style="margin-top:12px;">
@@ -863,8 +864,19 @@ export const imStudentProfileWidget = SPWidget({
       overrides_version: parseInt(String(gr.getValue('extracted_overrides_version') || '0'), 10) || 0
     };
 
-    // Parse readable extracted view (keep raw JSON internal, never expose raw JSON to UI)
-    var extView = { available: false, skills: [], interests: [], certifications: '', experience_summary: '', education_summary: '', source: '' };
+    function cleanSubstantiveText(raw) {
+      var s = String(raw || '').trim();
+      if (!s) return '';
+      var low = s.toLowerCase();
+      var absencePatterns = ['none', 'n/a', 'not specified', 'not mentioned', 'not provided', 'no certifications', 'no experience', 'no education', 'none listed', 'none found'];
+      for (var p = 0; p < absencePatterns.length; p++) {
+        if (low === absencePatterns[p] || (s.length < 65 && low.indexOf(absencePatterns[p]) === 0)) return '';
+      }
+      return s;
+    }
+
+    // Parse readable extracted view (keep raw JSON internal, filter generic absence placeholders)
+    var extView = { available: false, emptyExtraction: false, skills: [], interests: [], certifications: '', experience_summary: '', education_summary: '', source: '' };
     var attMatches = !activeAttId || !extAttId || activeAttId === extAttId;
     if (consentGiven && (extStatus === 'completed' || extStatus === 'verified') && attMatches) {
       try {
@@ -872,13 +884,14 @@ export const imStudentProfileWidget = SPWidget({
         if (parsed && typeof parsed === 'object') {
           extView.skills = splitCsvDisplay(parsed.skills);
           extView.interests = splitCsvDisplay(parsed.interests);
-          extView.certifications = String(parsed.certifications || '').trim();
-          extView.experience_summary = String(parsed.experience_summary || '').trim();
-          extView.education_summary = String(parsed.education_summary || '').trim();
+          extView.certifications = cleanSubstantiveText(parsed.certifications);
+          extView.experience_summary = cleanSubstantiveText(parsed.experience_summary);
+          extView.education_summary = cleanSubstantiveText(parsed.education_summary);
           extView.source = parsed.source === 'gemini' ? 'Gemini AI' : String(parsed.source || '');
           extView.available = Boolean(
             extView.skills.length || extView.interests.length || extView.certifications || extView.experience_summary || extView.education_summary
           );
+          if (!extView.available) extView.emptyExtraction = true;
         }
       } catch (_eParse) {}
     }

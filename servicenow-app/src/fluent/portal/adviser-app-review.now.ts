@@ -282,6 +282,7 @@ export const imAdviserAppReviewWidget = SPWidget({
           <textarea rows="3" class="form-control" ng-model="c.modal.reason" placeholder="Rejection reason..."></textarea>
         </div>
         <div ng-if="c.modal.mode === 'confirmPlacement'">
+          <p class="small text-muted">Confirm placement for <strong class="im-mono">{{data.app.number}}</strong>. Both acknowledgments are required before confirmation.</p>
           <div class="checkbox"><label><input type="checkbox" ng-model="c.modal.host_accepted" /> Host organization acceptance received</label></div>
           <div class="checkbox"><label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label></div>
         </div>
@@ -292,7 +293,9 @@ export const imAdviserAppReviewWidget = SPWidget({
       </div>
       <div class="im-modal-foot">
         <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="c.modal.open = false">Cancel</button>
-        <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-disabled="c.modal.submitting" ng-click="c.submitDecision()">{{c.modal.submitting ? 'Saving...' : 'Confirm'}}</button>
+        <button type="button" class="im-btn im-btn-primary im-btn-sm"
+                ng-disabled="c.modal.submitting || (c.modal.mode === 'confirmPlacement' && (!c.modal.host_accepted || !c.modal.institutional_verified))"
+                ng-click="c.submitDecision()">{{c.modal.submitting ? 'Saving...' : 'Confirm'}}</button>
       </div>
     </div>
   </div>
@@ -432,6 +435,7 @@ export const imAdviserAppReviewWidget = SPWidget({
     return gr;
   }
 
+  var utils = new InternMatchUtils();
   function resolveActiveResume(profGr) {
     var profId = profGr.getUniqueValue();
     var activeId = String(profGr.getValue('active_resume_attachment') || '');
@@ -447,8 +451,8 @@ export const imAdviserAppReviewWidget = SPWidget({
         sys_id: attGr.getUniqueValue(),
         file_name: String(attGr.getValue('file_name') || ''),
         size_bytes: sz,
-        size_display: sz >= 1048576 ? (Math.round((sz / 1048576) * 10) / 10) + ' MB' : Math.round(sz / 1024) + ' KB',
-        sys_created_on: String(attGr.getDisplayValue('sys_created_on') || '')
+        size_display: utils.formatFileSize(sz),
+        sys_created_on: utils.formatPht(attGr.getValue('sys_created_on'))
       };
       if (!first) first = row;
       if (activeId && row.sys_id === activeId) return row;
@@ -601,10 +605,10 @@ export const imAdviserAppReviewWidget = SPWidget({
     placement_deadline: hasPlc ? String(plcGr.getDisplayValue('deadline') || '') : '',
     host_accepted: appGr.getValue('host_accepted') == '1' || appGr.getValue('host_accepted') === 'true',
     institutional_verified: appGr.getValue('institutional_verified') == '1' || appGr.getValue('institutional_verified') === 'true',
-    submitted_at: String(appGr.getDisplayValue('submitted_at') || appGr.getDisplayValue('sys_created_on') || ''),
-    resubmitted_at: String(appGr.getDisplayValue('resubmitted_at') || ''),
-    decision_at: String(appGr.getDisplayValue('decision_at') || ''),
-    confirmed_at: String(appGr.getDisplayValue('confirmed_at') || ''),
+    submitted_at: utils.formatPht(appGr.getValue('submitted_at') || appGr.getValue('sys_created_on')),
+    resubmitted_at: utils.formatPht(appGr.getValue('resubmitted_at')),
+    decision_at: utils.formatPht(appGr.getValue('decision_at')),
+    confirmed_at: utils.formatPht(appGr.getValue('confirmed_at')),
     adviser_request_notes: String(appGr.getValue('adviser_request_notes') || ''),
     student_resubmission_notes: String(appGr.getValue('student_resubmission_notes') || ''),
     reason: String(appGr.getValue('reason') || appGr.getValue('rejection_reason') || '')
@@ -739,11 +743,18 @@ export const imAdviserAppReviewWidget = SPWidget({
   try {
     var histRes = new InternMatchAssignmentService().getAssignmentHistory(appId);
     if (histRes && histRes.ok && histRes.data) {
-      var actLabels = { auto_assigned: 'Automatically Assigned', manual_assigned: 'Manually Assigned', reassigned: 'Adviser Reassigned', fallback_queued: 'Queued for Admin Assignment' };
+      var actLabels = {
+        auto_assigned: 'Automatically Assigned',
+        manual_assigned: 'Manually Assigned',
+        manual_fallback: 'Manual Assignment Required',
+        reassigned: 'Adviser Reassigned',
+        fallback_queued: 'Manual Assignment Required'
+      };
       var mappedHist = [];
       for (var hi = 0; hi < histRes.data.length; hi++) {
         var hItem = histRes.data[hi];
         hItem.action_label = actLabels[String(hItem.action_type || '')] || String(hItem.action_type || '');
+        if (hItem.acted_at) hItem.acted_at = utils.formatPht(hItem.acted_at);
         mappedHist.push(hItem);
       }
       data.assignmentHistory = mappedHist;

@@ -35,6 +35,7 @@ export const imLoginWidget = SPWidget({
     <form method="POST" action="/login.do" ng-submit="c.onSubmit($event)">
       <input type="hidden" name="sys_action" value="sysverb_login" />
       <input type="hidden" name="sysparm_goto_url" value="/internmatch" />
+      <input type="hidden" name="sysparm_redirect_url" value="/internmatch" />
       <input type="hidden" name="sysparm_login_url" value="/internmatch?id=im_login" />
       <input type="hidden" name="sys_ck" ng-value="c.gck" />
 
@@ -67,7 +68,7 @@ export const imLoginWidget = SPWidget({
     </form>
 
     <div class="im-login-foot">
-      Sign in with your assigned ServiceNow credentials.
+      Sign in with your assigned InternMatch AI credentials. If prompted to update a temporary password on first login, return to <code>/internmatch</code> after completing the change.
     </div>
   </div>
 </div>`,

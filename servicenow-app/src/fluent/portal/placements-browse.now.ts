@@ -542,8 +542,8 @@ export const imPlacementsBrowseWidget = SPWidget({
         status_label: statLabels[mStat] || (latestBatchId ? 'Up to date' : ''),
         source: mSrc,
         fallback_notice: mStat === 'fallback' ? 'AI enrichment was temporarily unavailable; standard weighted matching is shown.' : '',
-        generated_at: String(profMetaGr.getDisplayValue('latest_match_generated_at') || ''),
-        checked_at: String(profMetaGr.getDisplayValue('latest_match_checked_at') || '')
+        generated_at: utils.formatPht(profMetaGr.getValue('latest_match_generated_at')),
+        checked_at: utils.formatPht(profMetaGr.getValue('latest_match_checked_at'))
       };
     }
 

@@ -79,5 +79,37 @@ InternMatchUtils.prototype = {
         };
     },
 
+    formatPht: function (utcStr) {
+        var raw = String(utcStr || '').trim();
+        if (!raw) return '';
+        try {
+            var gdt = new GlideDateTime();
+            gdt.setValue(raw);
+            var ms = gdt.getNumericValue();
+            if (!ms || isNaN(ms)) return raw;
+            // Shift UTC -> Asia/Manila (UTC+8) strictly for display without mutating stored UTC values
+            var phtGdt = new GlideDateTime();
+            phtGdt.setNumericValue(ms + 8 * 3600 * 1000);
+            var iso = String(phtGdt.getValue() || ''); // YYYY-MM-DD HH:MM:SS
+            if (iso.length < 16) return raw;
+            var datePart = iso.substring(0, 10);
+            var hh = parseInt(iso.substring(11, 13), 10);
+            var mm = iso.substring(14, 16);
+            var ampm = hh >= 12 ? 'PM' : 'AM';
+            var h12 = hh % 12;
+            if (h12 === 0) h12 = 12;
+            return datePart + ' ' + h12 + ':' + mm + ' ' + ampm + ' PHT';
+        } catch (_e) {
+            return raw;
+        }
+    },
+
+    formatFileSize: function (bytesVal) {
+        var sz = parseInt(String(bytesVal || '0'), 10) || 0;
+        if (sz >= 1048576) return (Math.round((sz / 1048576) * 10) / 10) + ' MB';
+        if (sz >= 1024) return (Math.round((sz / 1024) * 10) / 10) + ' KB';
+        return sz + ' B';
+    },
+
     type: 'InternMatchUtils',
 };

@@ -228,9 +228,9 @@ export const imStudentApplicationsWidget = SPWidget({
             </div>
             <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-click="c.submitResubmission(app)" ng-disabled="c.busyId === app.sys_id">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-              <span>Save Resubmission Notes</span>
+              <span>Resubmit Application</span>
             </button>
-            <span class="small text-muted" style="margin-left:8px;">(Member 3 Flow will automate transition back to Under Adviser Review.)</span>
+            <span class="small text-muted" style="margin-left:8px;">Resubmitting returns your application to your faculty adviser for review.</span>
           </div>
 
           <!-- Phase 8: Withdrawal Panel -->
@@ -643,7 +643,7 @@ export const imStudentApplicationsWidget = SPWidget({
       c.busyId = '';
       if (resp && resp.data) {
         c.data = resp.data;
-        if (!c.data.errorMsg) c.successMsg = 'Resubmission response saved for ' + app.number + '.';
+        if (!c.data.errorMsg) c.successMsg = 'Application ' + app.number + ' resubmitted and returned to adviser review.';
         autoLoadAwaitingOnPage();
       }
     }, function() {

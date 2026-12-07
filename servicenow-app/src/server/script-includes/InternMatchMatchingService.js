@@ -754,7 +754,9 @@ InternMatchMatchingService.prototype = {
             '(1) Only include placement_sys_id values present in CANDIDATES (no duplicates, no invented IDs).\n' +
             '(2) interest_alignment must be an integer 0..100 reflecting how well student interests/industry fit the role.\n' +
             '(3) related_skill_pairs may ONLY pair a skill literally in STUDENT_QUALIFICATIONS.skills with an unmatched skill in placement skills_required.\n' +
-            '(4) Never invent skills, experience, or override deterministic_eligible.\n' +
+            '(4) In reasoning, clearly distinguish direct skill matches from related/transferable skills; do NOT treat a related skill as proof of direct experience, and do NOT contradict yourself.\n' +
+            '(5) gap_summary MUST list ONLY genuine missing technical skills or qualifications (never list location or work-setup differences as technical skill gaps).\n' +
+            '(6) Never invent skills, experience, or override deterministic_eligible.\n' +
             'STUDENT_QUALIFICATIONS:\n' +
             JSON.stringify(studentPayload) +
             '\n\nCANDIDATES:\n' +

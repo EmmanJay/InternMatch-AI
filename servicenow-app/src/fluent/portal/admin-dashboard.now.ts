@@ -122,8 +122,11 @@ export const imAdminDashboardWidget = SPWidget({
                 </td>
               </tr>
               <tr>
-                <td>Last Observed Provider Operation</td>
-                <td class="text-right small"><span class="im-pill im-pill-neutral">{{data.diagnostics.lastObservedHealth}}</span></td>
+                <td>Last Observed Matching Operation</td>
+                <td class="text-right small">
+                  <span class="im-pill im-pill-neutral">{{data.diagnostics.lastObservedHealth}}</span>
+                  <span class="text-muted" style="margin-left:6px;" ng-if="data.diagnostics.lastGenerationAt">{{data.diagnostics.lastGenerationAt}}</span>
+                </td>
               </tr>
               <tr>
                 <td>Current Student Profiles (Extracted / Failed)</td>
@@ -415,10 +418,24 @@ export const imAdminDashboardWidget = SPWidget({
           <h3 class="im-card-title">All Applications (Including Historical)</h3>
         </div>
         <div style="padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; border-bottom:1px solid var(--im-border); background:#fafafa;">
-          <input type="text" class="form-control" style="max-width:240px;" ng-model="c.filters.appSearch" placeholder="Search number, student, placement..." />
-          <select class="form-control" style="width:auto;" ng-model="c.filters.appState">
+          <input type="text" class="form-control" style="max-width:220px;" ng-model="c.filters.appSearch" placeholder="Search number, student, placement..." />
+          <select class="form-control" style="width:auto;" ng-model="c.filters.appPeriod" ng-change="c.loadApplications(1)">
+            <option value="">All Academic Periods</option>
+            <option ng-repeat="p in c.tabData.periods track by p.sys_id" value="{{p.sys_id}}">{{::p.name}}</option>
+          </select>
+          <select class="form-control" style="width:auto;" ng-model="c.filters.appSection" ng-change="c.loadApplications(1)">
+            <option value="">All Sections</option>
+            <option value="unassigned">Unassigned Section</option>
+            <option ng-repeat="s in c.tabData.allSections track by s.sys_id" value="{{s.sys_id}}">{{::s.name}} ({{::s.academic_period_name}})</option>
+          </select>
+          <select class="form-control" style="width:auto;" ng-model="c.filters.appAdviser" ng-change="c.loadApplications(1)">
+            <option value="">All Advisers</option>
+            <option value="unassigned">Unassigned Adviser</option>
+            <option ng-repeat="adv in c.lookups.advisers track by adv.sys_id" value="{{adv.sys_id}}">{{::adv.name}}</option>
+          </select>
+          <select class="form-control" style="width:auto;" ng-model="c.filters.appState" ng-change="c.loadApplications(1)">
             <option value="active">Active Applications</option>
-            <option value="">All Applications</option>
+            <option value="">All Statuses</option>
             <option value="submitted">Submitted</option>
             <option value="under_adviser_review">Under Adviser Review</option>
             <option value="awaiting_information">Awaiting Information</option>
@@ -432,15 +449,18 @@ export const imAdminDashboardWidget = SPWidget({
         </div>
         <table class="im-table">
           <thead>
-            <tr><th>Number</th><th>Student</th><th>Placement</th><th>Status</th><th>Adviser / Mode</th><th class="text-right">Actions</th></tr>
+            <tr><th>Number</th><th>Student / Section</th><th>Placement</th><th>Status</th><th>Adviser / Mode</th><th class="text-right">Actions</th></tr>
           </thead>
           <tbody>
             <tr ng-repeat="a in c.tabData.applications track by a.sys_id">
               <td class="im-mono"><strong>{{::a.number}}</strong></td>
-              <td>{{::a.student_name}}</td>
+              <td>
+                <div>{{::a.student_name}}</div>
+                <div class="small text-muted" ng-if="a.section_name || a.period_name">{{::a.section_name || 'Unassigned Section'}}<span ng-if="a.period_name"> &bull; {{::a.period_name}}</span></div>
+              </td>
               <td>{{::a.placement_title}}</td>
               <td><span class="im-pill" ng-class="a.effective_pill_class">{{::a.effective_status_display}}</span></td>
-              <td>{{a.adviser_name || 'Unassigned'}} <span class="small text-muted">({{::a.assignment_mode}})</span></td>
+              <td>{{a.adviser_name || 'Unassigned'}} <span class="small text-muted">({{::a.assignment_mode_display}})</span></td>
               <td class="text-right" style="white-space:nowrap;">
                 <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.openAppHistory(a)">History</button>
                 <button type="button" class="im-btn im-btn-primary im-btn-xs"
@@ -632,17 +652,21 @@ export const imAdminDashboardWidget = SPWidget({
         <div ng-if="c.modal.mode === 'enrollStudent'">
           <div class="form-group">
             <label>Student Profile <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" style="margin-bottom:6px;" ng-model="c.modal.studentSearch" placeholder="Search student by name, username, or program..." />
             <select class="form-control" ng-model="c.modal.form.profileId">
               <option value="">-- Select Student Profile --</option>
-              <option ng-repeat="sp in c.lookups.profiles track by sp.sys_id" value="{{sp.sys_id}}">{{sp.name}} ({{sp.program}} Y{{sp.year_level}})</option>
+              <option ng-repeat="sp in c.filteredProfiles() track by sp.sys_id" value="{{sp.sys_id}}">{{sp.name}}<span ng-if="sp.user_name"> ({{sp.user_name}})</span> &mdash; {{sp.program || 'No Program'}} Y{{sp.year_level || '?'}}</option>
             </select>
+            <div class="small text-muted" style="margin-top:4px;" ng-if="c.filteredProfiles().length === 0">No student profiles match your search.</div>
           </div>
           <div class="form-group">
             <label>Active Academic Section <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" style="margin-bottom:6px;" ng-model="c.modal.sectionSearch" placeholder="Search section by name, program, period, or adviser..." />
             <select class="form-control" ng-model="c.modal.form.sectionId">
               <option value="">-- Select Section --</option>
-              <option ng-repeat="sec in c.lookups.activeSections track by sec.sys_id" value="{{sec.sys_id}}">{{sec.name}} &bull; {{sec.program}} Y{{sec.year_level}} ({{sec.academic_period_name}})</option>
+              <option ng-repeat="sec in c.filteredActiveSections() track by sec.sys_id" value="{{sec.sys_id}}">{{sec.name}} &bull; {{sec.program}} Y{{sec.year_level}} ({{sec.academic_period_name}}){{sec.primary_adviser_name ? ' — ' + sec.primary_adviser_name : ''}}</option>
             </select>
+            <div class="small text-muted" style="margin-top:4px;" ng-if="c.filteredActiveSections().length === 0">No active sections match your search.</div>
           </div>
         </div>
 
@@ -818,10 +842,13 @@ export const imAdminDashboardWidget = SPWidget({
         </div>
       </div>
       <div class="im-modal-foot">
-        <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="c.closeModal()">Close</button>
+        <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="c.closeModal()">
+          {{(c.modal.mode !== 'requirements' && c.modal.mode !== 'appHistory') ? 'Cancel' : 'Close'}}
+        </button>
         <button type="button" class="im-btn im-btn-primary im-btn-sm"
                 ng-if="c.modal.mode !== 'requirements' && c.modal.mode !== 'appHistory'"
-                ng-disabled="c.modal.submitting" ng-click="c.submitModal()">
+                ng-disabled="c.modal.submitting || (c.modal.mode === 'enrollStudent' && (!c.modal.form.profileId || !c.modal.form.sectionId))"
+                ng-click="c.submitModal()">
           {{c.modal.submitting ? 'Saving...' : 'Save'}}
         </button>
       </div>
@@ -841,10 +868,10 @@ export const imAdminDashboardWidget = SPWidget({
     accountSearch: '', accountType: '', accountStatus: '',
     enrPeriodId: '', enrStatus: '',
     plcSearch: '', plcApproval: '',
-    appSearch: '', appState: ''
+    appSearch: '', appPeriod: '', appSection: '', appAdviser: '', appState: ''
   };
   c.tabData = {
-    periods: [], sections: [],
+    periods: [], sections: [], allSections: [],
     accounts: [], accountsPagination: null,
     enrollments: [], enrollmentsPagination: null,
     placements: [], placementsPagination: null,
@@ -852,7 +879,27 @@ export const imAdminDashboardWidget = SPWidget({
     applications: [], appsPagination: null
   };
   c.lookups = { advisers: [], users: [], profiles: [], activeSections: [] };
-  c.modal = { open: false, mode: '', title: '', form: {}, error: '', submitting: false, reqs: [], newReq: {}, history: [] };
+  c.modal = { open: false, mode: '', title: '', form: {}, error: '', submitting: false, reqs: [], newReq: {}, history: [], studentSearch: '', sectionSearch: '' };
+
+  c.filteredProfiles = function() {
+    var list = (c.lookups && c.lookups.profiles) || [];
+    var q = String((c.modal && c.modal.studentSearch) || '').trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(function(sp) {
+      var hay = (String(sp.name || '') + ' ' + String(sp.user_name || '') + ' ' + String(sp.program || '') + ' y' + String(sp.year_level || '')).toLowerCase();
+      return hay.indexOf(q) !== -1 || sp.sys_id === (c.modal.form && c.modal.form.profileId);
+    });
+  };
+
+  c.filteredActiveSections = function() {
+    var list = (c.lookups && c.lookups.activeSections) || [];
+    var q = String((c.modal && c.modal.sectionSearch) || '').trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(function(sec) {
+      var hay = (String(sec.name || '') + ' ' + String(sec.program || '') + ' ' + String(sec.academic_period_name || '') + ' ' + String(sec.primary_adviser_name || '') + ' y' + String(sec.year_level || '')).toLowerCase();
+      return hay.indexOf(q) !== -1 || sec.sys_id === (c.modal.form && c.modal.form.sectionId);
+    });
+  };
 
   c.checkingHealth = false;
   c.showTechDiag = false;
@@ -999,7 +1046,7 @@ export const imAdminDashboardWidget = SPWidget({
     else if (mode === 'manualAssign') f = { appId: item.sys_id, number: item.number, student_name: item.student_name, adviserId: '', reason: '' };
     else if (mode === 'reassignAdviser') f = { appId: item.sys_id, number: item.number, student_name: item.student_name, adviserId: '', reason: '' };
 
-    c.modal = { open: true, mode: mode, title: titles[mode] || 'Admin Action', form: f, error: '', submitting: false, reqs: [], newReq: {}, history: [] };
+    c.modal = { open: true, mode: mode, title: titles[mode] || 'Admin Action', form: f, error: '', submitting: false, reqs: [], newReq: {}, history: [], studentSearch: '', sectionSearch: '' };
   };
 
   c.openRequirements = function(pl) {
@@ -1112,6 +1159,7 @@ export const imAdminDashboardWidget = SPWidget({
   }
 
   function loadDiagnostics() {
+    var utils = new InternMatchUtils();
     var aiEnabled = String(gs.getProperty('x_2320703_internma.ai_enabled', 'true')).toLowerCase() === 'true';
     var aiModel = String(gs.getProperty('x_2320703_internma.gemini_model', 'gemini-3.6-flash'));
     var extractionSuccesses = countRecords('${TABLES.PROFILE}', 'extraction_status=completed^ORextraction_status=verified');
@@ -1133,7 +1181,7 @@ export const imAdminDashboardWidget = SPWidget({
     while (recentRec.next()) {
       if (!firstSeen) {
         firstSeen = true;
-        lastGenAt = String(recentRec.getDisplayValue('generated_at') || recentRec.getDisplayValue('sys_created_on') || '');
+        lastGenAt = utils.formatPht(String(recentRec.getValue('generated_at') || recentRec.getValue('sys_created_on') || ''));
         var rSt = String(recentRec.getValue('status') || '');
         var rPr = String(recentRec.getValue('provenance') || '');
         if (rSt === 'failed') lastObserved = 'Last run failed (' + String(recentRec.getValue('failure_category') || 'provider_error') + ')';
@@ -1148,7 +1196,12 @@ export const imAdminDashboardWidget = SPWidget({
 
     var avgMs = durCount > 0 ? Math.round(totalDur / durCount) : 0;
     var persistedHealth = null;
-    try { persistedHealth = new InternMatchAiClient().getLastHealthCheck(); } catch (_eHc) {}
+    try {
+      persistedHealth = new InternMatchAiClient().getLastHealthCheck();
+      if (persistedHealth && persistedHealth.checked_at) {
+        persistedHealth.checked_at = utils.formatPht(persistedHealth.checked_at);
+      }
+    } catch (_eHc) {}
     return {
       unassignedApps: countRecords('${TABLES.APPLICATION}', 'adviserISEMPTY^state!=withdrawn^state!=rejected'),
       aiEnabled: aiEnabled,
@@ -1216,6 +1269,7 @@ export const imAdminDashboardWidget = SPWidget({
       list.push({
         sys_id: pGr.getUniqueValue(),
         name: String(pGr.getDisplayValue('user') || ''),
+        user_name: String(pGr.getElement('user.user_name') || ''),
         program: String(pGr.getValue('program') || ''),
         year_level: String(pGr.getValue('year_level') || '')
       });
@@ -1291,11 +1345,31 @@ export const imAdminDashboardWidget = SPWidget({
     return { key: st, label: stDisplay || st, pill: 'im-pill-primary' };
   }
 
+  function formatAssignmentMode(m) {
+    if (m === 'automatic') return 'Automatic';
+    if (m === 'manual') return 'Manual';
+    if (m === 'manual_fallback') return 'Manual Assignment Required';
+    return 'Unassigned';
+  }
+
   function listApplicationsData(page, filters) {
     var p = Math.max(1, parseInt(page, 10) || 1);
     var ps = 15;
     var offset = (p - 1) * ps;
     var gr = new GlideRecordSecure('${TABLES.APPLICATION}');
+    if (filters && filters.appPeriod) {
+      gr.addQuery('academic_period', String(filters.appPeriod));
+    }
+    if (filters && filters.appSection) {
+      var secF = String(filters.appSection);
+      if (secF === 'unassigned') gr.addNullQuery('section');
+      else gr.addQuery('section', secF);
+    }
+    if (filters && filters.appAdviser) {
+      var advF = String(filters.appAdviser);
+      if (advF === 'unassigned') gr.addNullQuery('adviser');
+      else gr.addQuery('adviser', advF);
+    }
     if (filters && filters.appState) {
       var af = String(filters.appState);
       if (af === 'active') {
@@ -1329,11 +1403,14 @@ export const imAdminDashboardWidget = SPWidget({
       var stVal = String(gr.getValue('state') || '');
       var stDisp = String(gr.getDisplayValue('state') || '');
       var outVal = String(gr.getValue('placement_outcome') || 'none');
+      var modeVal = String(gr.getValue('assignment_mode') || 'none');
       var eff = computeEffectiveStatus(stVal, stDisp, outVal);
       items.push({
         sys_id: gr.getUniqueValue(),
         number: String(gr.getValue('number') || ''),
         student_name: String(gr.getDisplayValue('student') || ''),
+        section_name: String(gr.getDisplayValue('section') || ''),
+        period_name: String(gr.getDisplayValue('academic_period') || ''),
         placement_title: String(gr.getDisplayValue('placement') || ''),
         state: stVal,
         state_display: stDisp,
@@ -1343,7 +1420,8 @@ export const imAdminDashboardWidget = SPWidget({
         effective_status_display: eff.label,
         effective_pill_class: eff.pill,
         adviser_name: String(gr.getDisplayValue('adviser') || ''),
-        assignment_mode: String(gr.getValue('assignment_mode') || 'none')
+        assignment_mode: modeVal,
+        assignment_mode_display: formatAssignmentMode(modeVal)
       });
     }
     var total = countRecords('${TABLES.APPLICATION}', enc);
@@ -1365,7 +1443,11 @@ export const imAdminDashboardWidget = SPWidget({
 
     if (act === 'runLiveHealthCheck') {
       var aiCli = new InternMatchAiClient();
-      data.liveHealthResult = aiCli.runAdminHealthCheck();
+      var hcRes = aiCli.runAdminHealthCheck();
+      if (hcRes && hcRes.checked_at) {
+        hcRes.checked_at = new InternMatchUtils().formatPht(hcRes.checked_at);
+      }
+      data.liveHealthResult = hcRes;
       return;
     }
     if (act === 'loadTab') {
@@ -1397,9 +1479,13 @@ export const imAdminDashboardWidget = SPWidget({
       } else if (tab === 'applications') {
         var exRes = assignSvc.listExceptionQueue(1, 20);
         var appsObj = listApplicationsData(1, filters);
+        var appPerRes = acadSvc.listPeriods({ page: 1, pageSize: 50 });
+        var appSecRes = acadSvc.listSections('', { page: 1, pageSize: 100 });
         data.tabPayload = appsObj;
         data.tabPayload.exceptions = (exRes.ok && exRes.data) ? exRes.data.items : [];
         data.tabPayload.exceptionTotal = (exRes.ok && exRes.data) ? exRes.data.total : 0;
+        data.tabPayload.periods = (appPerRes.ok && appPerRes.data) ? appPerRes.data.items : [];
+        data.tabPayload.allSections = (appSecRes.ok && appSecRes.data) ? appSecRes.data.items : [];
         data.lookups.advisers = getAdviserLookups();
       }
       return;
@@ -1592,7 +1678,12 @@ export const imAdminDashboardWidget = SPWidget({
     if (act === 'loadAppHistory') {
       var hs = assignSvc.getAssignmentHistory(input.appId);
       if (!hs.ok) { data.actionError = hs.error; return; }
-      data.history = hs.data || [];
+      var hUtils = new InternMatchUtils();
+      var hList = hs.data || [];
+      for (var hi = 0; hi < hList.length; hi++) {
+        if (hList[hi].acted_at) hList[hi].acted_at = hUtils.formatPht(hList[hi].acted_at);
+      }
+      data.history = hList;
       return;
     }
   }
