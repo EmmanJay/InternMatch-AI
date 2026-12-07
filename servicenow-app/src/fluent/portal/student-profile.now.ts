@@ -7,7 +7,7 @@ export const imStudentProfileWidget = SPWidget({
   name: 'InternMatch Student Profile',
   id: 'im-student-profile',
   category: 'custom',
-  description: 'Authenticated student profile form, client/server validation, and PDF resume upload surface.',
+  description: 'Authenticated student profile form, single active PDF resume management, readable AI extraction, and student correction controls.',
   htmlTemplate: `
 <div class="im-wrap">
   <div class="im-hero-banner">
@@ -18,7 +18,7 @@ export const imStudentProfileWidget = SPWidget({
           <span>{{data.periodLabel || 'Academic Period'}}</span>
         </div>
         <h2>My Student Profile &amp; Resume</h2>
-        <p>Complete your academic profile and upload your PDF resume so you are ready for review and placement matching.</p>
+        <p>Maintain your academic profile and a single active PDF resume so you are ready for review and internship matching.</p>
       </div>
       <div class="im-hero-art" aria-hidden="true">
         <svg width="92" height="92" viewBox="0 0 96 96" fill="none">
@@ -38,11 +38,11 @@ export const imStudentProfileWidget = SPWidget({
       </div>
       <div class="im-hero-stat">
         <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
-        <div><div class="im-hero-stat-val im-mono">{{data.attachments.length}}</div><div class="im-hero-stat-lbl">PDF Attachments</div></div>
+        <div><div class="im-hero-stat-val">{{data.activeResume ? 'Active' : 'Missing'}}</div><div class="im-hero-stat-lbl">Active PDF Resume</div></div>
       </div>
       <div class="im-hero-stat">
         <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
-        <div><div class="im-hero-stat-val">{{data.profile.extraction_status_display || 'Not Started'}}</div><div class="im-hero-stat-lbl">AI Extraction</div></div>
+        <div><div class="im-hero-stat-val">{{data.profile.consent_given ? (data.profile.extraction_status_display || 'Not Started') : 'Disabled'}}</div><div class="im-hero-stat-lbl">AI Extraction</div></div>
       </div>
     </div>
   </div>
@@ -58,7 +58,7 @@ export const imStudentProfileWidget = SPWidget({
   </div>
 
   <div class="row" ng-if="data.authorized">
-    <div class="col-md-8">
+    <div class="col-md-7">
       <div class="im-card">
         <div class="im-card-header">
           <h3 class="im-card-title im-title-icon">
@@ -124,7 +124,7 @@ export const imStudentProfileWidget = SPWidget({
                 <div class="form-group">
                   <label for="im-location">Preferred Location</label>
                   <input id="im-location" type="text" class="form-control" ng-model="c.form.preferred_location"
-                         placeholder="e.g. Cebu / Remote" />
+                         placeholder="e.g. Cebu IT Park / Remote" />
                 </div>
               </div>
             </div>
@@ -132,7 +132,7 @@ export const imStudentProfileWidget = SPWidget({
             <div class="im-consent-box">
               <label class="im-consent-label">
                 <input type="checkbox" ng-model="c.form.consent_given" />
-                <span>I consent to automated resume parsing and skill extraction (when AI extraction is enabled).</span>
+                <span>I consent to automated AI résumé parsing and skill extraction. <em>Disclosure:</em> When enabled, your uploaded PDF résumé is transmitted securely to the configured external AI service (Google Gemini) to extract structured qualifications. You can revoke consent at any time; manual profile entry and applications remain fully available without AI extraction.</span>
               </label>
             </div>
 
@@ -145,13 +145,17 @@ export const imStudentProfileWidget = SPWidget({
       </div>
     </div>
 
-    <div class="col-md-4">
+    <div class="col-md-5">
+      <!-- Single Active Resume Card -->
       <div class="im-card">
         <div class="im-card-header">
           <h3 class="im-card-title im-title-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span>Resume &amp; Documents (PDF)</span>
+            <span>Active PDF Resume</span>
           </h3>
+          <span class="im-pill" ng-class="data.activeResume ? 'im-pill-success' : 'im-pill-warning'">
+            {{data.activeResume ? 'Active' : 'Required to Apply'}}
+          </span>
         </div>
         <div class="im-card-body">
           <div class="im-empty" style="padding:18px;" ng-if="!data.profile.sys_id">
@@ -159,57 +163,139 @@ export const imStudentProfileWidget = SPWidget({
             Save your profile first before uploading your PDF resume.
           </div>
           <div ng-if="data.profile.sys_id">
+            <div class="im-att-item" ng-if="data.activeResume" style="margin-bottom:14px;">
+              <div class="im-att-info">
+                <span class="fa fa-file-pdf-o text-danger" aria-hidden="true"></span>
+                <div>
+                  <div class="im-att-name">{{data.activeResume.file_name}}</div>
+                  <div class="im-att-meta">{{data.activeResume.size_display}} &middot; Uploaded {{data.activeResume.sys_created_on}}</div>
+                </div>
+              </div>
+              <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs"
+                      ng-click="c.removeAttachment(data.activeResume)" ng-disabled="c.removingId === data.activeResume.sys_id">
+                {{c.removingId === data.activeResume.sys_id ? 'Removing...' : 'Remove'}}
+              </button>
+            </div>
+            <p class="text-muted small" ng-if="!data.activeResume" style="margin-bottom:12px;">
+              No active PDF résumé uploaded yet. One active PDF résumé is required before submitting internship applications.
+            </p>
+
             <div class="form-group">
-              <label for="im-resume-file">Select PDF Resume (max 5 MB)</label>
+              <label for="im-resume-file">{{data.activeResume ? 'Replace Active PDF Resume (max 5 MB)' : 'Upload PDF Resume (max 5 MB)'}}</label>
               <input id="im-resume-file" type="file" accept=".pdf,application/pdf" class="form-control"
                      onchange="angular.element(this).scope().c.onFileSelected(this)" />
             </div>
             <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="c.uploadResume()" ng-disabled="!c.selectedFile || c.uploading">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span>{{c.uploading ? 'Uploading...' : 'Upload PDF Resume'}}</span>
+              <span>{{c.uploading ? 'Uploading &amp; Processing...' : (data.activeResume ? 'Replace Active Resume' : 'Upload PDF Resume')}}</span>
             </button>
-
-            <hr style="border-color: var(--im-border); margin: 18px 0;" />
-            <h5 style="font-weight:600; margin-bottom:10px;">Uploaded Attachments ({{data.attachments.length}})</h5>
-            <p class="text-muted small" ng-if="data.attachments.length === 0">No resume attachments uploaded yet.</p>
-            <div class="im-att-list" ng-if="data.attachments.length > 0">
-              <div class="im-att-item" ng-repeat="att in data.attachments track by att.sys_id">
-                <div class="im-att-info">
-                  <span class="fa fa-file-pdf-o text-danger" aria-hidden="true"></span>
-                  <div>
-                    <div class="im-att-name">{{::att.file_name}}</div>
-                    <div class="im-att-meta">{{::att.size_bytes}} bytes &middot; {{::att.sys_created_on}}</div>
-                  </div>
-                </div>
-                <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs"
-                        ng-click="c.removeAttachment(att)" ng-disabled="c.removingId === att.sys_id">
-                  {{c.removingId === att.sys_id ? 'Removing...' : 'Remove'}}
-                </button>
-              </div>
-            </div>
+            <p class="small text-muted" style="margin-top:8px;" ng-if="data.retiredResumeCount > 0">
+              {{data.retiredResumeCount}} superseded résumé file(s) retained per institutional audit policy (not used for matching or adviser review).
+            </p>
           </div>
         </div>
       </div>
 
+      <!-- Readable AI Extraction & Student Controls Card -->
       <div class="im-card">
         <div class="im-card-header">
           <h3 class="im-card-title im-title-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>AI Extraction Status</span>
+            <span>Extracted Résumé Qualifications</span>
           </h3>
-          <span class="im-pill im-pill-neutral">{{data.profile.extraction_status_display || data.profile.extraction_status || 'Not Started'}}</span>
+          <span class="im-pill" ng-class="data.profile.consent_given ? (data.profile.extraction_status === 'completed' || data.profile.extraction_status === 'verified' ? 'im-pill-success' : (data.profile.extraction_status === 'failed' ? 'im-pill-danger' : 'im-pill-neutral')) : 'im-pill-neutral'">
+            {{data.profile.consent_given ? (data.profile.extraction_status_display || data.profile.extraction_status || 'Not Started') : 'Consent Disabled'}}
+          </span>
         </div>
         <div class="im-card-body">
-          <p class="small text-muted" ng-if="data.profile.consent_timestamp">Consent recorded: {{::data.profile.consent_timestamp}}</p>
-          <div class="im-alert im-alert-danger" ng-if="data.profile.extraction_status === 'failed' && data.profile.extraction_error" role="alert">
-            <strong>Extraction failed:</strong> {{data.profile.extraction_error}}
+          <div class="im-alert im-alert-warning" ng-if="!data.profile.consent_given" style="margin-bottom:10px;">
+            Automated AI résumé extraction is disabled because consent is not active. Extracted data is excluded from internship matching; your manual profile details remain active.
           </div>
-          <div class="im-extracted-box" ng-if="data.profile.extracted_data_json && data.profile.extraction_status === 'completed'">
-            <strong>Latest AI extraction (review before applying extracted values manually):</strong>
-            <pre class="im-extracted-json im-mono">{{data.profile.extracted_data_json}}</pre>
+          <p class="small text-muted" ng-if="data.profile.consent_given && data.profile.consent_timestamp">
+            Consent recorded: {{data.profile.consent_timestamp}}
+            <span ng-if="data.profile.last_extracted_at"> &middot; Last extracted: {{data.profile.last_extracted_at}}</span>
+          </p>
+          <div class="im-alert im-alert-info" ng-if="data.profile.consent_given && data.profile.extraction_status === 'processing'">
+            Extraction is currently processing your active PDF résumé. Your manual profile remains usable while extraction finishes.
           </div>
-          <p class="small text-muted" style="margin-top:8px;" ng-if="data.profile.consent_given">
-            After you upload a PDF résumé with consent enabled, the IM Extract Student Resume flow runs automatically and updates extraction status on this profile.
+          <div class="im-alert im-alert-danger" ng-if="data.profile.consent_given && data.profile.extraction_status === 'failed' && data.profile.extraction_error" role="alert">
+            <strong>Extraction unavailable:</strong> {{data.profile.extraction_error}} You can still save your profile, generate standard matches, and submit applications.
+          </div>
+
+          <!-- Readable Extracted Data (no raw JSON!) -->
+          <div ng-if="data.profile.consent_given && data.extractedView && data.extractedView.available">
+            <p class="small text-muted" style="margin-bottom:10px;">
+              Extracted from your active résumé and automatically included as supplemental context for matching. Click any extracted chip to exclude or restore it from matching without altering your manual profile.
+            </p>
+
+            <div class="im-ext-section" ng-if="data.extractedView.skills.length > 0">
+              <div class="im-ext-label">Extracted Technical Skills</div>
+              <div class="im-chip-wrap">
+                <button type="button" class="im-chip-toggle"
+                        ng-repeat="sk in data.extractedView.skills track by $index"
+                        ng-class="{'is-excluded': c.isSkillExcluded(sk)}"
+                        ng-click="c.toggleExcludeSkill(sk)"
+                        title="Click to exclude or include in matching">
+                  <span>{{sk}}</span>
+                  <span aria-hidden="true">{{c.isSkillExcluded(sk) ? ' +' : ' &times;'}}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="im-ext-section" ng-if="data.extractedView.interests.length > 0">
+              <div class="im-ext-label">Extracted Career Interests</div>
+              <div class="im-chip-wrap">
+                <button type="button" class="im-chip-toggle"
+                        ng-repeat="it in data.extractedView.interests track by $index"
+                        ng-class="{'is-excluded': c.isInterestExcluded(it)}"
+                        ng-click="c.toggleExcludeInterest(it)"
+                        title="Click to exclude or include in matching">
+                  <span>{{it}}</span>
+                  <span aria-hidden="true">{{c.isInterestExcluded(it) ? ' +' : ' &times;'}}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="im-ext-section" ng-if="data.extractedView.certifications">
+              <div class="im-ext-head">
+                <span class="im-ext-label">Certifications</span>
+                <label class="small" style="font-weight:500; margin:0;"><input type="checkbox" ng-model="c.overrides.hide_certifications" /> Exclude from matching</label>
+              </div>
+              <p class="small" ng-class="{'text-muted': c.overrides.hide_certifications}" style="margin:4px 0 0;">{{data.extractedView.certifications}}</p>
+            </div>
+
+            <div class="im-ext-section" ng-if="data.extractedView.experience_summary">
+              <div class="im-ext-head">
+                <span class="im-ext-label">Experience Summary</span>
+                <label class="small" style="font-weight:500; margin:0;"><input type="checkbox" ng-model="c.overrides.hide_experience" /> Exclude from matching</label>
+              </div>
+              <p class="small" ng-class="{'text-muted': c.overrides.hide_experience}" style="margin:4px 0 0;">{{data.extractedView.experience_summary}}</p>
+            </div>
+
+            <div class="im-ext-section" ng-if="data.extractedView.education_summary">
+              <div class="im-ext-head">
+                <span class="im-ext-label">Education Summary</span>
+                <label class="small" style="font-weight:500; margin:0;"><input type="checkbox" ng-model="c.overrides.hide_education" /> Exclude from matching</label>
+              </div>
+              <p class="small" ng-class="{'text-muted': c.overrides.hide_education}" style="margin:4px 0 0;">{{data.extractedView.education_summary}}</p>
+            </div>
+
+            <div class="im-ext-section" style="margin-top:12px;">
+              <label class="im-ext-label" for="im-custom-ext-skills">Supplemental Skills Adjustment (optional)</label>
+              <input id="im-custom-ext-skills" type="text" class="form-control input-sm" ng-model="c.overrides.custom_skills"
+                     placeholder="Add missing résumé skills, e.g. Docker, TypeScript" />
+            </div>
+
+            <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-click="c.saveExtractionOverrides()" ng-disabled="c.savingOverrides">
+                {{c.savingOverrides ? 'Saving Adjustments...' : 'Save Extraction Adjustments'}}
+              </button>
+              <span class="small text-muted" ng-if="data.extractedView.source">Source: {{data.extractedView.source}}</span>
+            </div>
+          </div>
+
+          <p class="small text-muted" ng-if="data.profile.consent_given && (!data.extractedView || !data.extractedView.available) && data.profile.extraction_status !== 'failed' && data.profile.extraction_status !== 'processing'">
+            Upload a PDF résumé with consent enabled to automatically extract readable skills, interests, experience, and certifications.
           </p>
         </div>
       </div>
@@ -217,21 +303,6 @@ export const imStudentProfileWidget = SPWidget({
   </div>
 </div>`,
   customCss: `
-.im-extracted-box {
-  margin-top: 10px;
-  font-size: 12.5px;
-}
-.im-extracted-json {
-  margin-top: 6px;
-  max-height: 180px;
-  overflow: auto;
-  font-size: 11px;
-  background: var(--im-surface-subtle);
-  border: 1px solid var(--im-border);
-  border-radius: 8px;
-  padding: 8px;
-  white-space: pre-wrap;
-}
 .im-consent-box {
   background: var(--im-surface-subtle);
   border: 1px solid var(--im-border);
@@ -244,11 +315,10 @@ export const imStudentProfileWidget = SPWidget({
   align-items: flex-start;
   gap: 10px;
   font-weight: 500;
-  font-size: 13.5px;
+  font-size: 13px;
   margin: 0;
   cursor: pointer;
 }
-.im-att-list { display: flex; flex-direction: column; gap: 8px; }
 .im-att-item {
   display: flex;
   align-items: center;
@@ -261,10 +331,35 @@ export const imStudentProfileWidget = SPWidget({
 }
 .im-att-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .im-att-name { font-weight: 600; font-size: 13px; word-break: break-word; }
-.im-att-meta { font-size: 11.5px; color: var(--im-text-muted); }`,
+.im-att-meta { font-size: 11.5px; color: var(--im-text-muted); }
+.im-ext-section { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--im-border); }
+.im-ext-section:last-of-type { border-bottom: none; padding-bottom: 0; }
+.im-ext-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.im-ext-label { font-size: 12px; font-weight: 600; color: var(--im-text); margin-bottom: 5px; display: block; }
+.im-chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.im-chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #99f6e4;
+  background: var(--im-primary-soft);
+  color: var(--im-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.im-chip-toggle.is-excluded {
+  border-color: var(--im-border-strong);
+  background: var(--im-surface-subtle);
+  color: var(--im-text-muted);
+  text-decoration: line-through;
+}`,
   clientScript: `api.controller = function($scope) {
   var c = this;
   c.saving = false;
+  c.savingOverrides = false;
   c.uploading = false;
   c.removingId = '';
   c.validationError = '';
@@ -283,8 +378,39 @@ export const imStudentProfileWidget = SPWidget({
       availability: p.availability || '',
       consent_given: p.consent_given === true || p.consent_given === 'true' || p.consent_given === '1'
     };
+    var ov = c.data.extractedOverrides || {};
+    c.overrides = {
+      excluded_skills: angular.isArray(ov.excluded_skills) ? ov.excluded_skills.slice() : [],
+      excluded_interests: angular.isArray(ov.excluded_interests) ? ov.excluded_interests.slice() : [],
+      custom_skills: ov.custom_skills || '',
+      custom_interests: ov.custom_interests || '',
+      hide_experience: Boolean(ov.hide_experience),
+      hide_education: Boolean(ov.hide_education),
+      hide_certifications: Boolean(ov.hide_certifications)
+    };
   }
   syncForm();
+
+  c.isSkillExcluded = function(sk) {
+    var low = String(sk || '').trim().toLowerCase();
+    return (c.overrides.excluded_skills || []).indexOf(low) !== -1;
+  };
+  c.toggleExcludeSkill = function(sk) {
+    var low = String(sk || '').trim().toLowerCase();
+    var idx = c.overrides.excluded_skills.indexOf(low);
+    if (idx === -1) c.overrides.excluded_skills.push(low);
+    else c.overrides.excluded_skills.splice(idx, 1);
+  };
+  c.isInterestExcluded = function(it) {
+    var low = String(it || '').trim().toLowerCase();
+    return (c.overrides.excluded_interests || []).indexOf(low) !== -1;
+  };
+  c.toggleExcludeInterest = function(it) {
+    var low = String(it || '').trim().toLowerCase();
+    var idx = c.overrides.excluded_interests.indexOf(low);
+    if (idx === -1) c.overrides.excluded_interests.push(low);
+    else c.overrides.excluded_interests.splice(idx, 1);
+  };
 
   $scope.$watch(function() { return c.form && c.form.program; }, function(val) {
     var v = String(val || '').toLowerCase();
@@ -347,6 +473,29 @@ export const imStudentProfileWidget = SPWidget({
     });
   };
 
+  c.saveExtractionOverrides = function() {
+    c.validationError = '';
+    c.successMsg = '';
+    c.data.errorMsg = '';
+    c.savingOverrides = true;
+    c.server.get({
+      action: 'saveExtractionOverrides',
+      overrides: c.overrides
+    }).then(function(resp) {
+      c.savingOverrides = false;
+      if (resp && resp.data) {
+        c.data = resp.data;
+        if (!c.data.errorMsg) {
+          syncForm();
+          c.successMsg = c.data.successMsg || 'Extraction adjustments saved and matches refreshed.';
+        }
+      }
+    }, function() {
+      c.savingOverrides = false;
+      c.data.errorMsg = 'Network error while saving extraction adjustments.';
+    });
+  };
+
   c.onFileSelected = function(inputEl) {
     c.validationError = '';
     c.successMsg = '';
@@ -402,7 +551,10 @@ export const imStudentProfileWidget = SPWidget({
           c.validationError = '';
           if (!c.data.errorMsg) {
             c.selectedFile = null;
-            c.successMsg = c.data.successMsg || 'Resume PDF uploaded and linked to your profile.';
+            var el = document.getElementById('im-resume-file');
+            if (el) el.value = '';
+            syncForm();
+            c.successMsg = c.data.successMsg || 'Active PDF resume updated.';
           }
         }
       }, function() {
@@ -427,7 +579,8 @@ export const imStudentProfileWidget = SPWidget({
         c.data = resp.data;
         c.validationError = '';
         if (!c.data.errorMsg) {
-          c.successMsg = c.data.successMsg || 'Attachment removed.';
+          syncForm();
+          c.successMsg = c.data.successMsg || 'Active resume removed.';
         }
       }
     }, function() {
@@ -438,6 +591,7 @@ export const imStudentProfileWidget = SPWidget({
 };`,
   serverScript: `(function() {
   var uid = gs.getUserID();
+  var TRUSTED_PROFILE_KEY = 'im_profile_trusted_write';
   function hasExplicitRole(userId, roleName) {
     var rGr = new GlideRecord('sys_user_has_role');
     rGr.addQuery('user', userId);
@@ -451,6 +605,10 @@ export const imStudentProfileWidget = SPWidget({
   data.authorized = isStudent;
   data.profile = {};
   data.attachments = [];
+  data.activeResume = null;
+  data.retiredResumeCount = 0;
+  data.extractedView = { available: false };
+  data.extractedOverrides = {};
   data.enrollment = { enrolled: false };
   data.periodLabel = 'Academic Period';
   data.errorMsg = '';
@@ -469,14 +627,50 @@ export const imStudentProfileWidget = SPWidget({
     return;
   }
 
+  function trustedUpdateProfileFields(profileSysId, fieldsObj) {
+    var pGr = new GlideRecord('${TABLES.PROFILE}');
+    if (!pGr.get(String(profileSysId))) return false;
+    var ks = Object.keys(fieldsObj || {});
+    for (var i = 0; i < ks.length; i++) pGr.setValue(ks[i], fieldsObj[ks[i]]);
+    var sess = gs.getSession();
+    if (sess) sess.putClientData(TRUSTED_PROFILE_KEY, 'authorized:' + String(profileSysId));
+    try {
+      return Boolean(pGr.update());
+    } finally {
+      try { if (sess) sess.putClientData(TRUSTED_PROFILE_KEY, ''); } catch (_e) {}
+    }
+  }
+
+  function formatBytes(n) {
+    var num = parseInt(String(n || '0'), 10) || 0;
+    if (num >= 1024 * 1024) return (Math.round((num / (1024 * 1024)) * 10) / 10) + ' MB';
+    if (num >= 1024) return Math.round(num / 1024) + ' KB';
+    return num + ' B';
+  }
+
+  function splitCsvDisplay(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return [];
+    var parts = s.split(/[,;\\n]+/);
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < parts.length; i++) {
+      var item = String(parts[i] || '').trim();
+      var low = item.toLowerCase();
+      if (item && !seen[low]) {
+        seen[low] = true;
+        out.push(item);
+      }
+    }
+    return out;
+  }
+
   function loadOwnProfile() {
     var gr = new GlideRecordSecure('${TABLES.PROFILE}');
     gr.addQuery('user', uid);
     gr.setLimit(1);
     gr.query();
-    if (!gr.next()) {
-      return null;
-    }
+    if (!gr.next()) return null;
     return gr;
   }
 
@@ -484,10 +678,50 @@ export const imStudentProfileWidget = SPWidget({
     if (!gr) {
       data.profile = {};
       data.attachments = [];
+      data.activeResume = null;
+      data.retiredResumeCount = 0;
+      data.extractedView = { available: false };
+      data.extractedOverrides = {};
       return;
     }
+    var profId = gr.getUniqueValue();
+    var consentGiven = gr.getValue('consent_given') == '1' || gr.getValue('consent_given') === 'true';
+    var extStatus = String(gr.getValue('extraction_status') || '');
+    var activeAttId = String(gr.getValue('active_resume_attachment') || '');
+    var extAttId = String(gr.getValue('extracted_attachment_id') || '');
+
+    var attGr = new GlideRecord('sys_attachment');
+    attGr.addQuery('table_name', '${TABLES.PROFILE}');
+    attGr.addQuery('table_sys_id', profId);
+    attGr.orderByDesc('sys_created_on');
+    attGr.query();
+    var allAtts = [];
+    var activeRow = null;
+    while (attGr.next()) {
+      var row = {
+        sys_id: attGr.getUniqueValue(),
+        file_name: String(attGr.getValue('file_name') || ''),
+        size_bytes: String(attGr.getValue('size_bytes') || '0'),
+        size_display: formatBytes(attGr.getValue('size_bytes')),
+        sys_created_on: String(attGr.getDisplayValue('sys_created_on') || '')
+      };
+      allAtts.push(row);
+      if (activeAttId && row.sys_id === activeAttId) {
+        activeRow = row;
+      }
+    }
+    // Safe legacy migration: if no active_resume_attachment set yet, use newest PDF attachment
+    if (!activeRow && allAtts.length > 0) {
+      activeRow = allAtts[0];
+      activeAttId = activeRow.sys_id;
+    }
+
+    data.activeResume = activeRow;
+    data.attachments = activeRow ? [activeRow] : [];
+    data.retiredResumeCount = activeRow ? Math.max(0, allAtts.length - 1) : allAtts.length;
+
     data.profile = {
-      sys_id: gr.getUniqueValue(),
+      sys_id: profId,
       program: String(gr.getValue('program') || ''),
       year_level: String(gr.getValue('year_level') || ''),
       skills: String(gr.getValue('skills') || ''),
@@ -497,33 +731,45 @@ export const imStudentProfileWidget = SPWidget({
       availability: String(gr.getValue('availability') || ''),
       profile_status: String(gr.getValue('profile_status') || ''),
       profile_status_display: String(gr.getDisplayValue('profile_status') || ''),
-      consent_given: gr.getValue('consent_given') == '1' || gr.getValue('consent_given') === 'true',
+      consent_given: consentGiven,
       consent_timestamp: String(gr.getDisplayValue('consent_timestamp') || ''),
-      extraction_status: String(gr.getValue('extraction_status') || ''),
+      extraction_status: extStatus,
       extraction_status_display: String(gr.getDisplayValue('extraction_status') || ''),
-      extracted_data_json: String(gr.getValue('extracted_data_json') || ''),
+      last_extracted_at: String(gr.getDisplayValue('last_extracted_at') || ''),
       extraction_error: String(gr.getValue('extraction_error') || '')
     };
 
-    var attGr = new GlideRecord('sys_attachment');
-    attGr.addQuery('table_name', '${TABLES.PROFILE}');
-    attGr.addQuery('table_sys_id', gr.getUniqueValue());
-    attGr.orderByDesc('sys_created_on');
-    attGr.query();
-    var list = [];
-    while (attGr.next()) {
-      list.push({
-        sys_id: attGr.getUniqueValue(),
-        file_name: String(attGr.getValue('file_name') || ''),
-        size_bytes: String(attGr.getValue('size_bytes') || '0'),
-        sys_created_on: String(attGr.getDisplayValue('sys_created_on') || '')
-      });
+    // Parse readable extracted view (keep raw JSON internal, never expose raw JSON to UI)
+    var extView = { available: false, skills: [], interests: [], certifications: '', experience_summary: '', education_summary: '', source: '' };
+    var attMatches = !activeAttId || !extAttId || activeAttId === extAttId;
+    if (consentGiven && (extStatus === 'completed' || extStatus === 'verified') && attMatches) {
+      try {
+        var parsed = JSON.parse(String(gr.getValue('extracted_data_json') || '{}'));
+        if (parsed && typeof parsed === 'object') {
+          extView.skills = splitCsvDisplay(parsed.skills);
+          extView.interests = splitCsvDisplay(parsed.interests);
+          extView.certifications = String(parsed.certifications || '').trim();
+          extView.experience_summary = String(parsed.experience_summary || '').trim();
+          extView.education_summary = String(parsed.education_summary || '').trim();
+          extView.source = parsed.source === 'gemini' ? 'Gemini AI' : String(parsed.source || '');
+          extView.available = Boolean(
+            extView.skills.length || extView.interests.length || extView.certifications || extView.experience_summary || extView.education_summary
+          );
+        }
+      } catch (_eParse) {}
     }
-    data.attachments = list;
+    data.extractedView = extView;
+
+    var ovObj = {};
+    try {
+      ovObj = JSON.parse(String(gr.getValue('extracted_overrides_json') || '{}')) || {};
+    } catch (_eOv) {}
+    data.extractedOverrides = ovObj;
+
     data.enrollment = { enrolled: false };
     try {
       var enrSvc = new InternMatchEnrollmentService();
-      var enrRes = enrSvc.getActiveEnrollmentForStudent(gr.getUniqueValue());
+      var enrRes = enrSvc.getActiveEnrollmentForStudent(profId);
       if (enrRes && enrRes.ok && enrRes.data) {
         var advName = '';
         if (enrRes.data.section) {
@@ -550,7 +796,10 @@ export const imStudentProfileWidget = SPWidget({
     var yearLevel = parseInt(f.year_level, 10);
     var skills = String(f.skills || '').trim();
     var interests = String(f.interests || '').trim();
+    var prefInd = String(f.preferred_industry || '').trim();
+    var prefLoc = String(f.preferred_location || '').trim();
     var availability = String(f.availability || '').trim();
+    var consentBool = Boolean(f.consent_given);
 
     if (!program || isNaN(yearLevel) || yearLevel < 1 || yearLevel > 6 || !skills || !interests || !availability) {
       data.errorMsg = 'All required fields (Program, Year Level 1-6, Skills, Interests, Availability) must be valid.';
@@ -560,11 +809,14 @@ export const imStudentProfileWidget = SPWidget({
 
     var gr = loadOwnProfile();
     var isNew = false;
+    var meaningfulChange = false;
+    var consentChanged = false;
     if (!gr) {
       gr = new GlideRecordSecure('${TABLES.PROFILE}');
       gr.initialize();
       gr.setValue('user', uid);
       isNew = true;
+      meaningfulChange = true;
     } else {
       try {
         var lockSvc = new InternMatchEnrollmentService();
@@ -574,6 +826,17 @@ export const imStudentProfileWidget = SPWidget({
           yearLevel = parseInt(String(gr.getValue('year_level') || yearLevel), 10);
         }
       } catch (e3) {}
+      var prevConsent = gr.getValue('consent_given') == '1' || gr.getValue('consent_given') === 'true';
+      consentChanged = prevConsent !== consentBool;
+      meaningfulChange =
+        consentChanged ||
+        String(gr.getValue('program') || '') !== program ||
+        String(gr.getValue('year_level') || '') !== String(yearLevel) ||
+        String(gr.getValue('skills') || '') !== skills ||
+        String(gr.getValue('interests') || '') !== interests ||
+        String(gr.getValue('preferred_industry') || '') !== prefInd ||
+        String(gr.getValue('preferred_location') || '') !== prefLoc ||
+        String(gr.getValue('availability') || '') !== availability;
     }
 
     if (isNew ? !gr.canCreate() : !gr.canWrite()) {
@@ -586,16 +849,58 @@ export const imStudentProfileWidget = SPWidget({
     gr.setValue('year_level', yearLevel);
     gr.setValue('skills', skills);
     gr.setValue('interests', interests);
-    gr.setValue('preferred_industry', String(f.preferred_industry || '').trim());
-    gr.setValue('preferred_location', String(f.preferred_location || '').trim());
+    gr.setValue('preferred_industry', prefInd);
+    gr.setValue('preferred_location', prefLoc);
     gr.setValue('availability', availability);
-    gr.setValue('consent_given', f.consent_given ? true : false);
+    gr.setValue('consent_given', consentBool);
 
     var savedId = isNew ? gr.insert() : gr.update();
     if (!savedId) {
       data.errorMsg = 'Profile save was rejected by server validation.';
     } else {
-      data.successMsg = 'Profile saved and validated.';
+      var targetProfId = isNew ? String(savedId) : gr.getUniqueValue();
+      if (meaningfulChange) {
+        try {
+          var matchSvc = new InternMatchMatchingService();
+          // Coalesced auto-refresh: skips if input fingerprint unchanged; deterministic fallback if AI disabled/revoked
+          matchSvc.generateRecommendations(targetProfId, { auto: true, skipGemini: !consentBool && consentChanged });
+          data.successMsg = 'Profile saved and internship recommendations updated.';
+        } catch (_mErr) {
+          data.successMsg = 'Profile saved and validated.';
+        }
+      } else {
+        data.successMsg = 'Profile saved (no changes detected; recommendations unchanged).';
+      }
+    }
+    populateResponse(loadOwnProfile());
+    return;
+  }
+
+  if (input && input.action === 'saveExtractionOverrides' && input.overrides) {
+    var ovProf = loadOwnProfile();
+    if (!ovProf || !ovProf.canWrite() || String(ovProf.getValue('user') || '') !== String(uid)) {
+      data.errorMsg = 'Profile not found or you do not have permission to update extraction adjustments.';
+      populateResponse(ovProf);
+      return;
+    }
+    var rawOv = input.overrides || {};
+    var cleanOv = {
+      excluded_skills: Array.isArray(rawOv.excluded_skills) ? rawOv.excluded_skills.slice(0, 50) : [],
+      excluded_interests: Array.isArray(rawOv.excluded_interests) ? rawOv.excluded_interests.slice(0, 50) : [],
+      custom_skills: String(rawOv.custom_skills || '').trim().substring(0, 500),
+      custom_interests: String(rawOv.custom_interests || '').trim().substring(0, 500),
+      hide_experience: Boolean(rawOv.hide_experience),
+      hide_education: Boolean(rawOv.hide_education),
+      hide_certifications: Boolean(rawOv.hide_certifications)
+    };
+    ovProf.setValue('extracted_overrides_json', JSON.stringify(cleanOv));
+    if (!ovProf.update()) {
+      data.errorMsg = 'Unable to save extraction adjustments.';
+    } else {
+      try {
+        new InternMatchMatchingService().generateRecommendations(ovProf.getUniqueValue(), { auto: true });
+      } catch (_ovMatchErr) {}
+      data.successMsg = 'Extraction adjustments saved and internship matches updated.';
     }
     populateResponse(loadOwnProfile());
     return;
@@ -615,30 +920,26 @@ export const imStudentProfileWidget = SPWidget({
     var b64 = String(input.base64Data || '').replace(/\\s+/g, '');
 
     if (!fileName || fileName.indexOf('..') !== -1 || fileName.toLowerCase().slice(-4) !== '.pdf') {
-      data.errorMsg = 'Invalid file name: only PDF (.pdf) resume files are permitted.';
+      data.errorMsg = 'Invalid file name: only PDF (.pdf) resume files are permitted. Your previous active résumé was preserved.';
       populateResponse(profGr);
       return;
     }
     if (!b64 || b64.length < 8 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
-      data.errorMsg = 'Upload rejected: empty or malformed base64 file payload.';
+      data.errorMsg = 'Upload rejected: empty or malformed base64 file payload. Your previous active résumé was preserved.';
       populateResponse(profGr);
       return;
     }
 
     var padding = b64.slice(-2) === '==' ? 2 : (b64.slice(-1) === '=' ? 1 : 0);
     var byteLen = (b64.length * 3) / 4 - padding;
-    if (byteLen <= 0) {
-      data.errorMsg = 'Upload rejected: resume file is empty.';
-      populateResponse(profGr);
-      return;
-    }
-    if (byteLen > MAX_BYTES) {
-      data.errorMsg = 'Upload rejected: resume file exceeds the 5 MB server-side size limit.';
+    if (byteLen <= 0 || byteLen > MAX_BYTES) {
+      data.errorMsg = byteLen <= 0
+        ? 'Upload rejected: resume file is empty. Your previous active résumé was preserved.'
+        : 'Upload rejected: resume file exceeds the 5 MB server-side size limit. Your previous active résumé was preserved.';
       populateResponse(profGr);
       return;
     }
 
-    // Pure scoped base64 header check for PDF magic signature (%PDF- = 0x25 0x50 0x44 0x46 0x2D)
     function decodePrefixBytes(b64Str, count) {
       var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
       var out = [];
@@ -658,25 +959,54 @@ export const imStudentProfileWidget = SPWidget({
     var hdr = decodePrefixBytes(b64.substring(0, 12), 5);
     var isPdfSig = hdr.length >= 5 && hdr[0] === 37 && hdr[1] === 80 && hdr[2] === 68 && hdr[3] === 70 && hdr[4] === 45;
     if (!isPdfSig) {
-      data.errorMsg = 'Upload rejected: file content does not begin with a valid PDF (%PDF-) header signature.';
+      data.errorMsg = 'Upload rejected: file content does not begin with a valid PDF (%PDF-) header signature. Your previous active résumé was preserved.';
       populateResponse(profGr);
       return;
     }
 
+    // Stage new attachment first; only activate if write succeeds (prior active resume preserved on failure)
     var gsa = new GlideSysAttachment();
     var attId = '';
     if (typeof gsa.writeBase64 === 'function') {
-      attId = gsa.writeBase64(profGr, fileName, 'application/pdf', b64);
+      attId = String(gsa.writeBase64(profGr, fileName, 'application/pdf', b64) || '');
     } else {
       var bytes = GlideStringUtil.base64DecodeAsBytes(b64);
-      attId = gsa.write(profGr, fileName, 'application/pdf', bytes);
+      attId = String(gsa.write(profGr, fileName, 'application/pdf', bytes) || '');
     }
     if (!attId) {
-      data.errorMsg = 'Failed to store PDF attachment on your profile.';
-    } else {
-      data.successMsg = 'PDF resume uploaded and linked to your profile.';
+      data.errorMsg = 'Failed to store PDF attachment. Your previous active résumé was preserved.';
+      populateResponse(profGr);
+      return;
     }
-    populateResponse(profGr);
+
+    // Activate new resume & invalidate stale extraction/cache (superseded files retained per retention policy)
+    var pId = profGr.getUniqueValue();
+    trustedUpdateProfileFields(pId, {
+      active_resume_attachment: attId,
+      extraction_status: 'not_started',
+      extraction_error: '',
+      extracted_attachment_id: '',
+      semantic_cache_json: '',
+      latest_match_status: 'stale'
+    });
+
+    var hasConsent = profGr.getValue('consent_given') == '1' || profGr.getValue('consent_given') === 'true';
+    if (hasConsent) {
+      try {
+        var docProc = new InternMatchDocumentProcessor();
+        var extRes = docProc.processResume(pId, attId);
+        if (extRes && extRes.success) {
+          data.successMsg = 'Active PDF résumé updated, qualifications extracted, and internship recommendations refreshed.';
+        } else {
+          data.successMsg = 'Active PDF résumé uploaded. Automatic extraction was unavailable, so your manual profile remains active.';
+        }
+      } catch (_exErr) {
+        data.successMsg = 'Active PDF résumé uploaded. Extraction will be retried later.';
+      }
+    } else {
+      data.successMsg = 'Active PDF résumé uploaded (AI extraction is disabled without consent).';
+    }
+    populateResponse(loadOwnProfile());
     return;
   }
 
@@ -697,8 +1027,21 @@ export const imStudentProfileWidget = SPWidget({
       return;
     }
     new GlideSysAttachment().deleteAttachment(targetAttId);
-    data.successMsg = 'Attachment removed from your profile.';
-    populateResponse(ownerProf);
+    var ownPid = ownerProf.getUniqueValue();
+    trustedUpdateProfileFields(ownPid, {
+      active_resume_attachment: '',
+      extraction_status: 'not_started',
+      extraction_error: '',
+      extracted_attachment_id: '',
+      extracted_data_json: '',
+      semantic_cache_json: '',
+      latest_match_status: 'stale'
+    });
+    try {
+      new InternMatchMatchingService().generateRecommendations(ownPid, { auto: true, skipGemini: true });
+    } catch (_rmErr) {}
+    data.successMsg = 'Active résumé removed and extracted qualifications cleared. Upload a new PDF résumé before applying.';
+    populateResponse(loadOwnProfile());
     return;
   }
 

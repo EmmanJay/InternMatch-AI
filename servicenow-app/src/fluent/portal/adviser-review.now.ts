@@ -34,97 +34,6 @@ export const imAdviserReviewWidget = SPWidget({
         <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
         <div><div class="im-hero-stat-val im-mono">{{data.totalAssigned || 0}}</div><div class="im-hero-stat-lbl">Assigned Applications</div></div>
       </div>
-      <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="(app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved') && app.placement_outcome === 'none'">
-        <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('approve', app)">Approve</button>
-        <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || (app.state === 'approved' && app.placement_outcome === 'none')"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('requestInfo', app)">Request Info</button>
-        <button type="button" class="im-btn im-btn-danger im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information'"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('reject', app)">Reject</button>
-        <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
-        <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('markNotPlaced', app)">Mark Not Placed</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="im-modal-backdrop" ng-if="c.modal.open" role="dialog" aria-modal="true">
-    <div class="im-modal">
-      <div class="im-modal-head">
-        <h4>{{c.modal.title}}</h4>
-        <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.closeModal()">Close</button>
-      </div>
-      <div class="im-modal-body">
-        <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
-        <div ng-if="c.modal.mode === 'approve'">
-          <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
-          <p class="small text-muted"><em>Approving records institutional endorsement and requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
-          <div class="form-group">
-            <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
-            <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'requestInfo'">
-          <p class="small text-muted">Request additional information or corrections for <strong class="im-mono">{{c.modal.app.number}}</strong>.</p>
-          <div class="form-group">
-            <label for="im-adv-req-notes">Required Notes for Student <span class="text-danger">*</span></label>
-            <textarea id="im-adv-req-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Specify what the student needs to provide..."></textarea>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'reject'">
-          <p class="small text-muted">Reject application <strong class="im-mono">{{c.modal.app.number}}</strong>. A rejection reason is required.</p>
-          <div class="form-group">
-            <label for="im-adv-rej-reason">Rejection Reason <span class="text-danger">*</span></label>
-            <textarea id="im-adv-rej-reason" rows="3" class="form-control" ng-model="c.modal.reason" placeholder="Enter clear rejection reason..."></textarea>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'confirmPlacement'">
-          <p class="small text-muted">Confirm placement for <strong class="im-mono">{{c.modal.app.number}}</strong>. Both host acceptance and institutional verification are required.</p>
-          <div class="checkbox">
-            <label><input type="checkbox" ng-model="c.modal.host_accepted" /> Host organization acceptance received</label>
-          </div>
-          <div class="checkbox">
-            <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'markNotPlaced'">
-          <p class="small text-muted">Mark application <strong class="im-mono">{{c.modal.app.number}}</strong> as Not Placed. Provide a clear reason (e.g., host company did not extend an offer or opportunity closed).</p>
-          <div class="form-group">
-            <label for="im-adv-np-reason">Reason <span class="text-danger">*</span></label>
-            <textarea id="im-adv-np-reason" rows="3" class="form-control" ng-model="c.modal.reason" placeholder="Explain why the placement did not proceed..."></textarea>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'history'">
-          <p class="small text-muted">Assignment audit history for <strong class="im-mono">{{c.modal.app.number}}</strong>:</p>
-          <div class="small text-muted" ng-if="c.modal.loading">Loading history...</div>
-          <div class="small text-muted" ng-if="!c.modal.loading && (!c.modal.history || c.modal.history.length === 0)">No assignment history entries found.</div>
-          <ul class="list-unstyled small" ng-if="!c.modal.loading && c.modal.history && c.modal.history.length > 0">
-            <li ng-repeat="h in c.modal.history" style="padding:8px; border:1px solid var(--im-border); border-radius:6px; margin-bottom:6px;">
-              <strong>{{h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
-              <span ng-if="h.previous_adviser_name">From: {{h.previous_adviser_name}} &rarr; </span>To: {{h.new_adviser_name || 'Unassigned'}}<br/>
-              <span class="text-muted" ng-if="h.reason">Reason: {{h.reason}}</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div class="im-modal-foot">
-        <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="c.closeModal()">Cancel</button>
-        <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-if="c.modal.mode !== 'history'" ng-disabled="c.modal.submitting" ng-click="c.submitModal()">
-          {{c.modal.submitting ? 'Saving...' : 'Confirm'}}
-        </button>
-      </div>
     </div>
   </div>
 
@@ -160,97 +69,6 @@ export const imAdviserReviewWidget = SPWidget({
         </select>
         <span class="im-pill im-pill-neutral im-mono">{{data.pagination ? data.pagination.totalItems : data.applications.length}} matching</span>
       </div>
-      <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;"
-           ng-if="(app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information' || app.state === 'approved') && app.placement_outcome === 'none'">
-        <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review'"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('approve', app)">Approve</button>
-        <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || (app.state === 'approved' && app.placement_outcome === 'none')"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('requestInfo', app)">Request Info</button>
-        <button type="button" class="im-btn im-btn-danger im-btn-xs"
-                ng-if="app.state === 'submitted' || app.state === 'under_adviser_review' || app.state === 'awaiting_information'"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('reject', app)">Reject</button>
-        <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('confirmPlacement', app)">Confirm Placement</button>
-        <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                ng-if="app.state === 'approved' && app.placement_outcome === 'none'"
-                ng-disabled="c.busyId === app.sys_id"
-                ng-click="c.openActionModal('markNotPlaced', app)">Mark Not Placed</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="im-modal-backdrop" ng-if="c.modal.open" role="dialog" aria-modal="true">
-    <div class="im-modal">
-      <div class="im-modal-head">
-        <h4>{{c.modal.title}}</h4>
-        <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.closeModal()">Close</button>
-      </div>
-      <div class="im-modal-body">
-        <div class="im-alert im-alert-danger" ng-if="c.modal.error">{{c.modal.error}}</div>
-        <div ng-if="c.modal.mode === 'approve'">
-          <p class="small text-muted">Approve application <strong class="im-mono">{{c.modal.app.number}}</strong> for {{c.modal.app.student_name}}?</p>
-          <p class="small text-muted"><em>Approving records institutional endorsement and requires all mandatory requirements (including supporting document attachments) to be verified.</em></p>
-          <div class="form-group">
-            <label for="im-adv-approve-notes">Adviser Notes (optional)</label>
-            <textarea id="im-adv-approve-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Optional review comments..."></textarea>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'requestInfo'">
-          <p class="small text-muted">Request additional information or corrections for <strong class="im-mono">{{c.modal.app.number}}</strong>.</p>
-          <div class="form-group">
-            <label for="im-adv-req-notes">Required Notes for Student <span class="text-danger">*</span></label>
-            <textarea id="im-adv-req-notes" rows="3" class="form-control" ng-model="c.modal.notes" placeholder="Specify what the student needs to provide..."></textarea>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'reject'">
-          <p class="small text-muted">Reject application <strong class="im-mono">{{c.modal.app.number}}</strong>. A rejection reason is required.</p>
-          <div class="form-group">
-            <label for="im-adv-rej-reason">Rejection Reason <span class="text-danger">*</span></label>
-            <textarea id="im-adv-rej-reason" rows="3" class="form-control" ng-model="c.modal.reason" placeholder="Enter clear rejection reason..."></textarea>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'confirmPlacement'">
-          <p class="small text-muted">Confirm placement for <strong class="im-mono">{{c.modal.app.number}}</strong>. Both host acceptance and institutional verification are required.</p>
-          <div class="checkbox">
-            <label><input type="checkbox" ng-model="c.modal.host_accepted" /> Host organization acceptance received</label>
-          </div>
-          <div class="checkbox">
-            <label><input type="checkbox" ng-model="c.modal.institutional_verified" /> Institutional placement requirements verified</label>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'markNotPlaced'">
-          <p class="small text-muted">Mark application <strong class="im-mono">{{c.modal.app.number}}</strong> as Not Placed. Provide a clear reason (e.g., host company did not extend an offer or opportunity closed).</p>
-          <div class="form-group">
-            <label for="im-adv-np-reason">Reason <span class="text-danger">*</span></label>
-            <textarea id="im-adv-np-reason" rows="3" class="form-control" ng-model="c.modal.reason" placeholder="Explain why the placement did not proceed..."></textarea>
-          </div>
-        </div>
-        <div ng-if="c.modal.mode === 'history'">
-          <p class="small text-muted">Assignment audit history for <strong class="im-mono">{{c.modal.app.number}}</strong>:</p>
-          <div class="small text-muted" ng-if="c.modal.loading">Loading history...</div>
-          <div class="small text-muted" ng-if="!c.modal.loading && (!c.modal.history || c.modal.history.length === 0)">No assignment history entries found.</div>
-          <ul class="list-unstyled small" ng-if="!c.modal.loading && c.modal.history && c.modal.history.length > 0">
-            <li ng-repeat="h in c.modal.history" style="padding:8px; border:1px solid var(--im-border); border-radius:6px; margin-bottom:6px;">
-              <strong>{{h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
-              <span ng-if="h.previous_adviser_name">From: {{h.previous_adviser_name}} &rarr; </span>To: {{h.new_adviser_name || 'Unassigned'}}<br/>
-              <span class="text-muted" ng-if="h.reason">Reason: {{h.reason}}</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div class="im-modal-foot">
-        <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="c.closeModal()">Cancel</button>
-        <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-if="c.modal.mode !== 'history'" ng-disabled="c.modal.submitting" ng-click="c.submitModal()">
-          {{c.modal.submitting ? 'Saving...' : 'Confirm'}}
-        </button>
-      </div>
     </div>
   </div>
 
@@ -265,14 +83,15 @@ export const imAdviserReviewWidget = SPWidget({
     <div class="im-card-header">
       <h3 class="im-card-title im-title-icon">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span class="im-mono">{{::app.number}}</span>
-        <span>&mdash; {{::app.student_name}} <span class="text-muted" style="font-weight:400;">({{::app.placement_title}})</span></span>
+        <span>{{::app.student_name}} &mdash; <span style="font-weight:500;">{{::app.placement_title}}</span></span>
+        <span class="im-mono small text-muted" style="font-weight:400;">({{::app.number}})</span>
       </h3>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <span class="im-pill" ng-class="app.effective_pill_class">{{::app.effective_status_display}}</span>
+        <a class="im-btn im-btn-primary im-btn-xs" ng-href="?id=im_app_review&amp;app_id={{::app.sys_id}}">Review Application</a>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.openHistory(app)">History</button>
         <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.toggleDetails(app)">
-          {{app._expanded ? 'Hide Evidence' : 'View Evidence (' + (app.evidence_count || 0) + ')'}}
+          {{app._expanded ? 'Hide Evidence' : 'Evidence (' + (app.evidence_count || 0) + ')'}}
         </button>
       </div>
     </div>

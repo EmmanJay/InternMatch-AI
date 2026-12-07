@@ -91,7 +91,15 @@ export const imAdminDashboardWidget = SPWidget({
         <div class="im-card" style="margin-bottom:0;">
           <div class="im-card-header">
             <h3 class="im-card-title">Operational &amp; AI Diagnostics</h3>
-            <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-if="data.diagnostics.unassignedApps > 0" ng-click="c.switchTab('applications')">Open Exception Queue</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-if="data.diagnostics.unassignedApps > 0" ng-click="c.switchTab('applications')">Open Exception Queue</button>
+              <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-click="c.runLiveHealthCheck()" ng-disabled="c.checkingHealth">
+                {{c.checkingHealth ? 'Checking...' : 'Run Live Health Check'}}
+              </button>
+            </div>
+          </div>
+          <div class="im-alert" style="margin:10px 16px 0;" ng-if="c.liveHealthResult" ng-class="c.liveHealthResult.ok ? 'im-alert-success' : 'im-alert-danger'">
+            <strong>Live Provider Check ({{c.liveHealthResult.model}}):</strong> {{c.liveHealthResult.message}} ({{c.liveHealthResult.duration_ms}} ms)
           </div>
           <table class="im-table">
             <tbody>
@@ -100,17 +108,37 @@ export const imAdminDashboardWidget = SPWidget({
                 <td class="text-right"><span class="im-pill im-pill-warning im-mono">{{data.diagnostics.unassignedApps}}</span></td>
               </tr>
               <tr>
-                <td>Profile Extraction Failures</td>
-                <td class="text-right"><span class="im-pill im-pill-danger im-mono">{{data.diagnostics.extractionFailures}}</span></td>
+                <td>Configured AI Provider / Model</td>
+                <td class="text-right"><span class="im-pill" ng-class="data.diagnostics.aiEnabled ? 'im-pill-success' : 'im-pill-warning'">{{data.diagnostics.aiModel}} ({{data.diagnostics.aiEnabled ? 'Enabled' : 'Disabled'}})</span></td>
               </tr>
               <tr>
-                <td>AI Recommendation Failures</td>
-                <td class="text-right"><span class="im-pill im-pill-danger im-mono">{{data.diagnostics.matchingFailures}}</span></td>
+                <td>Last Observed Provider Health</td>
+                <td class="text-right"><span class="im-pill im-pill-neutral">{{data.diagnostics.lastObservedHealth}}</span></td>
+              </tr>
+              <tr>
+                <td>Profile Extractions (Completed / Failed)</td>
+                <td class="text-right"><span class="im-pill im-pill-success im-mono">{{data.diagnostics.extractionSuccesses}}</span> / <span class="im-pill im-pill-danger im-mono">{{data.diagnostics.extractionFailures}}</span></td>
+              </tr>
+              <tr>
+                <td>Recommendations (Hybrid AI / Fallback / Failed)</td>
+                <td class="text-right">
+                  <span class="im-pill im-pill-success im-mono">{{data.diagnostics.hybridRecs}}</span> /
+                  <span class="im-pill im-pill-warning im-mono">{{data.diagnostics.fallbackRecs}}</span> /
+                  <span class="im-pill im-pill-danger im-mono">{{data.diagnostics.matchingFailures}}</span>
+                </td>
+              </tr>
+              <tr ng-if="data.diagnostics.lastGenerationAt">
+                <td>Latest Generation / Avg Duration</td>
+                <td class="text-right small im-mono">{{data.diagnostics.lastGenerationAt}} ({{data.diagnostics.avgDurationMs}} ms)</td>
+              </tr>
+              <tr ng-if="data.diagnostics.failureCategories && data.diagnostics.failureCategories.length > 0">
+                <td>Recent Sanitized Failure Categories</td>
+                <td class="text-right small">{{data.diagnostics.failureCategories.join(', ')}}</td>
               </tr>
             </tbody>
           </table>
-          <div style="padding:12px 16px; border-top:1px solid var(--im-border); background:var(--im-bg); font-size:12.5px; color:var(--im-text-muted);">
-            AI diagnostics count failed extraction and matching attempts recorded on student profiles and recommendations.
+          <div style="padding:12px 16px; border-top:1px solid var(--im-border); background:var(--im-bg); font-size:12px; color:var(--im-text-muted);">
+            <strong>Recovery Guidance:</strong> Standard weighted matching remains available during AI outages. Verify <code>x_2320703_internma.ai_enabled</code> and <code>x_2320703_internma.gemini_model</code> in System Properties if live health checks fail. No credentials or résumé text are logged here.
           </div>
         </div>
       </div>
@@ -809,6 +837,22 @@ export const imAdminDashboardWidget = SPWidget({
   c.lookups = { advisers: [], users: [], profiles: [], activeSections: [] };
   c.modal = { open: false, mode: '', title: '', form: {}, error: '', submitting: false, reqs: [], newReq: {}, history: [] };
 
+  c.checkingHealth = false;
+  c.liveHealthResult = null;
+  c.runLiveHealthCheck = function() {
+    if (c.checkingHealth) return;
+    c.checkingHealth = true;
+    c.liveHealthResult = null;
+    c.server.get({ action: 'runLiveHealthCheck' }).then(function(resp) {
+      c.checkingHealth = false;
+      var d = resp && resp.data;
+      if (d && d.liveHealthResult) c.liveHealthResult = d.liveHealthResult;
+    }, function() {
+      c.checkingHealth = false;
+      c.liveHealthResult = { ok: false, model: '', message: 'Network error during health check.', duration_ms: 0 };
+    });
+  };
+
   c.dismissTempPassword = function() {
     c.tempPasswordBanner = null;
   };
@@ -1045,10 +1089,53 @@ export const imAdminDashboardWidget = SPWidget({
   }
 
   function loadDiagnostics() {
+    var aiEnabled = String(gs.getProperty('x_2320703_internma.ai_enabled', 'true')).toLowerCase() === 'true';
+    var aiModel = String(gs.getProperty('x_2320703_internma.gemini_model', 'gemini-3.6-flash'));
+    var extractionSuccesses = countRecords('${TABLES.PROFILE}', 'extraction_status=completed^ORextraction_status=verified');
+    var extractionFailures = countRecords('${TABLES.PROFILE}', 'extraction_status=failed');
+    var matchingFailures = countRecords('${TABLES.RECOMMENDATION}', 'status=failed');
+    var hybridRecs = countRecords('${TABLES.RECOMMENDATION}', 'status=generated^provenance=hybrid_gemini');
+    var fallbackRecs = countRecords('${TABLES.RECOMMENDATION}', 'status=generated^provenance=deterministic_fallback');
+
+    var lastGenAt = '';
+    var totalDur = 0;
+    var durCount = 0;
+    var catSet = {};
+    var recentRec = new GlideRecord('${TABLES.RECOMMENDATION}');
+    recentRec.orderByDesc('sys_created_on');
+    recentRec.setLimit(25);
+    recentRec.query();
+    var lastObserved = aiEnabled ? 'No recent live activity' : 'Provider disabled';
+    var firstSeen = false;
+    while (recentRec.next()) {
+      if (!firstSeen) {
+        firstSeen = true;
+        lastGenAt = String(recentRec.getDisplayValue('generated_at') || recentRec.getDisplayValue('sys_created_on') || '');
+        var rSt = String(recentRec.getValue('status') || '');
+        var rPr = String(recentRec.getValue('provenance') || '');
+        if (rSt === 'failed') lastObserved = 'Last run failed (' + String(recentRec.getValue('failure_category') || 'provider_error') + ')';
+        else if (rPr === 'deterministic_fallback') lastObserved = 'Fallback active';
+        else lastObserved = 'Healthy (Hybrid AI)';
+      }
+      var dVal = parseInt(String(recentRec.getValue('duration_ms') || '0'), 10);
+      if (dVal > 0) { totalDur += dVal; durCount++; }
+      var cat = String(recentRec.getValue('failure_category') || '').trim();
+      if (cat) catSet[cat] = true;
+    }
+
     return {
       unassignedApps: countRecords('${TABLES.APPLICATION}', 'adviserISEMPTY^state!=withdrawn^state!=rejected'),
-      extractionFailures: countRecords('${TABLES.PROFILE}', 'extraction_status=failed'),
-      matchingFailures: countRecords('${TABLES.RECOMMENDATION}', 'status=failed')
+      aiEnabled: aiEnabled,
+      aiModel: aiModel,
+      lastObservedHealth: lastObserved,
+      extractionSuccesses: extractionSuccesses,
+      extractionFailures: extractionFailures,
+      hybridRecs: hybridRecs,
+      fallbackRecs: fallbackRecs,
+      matchingFailures: matchingFailures,
+      lastGenerationAt: lastGenAt,
+      avgDurationMs: durCount > 0 ? Math.round(totalDur / durCount) : 0,
+      failureCategories: Object.keys(catSet)
     };
   }
 
@@ -1248,6 +1335,19 @@ export const imAdminDashboardWidget = SPWidget({
     var f = input.form || {};
     var filters = input.filters || {};
 
+    if (act === 'runLiveHealthCheck') {
+      var t0 = new GlideDateTime().getNumericValue();
+      var aiCli = new InternMatchAiClient();
+      var pingRes = aiCli.ping();
+      var elapsed = Math.max(1, new GlideDateTime().getNumericValue() - t0);
+      data.liveHealthResult = {
+        ok: Boolean(pingRes && pingRes.ok),
+        model: aiCli.getModel(),
+        message: pingRes && pingRes.ok ? 'Provider responded cleanly.' : String((pingRes && pingRes.error) || 'Provider check failed.'),
+        duration_ms: elapsed
+      };
+      return;
+    }
     if (act === 'loadTab') {
       var tab = String(input.tab || 'overview');
       data.tabPayload = {};

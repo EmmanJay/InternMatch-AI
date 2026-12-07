@@ -162,18 +162,18 @@ export const imRoleHomeWidget = SPWidget({
           <table class="im-table" ng-if="data.recentApps.length > 0">
             <thead>
               <tr>
-                <th>Number</th>
-                <th>Placement</th>
-                <th>State</th>
-                <th>Outcome</th>
+                <th>Position</th>
+                <th>Reference</th>
+                <th>Status</th>
+                <th ng-if="data.isAdviser && !data.isStudent" class="text-right">Action</th>
               </tr>
             </thead>
             <tbody>
               <tr ng-repeat="a in data.recentApps track by a.sys_id">
-                <td class="im-mono" style="font-weight:600;">{{::a.number}}</td>
-                <td>{{::a.placement_title}}</td>
-                <td><span class="im-pill im-pill-primary">{{::a.state_display}}</span></td>
-                <td><span class="im-pill im-pill-neutral">{{::a.outcome_display}}</span></td>
+                <td><strong>{{::a.placement_title}}</strong><div class="small text-muted" ng-if="data.isAdviser && a.student_name">{{::a.student_name}}</div></td>
+                <td class="im-mono small">{{::a.number}}</td>
+                <td><span class="im-pill" ng-class="a.effective_pill_class">{{::a.effective_status_display}}</span></td>
+                <td ng-if="data.isAdviser && !data.isStudent" class="text-right"><a class="im-btn im-btn-secondary im-btn-xs" ng-href="?id=im_app_review&amp;app_id={{::a.sys_id}}">Review</a></td>
               </tr>
             </tbody>
           </table>
@@ -534,12 +534,19 @@ export const imRoleHomeWidget = SPWidget({
   appGr.query();
   while (appGr.next()) {
     var rSt = String(appGr.getValue('state') || '');
+    var rStDisp = String(appGr.getDisplayValue('state') || rSt);
+    var rOut = String(appGr.getValue('placement_outcome') || 'none');
+    var effLabel = rOut === 'not_placed' ? 'Not Placed' : (rSt === 'placement_confirmed' ? 'Placement Confirmed' : rStDisp);
+    var effPill = rOut === 'not_placed' ? 'im-pill-warning' : (rSt === 'placement_confirmed' ? 'im-pill-success' : (rSt === 'rejected' || rSt === 'withdrawn' ? 'im-pill-neutral' : (rSt === 'awaiting_information' ? 'im-pill-warning' : 'im-pill-primary')));
     data.recentApps.push({
       sys_id: appGr.getUniqueValue(),
       number: String(appGr.getValue('number') || ''),
+      student_name: String(appGr.getDisplayValue('student') || ''),
       placement_title: String(appGr.getDisplayValue('placement') || ''),
-      state_display: String(appGr.getDisplayValue('state') || rSt),
-      outcome_display: String(appGr.getDisplayValue('placement_outcome') || 'None')
+      state_display: rStDisp,
+      outcome_display: String(appGr.getDisplayValue('placement_outcome') || 'None'),
+      effective_status_display: effLabel,
+      effective_pill_class: effPill
     });
   }
 
