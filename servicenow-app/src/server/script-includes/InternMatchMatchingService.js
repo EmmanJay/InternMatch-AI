@@ -117,6 +117,7 @@ InternMatchMatchingService.prototype = {
         if (this._isAdmin()) return { ok: true };
         var latest = new GlideRecord(this.REC_TABLE);
         latest.addQuery('student', profileSysId);
+        latest.addQuery('status', 'generated');
         latest.orderByDesc('sys_created_on');
         latest.setLimit(1);
         latest.query();
@@ -135,6 +136,27 @@ InternMatchMatchingService.prototype = {
         return { ok: true };
     },
 
+    _parseExtractedResume: function (profileGr) {
+        var extStatus = String(profileGr.getValue('extraction_status') || '');
+        if (extStatus !== 'completed' && extStatus !== 'verified') return null;
+        var raw = String(profileGr.getValue('extracted_data_json') || '').trim();
+        if (!raw) return null;
+        try {
+            var parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') return null;
+            return {
+                verified_by_student: profileGr.getValue('verified_by_student') == '1' || profileGr.getValue('verified_by_student') === 'true',
+                skills: String(parsed.skills || '').substring(0, 1200),
+                interests: String(parsed.interests || '').substring(0, 600),
+                certifications: String(parsed.certifications || '').substring(0, 600),
+                experience_summary: String(parsed.experience_summary || '').substring(0, 1000),
+                education_summary: String(parsed.education_summary || '').substring(0, 600),
+            };
+        } catch (_e) {
+            return null;
+        }
+    },
+
     _buildMatchingPrompt: function (profileGr, placements) {
         var compactPlacements = [];
         for (var i = 0; i < placements.length; i++) {
@@ -151,18 +173,28 @@ InternMatchMatchingService.prototype = {
                 requirements_summary: p.requirements_summary || '',
             });
         }
+        var profilePayload = {
+            program: String(profileGr.getValue('program') || ''),
+            year_level: String(profileGr.getValue('year_level') || ''),
+            skills: String(profileGr.getValue('skills') || ''),
+            interests: String(profileGr.getValue('interests') || ''),
+            preferred_industry: String(profileGr.getValue('preferred_industry') || ''),
+            preferred_location: String(profileGr.getValue('preferred_location') || ''),
+            availability: String(profileGr.getValue('availability') || ''),
+        };
+        var extractedResume = this._parseExtractedResume(profileGr);
+        if (extractedResume) {
+            profilePayload.extracted_resume = extractedResume;
+        }
         return (
             'Return ONLY minified JSON matching this shape: ' +
             '{"recommendations":[{"placement_sys_id":"string","score":0,"reasoning":"string","matching_skills":"comma-separated string","missing_requirements":"string"}]}\n' +
-            'Rules: (1) max 4 recommendations; (2) never invent qualifications; (3) use only provided data; ' +
-            '(4) if deterministic_eligible=false then score<=45 and explain missing_requirements; ' +
-            '(5) if deterministic_eligible=true then score should reflect fit and keep missing_requirements empty unless real gap exists.\n' +
+            'Rules: (1) max 4 recommendations; (2) never invent qualifications; (3) use only provided data (treat manual profile fields as primary and extracted_resume, if present, as supplemental evidence); ' +
+            '(4) matching_skills MUST only list skills grounded in the student profile/extracted_resume AND relevant to the placement; ' +
+            '(5) if deterministic_eligible=false then score<=45 and explain missing_requirements; ' +
+            '(6) if deterministic_eligible=true then score should reflect fit and keep missing_requirements empty unless real gap exists.\n' +
             'STUDENT_PROFILE:\n' +
-            JSON.stringify({
-                skills: String(profileGr.getValue('skills') || ''),
-                interests: String(profileGr.getValue('interests') || ''),
-                availability: String(profileGr.getValue('availability') || ''),
-            }) +
+            JSON.stringify(profilePayload) +
             '\n\nPLACEMENTS:\n' +
             JSON.stringify(compactPlacements)
         );
@@ -219,25 +251,44 @@ InternMatchMatchingService.prototype = {
         }
 
         var ai = new InternMatchAiClient();
+        var eligSvc = new InternMatchEligibilityService();
         var prompt = this._buildMatchingPrompt(profileGr, placements);
         var aiRes = ai.generateStructuredJson(prompt, null);
         if (!aiRes.ok) {
+            var aiErr = String(aiRes.error || 'AI matching service failed.');
+            try {
+                eligSvc.saveValidatedRecommendation({
+                    student: profileSysId,
+                    placement: placements[0].placement_sys_id,
+                    status: 'failed',
+                    error_message: aiErr.substring(0, 1900),
+                });
+            } catch (_logErr) {}
             return {
                 success: false,
                 generated: 0,
                 failed: placements.length,
-                error: String(aiRes.error || 'AI matching service failed.'),
+                error: aiErr,
                 results: [],
             };
         }
 
         var recs = aiRes.data && aiRes.data.recommendations;
         if (!recs || !recs.length) {
+            var emptyErr = 'AI matching response did not include any recommendations.';
+            try {
+                eligSvc.saveValidatedRecommendation({
+                    student: profileSysId,
+                    placement: placements[0].placement_sys_id,
+                    status: 'failed',
+                    error_message: emptyErr,
+                });
+            } catch (_logEmpty) {}
             return {
                 success: false,
                 generated: 0,
                 failed: 0,
-                error: 'AI matching response did not include any recommendations.',
+                error: emptyErr,
                 results: [],
             };
         }
@@ -247,7 +298,7 @@ InternMatchMatchingService.prototype = {
             allowed[String(placements[p].placement_sys_id)] = placements[p];
         }
 
-        var eligSvc = new InternMatchEligibilityService();
+        var batchGeneratedAt = new GlideDateTime().getValue();
         var generated = 0;
         var failed = 0;
         var rows = [];
@@ -267,6 +318,7 @@ InternMatchMatchingService.prototype = {
                 reasoning: String(item.reasoning || '').substring(0, 3900),
                 matching_skills: String(item.matching_skills || '').substring(0, 1900),
                 missing_requirements: String(item.missing_requirements || '').substring(0, 1900),
+                generated_at: batchGeneratedAt,
                 status: 'generated',
             });
             if (saveRes.success) {

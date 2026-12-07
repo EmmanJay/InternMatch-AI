@@ -76,26 +76,26 @@ export const imPlacementsBrowseWidget = SPWidget({
       <div class="im-empty" style="border:none;" ng-if="data.recommendations.length === 0">
         No AI recommendations yet. Select <strong>Generate Matches</strong> after completing your profile (and optional résumé extraction).
       </div>
-      <div class="im-list-row im-rec-row" ng-repeat="rec in data.recommendations track by rec.placement_id">
+      <div class="im-list-row im-rec-row" ng-repeat="rec in data.recommendations track by rec.sys_id">
         <div class="im-row-left">
           <div class="im-org-badge im-mono">{{($index + 1) < 10 ? '0' + ($index + 1) : ($index + 1)}}</div>
           <div>
-            <div class="im-row-org" ng-if="rec.organization">{{::rec.organization}}</div>
-            <div class="im-row-title">{{::rec.title}}</div>
+            <div class="im-row-org" ng-if="rec.organization">{{rec.organization}}</div>
+            <div class="im-row-title">{{rec.title}}</div>
           </div>
         </div>
         <div class="im-row-mid">
-          <div class="im-row-desc" ng-if="!rec.missing_requirements">{{::rec.reasoning}}</div>
+          <div class="im-row-desc" ng-if="!rec.missing_requirements">{{rec.reasoning}}</div>
           <div class="im-chip-row" ng-if="rec.matching_skills">
-            <span class="im-chip">Matching Skills: {{::rec.matching_skills}}</span>
+            <span class="im-chip">Matching Skills: {{rec.matching_skills}}</span>
           </div>
           <div class="im-gap-box" ng-if="rec.missing_requirements">
-            <strong>Eligibility Gap:</strong> {{::rec.missing_requirements}}
+            <strong>Eligibility Gap:</strong> {{rec.missing_requirements}}
           </div>
         </div>
         <div class="im-row-right">
           <div class="im-score-col">
-            <div class="im-score-val im-mono">{{::rec.score_display}}</div>
+            <div class="im-score-val im-mono">{{rec.score_display}}</div>
             <div class="im-score-lbl">Match Score</div>
           </div>
           <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
@@ -463,7 +463,20 @@ export const imPlacementsBrowseWidget = SPWidget({
     recGr.orderByDesc('sys_id');
     recGr.setLimit(50);
     recGr.query();
+    var latestBatchMs = null;
+    var BATCH_WINDOW_MS = 5000;
     while (recGr.next()) {
+      var genVal = String(recGr.getValue('generated_at') || recGr.getValue('sys_created_on') || '');
+      if (genVal) {
+        var rowGdt = new GlideDateTime();
+        rowGdt.setValue(genVal);
+        var rowMs = rowGdt.getNumericValue();
+        if (latestBatchMs === null) {
+          latestBatchMs = rowMs;
+        } else if (latestBatchMs - rowMs > BATCH_WINDOW_MS) {
+          break;
+        }
+      }
       var recPid = String(recGr.getValue('placement') || '');
       if (!recPid || seenPlc[recPid]) continue;
       seenPlc[recPid] = true;
@@ -472,6 +485,7 @@ export const imPlacementsBrowseWidget = SPWidget({
       var numericScore = parseFloat(rawScore);
       var formattedScore = isNaN(numericScore) ? rawScore + '%' : Math.round(numericScore) + '%';
       recRows.push({
+        sys_id: recGr.getUniqueValue(),
         placement_id: recPid,
         title: String(recGr.getDisplayValue('placement') || 'Placement'),
         organization: '',
@@ -481,6 +495,7 @@ export const imPlacementsBrowseWidget = SPWidget({
         reasoning: String(recGr.getValue('reasoning') || ''),
         matching_skills: String(recGr.getValue('matching_skills') || ''),
         missing_requirements: String(recGr.getValue('missing_requirements') || ''),
+        generated_at: genVal,
         eligible: recGr.getValue('eligible') == '1' || recGr.getValue('eligible') === 'true'
       });
       if (recRows.length >= 10) break;

@@ -435,10 +435,16 @@ InternMatchEligibilityService.prototype = {
         recGr.setValue('placement', payload.placement);
         recGr.setValue('eligible', check.eligible);
         recGr.setValue('status', status);
-        recGr.setValue('generated_at', new GlideDateTime().getValue());
+        recGr.setValue('generated_at', payload.generated_at ? String(payload.generated_at) : new GlideDateTime().getValue());
 
         if (status === 'generated') {
-            recGr.setValue('score', payload.score);
+            var safeScore = parseFloat(String(payload.score));
+            if (isNaN(safeScore)) safeScore = check.eligible ? 55 : 25;
+            if (safeScore < 0) safeScore = 0;
+            if (safeScore > 100) safeScore = 100;
+            if (!check.eligible && safeScore > 45) safeScore = 45;
+            safeScore = Math.round(safeScore * 100) / 100;
+            recGr.setValue('score', safeScore);
             recGr.setValue('reasoning', String(payload.reasoning || ''));
             recGr.setValue('matching_skills', String(payload.matching_skills || ''));
             var combinedMissing = check.missingRequirements.slice();
