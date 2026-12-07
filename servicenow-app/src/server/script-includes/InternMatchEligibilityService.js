@@ -436,25 +436,50 @@ InternMatchEligibilityService.prototype = {
         recGr.setValue('eligible', check.eligible);
         recGr.setValue('status', status);
         recGr.setValue('generated_at', payload.generated_at ? String(payload.generated_at) : new GlideDateTime().getValue());
+        if (payload.generation_batch_id) recGr.setValue('generation_batch_id', String(payload.generation_batch_id).substring(0, 64));
+        if (payload.scoring_version) recGr.setValue('scoring_version', String(payload.scoring_version).substring(0, 32));
+        if (payload.provenance) recGr.setValue('provenance', String(payload.provenance).substring(0, 40));
+        if (payload.input_fingerprint) recGr.setValue('input_fingerprint', String(payload.input_fingerprint).substring(0, 64));
+        if (payload.breakdown_json) recGr.setValue('breakdown_json', String(payload.breakdown_json).substring(0, 3900));
+        if (payload.duration_ms !== undefined && payload.duration_ms !== null) {
+            var dur = parseInt(String(payload.duration_ms), 10);
+            if (!isNaN(dur) && dur >= 0) recGr.setValue('duration_ms', dur);
+        }
+        if (payload.failure_category) recGr.setValue('failure_category', String(payload.failure_category).substring(0, 64));
 
         if (status === 'generated') {
             var safeScore = parseFloat(String(payload.score));
-            if (isNaN(safeScore)) safeScore = check.eligible ? 55 : 25;
+            if (isNaN(safeScore)) safeScore = 50;
             if (safeScore < 0) safeScore = 0;
             if (safeScore > 100) safeScore = 100;
-            if (!check.eligible && safeScore > 45) safeScore = 45;
             safeScore = Math.round(safeScore * 100) / 100;
             recGr.setValue('score', safeScore);
             recGr.setValue('reasoning', String(payload.reasoning || ''));
             recGr.setValue('matching_skills', String(payload.matching_skills || ''));
-            var combinedMissing = check.missingRequirements.slice();
-            if (payload.missing_requirements) {
-                combinedMissing.push(String(payload.missing_requirements));
+            // Deduplicate missing requirements cleanly
+            var seenMiss = {};
+            var combinedMissing = [];
+            for (var mi = 0; mi < check.missingRequirements.length; mi++) {
+                var mItem = String(check.missingRequirements[mi] || '').trim();
+                if (mItem && !seenMiss[mItem.toLowerCase()]) {
+                    seenMiss[mItem.toLowerCase()] = true;
+                    combinedMissing.push(mItem);
+                }
             }
-            recGr.setValue('missing_requirements', combinedMissing.join('; '));
+            if (payload.missing_requirements) {
+                var extraParts = String(payload.missing_requirements).split(';');
+                for (var ei = 0; ei < extraParts.length; ei++) {
+                    var eItem = String(extraParts[ei] || '').trim();
+                    if (eItem && !seenMiss[eItem.toLowerCase()]) {
+                        seenMiss[eItem.toLowerCase()] = true;
+                        combinedMissing.push(eItem);
+                    }
+                }
+            }
+            recGr.setValue('missing_requirements', combinedMissing.join('; ').substring(0, 1950));
         } else {
-            recGr.setValue('error_message', String(payload.error_message || 'Matching service error.'));
-            recGr.setValue('missing_requirements', check.missingRequirements.join('; '));
+            recGr.setValue('error_message', String(payload.error_message || 'Matching service error.').substring(0, 1950));
+            recGr.setValue('missing_requirements', check.missingRequirements.join('; ').substring(0, 1950));
         }
 
         var insertedId = '';

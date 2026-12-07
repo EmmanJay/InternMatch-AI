@@ -55,6 +55,10 @@ InternMatchEnrollmentService.prototype = {
         }
         profGr.setValue('program', officialProgram);
         profGr.setValue('year_level', officialYear);
+        if (String(profGr.getValue('latest_match_batch_id') || '')) {
+            profGr.setValue('latest_match_status', 'stale');
+        }
+        profGr.setValue('semantic_cache_json', '');
         if (!profGr.update()) {
             return { ok: false, error: 'Failed to synchronize official program and year_level to Student Profile.' };
         }

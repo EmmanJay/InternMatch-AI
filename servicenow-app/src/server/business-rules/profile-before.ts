@@ -1,4 +1,4 @@
-import { GlideRecord } from '@servicenow/glide'
+import { gs, GlideRecord } from '@servicenow/glide'
 import { ENROLLMENT_STATUS, EXTRACTION_STATUS, PERIOD_STATUS, PROFILE_STATUS, TABLES } from '../lib/constants.ts'
 import {
     abortWithError,
@@ -28,7 +28,19 @@ const PRIVILEGED_PROFILE_FIELDS = [
     'extraction_error',
     'extracted_data_json',
     'last_extracted_at',
+    'active_resume_attachment',
+    'extracted_attachment_id',
+    'latest_match_batch_id',
+    'latest_match_generated_at',
+    'latest_match_input_hash',
+    'latest_match_source',
+    'latest_match_status',
+    'match_lock_token',
+    'match_lock_at',
+    'semantic_cache_json',
 ] as const
+
+const TRUSTED_PROFILE_SESSION_KEY = 'im_profile_trusted_write'
 
 export function validateProfileBeforeSave(current: GlideRecord, previous: GlideRecord): void {
     try {
@@ -42,6 +54,19 @@ function _validateProfileBeforeSaveImpl(current: GlideRecord, previous: GlideRec
     const currentUser = getCurrentUserId()
     const isAdmin = isInternMatchAdmin()
     const isNew = current.isNewRecord()
+
+    let isTrustedSystemWrite = false
+    try {
+        const sess = gs.getSession()
+        if (sess) {
+            const tok = String(sess.getClientData(TRUSTED_PROFILE_SESSION_KEY) || '')
+            const expected = !isNew ? `authorized:${current.getUniqueValue()}` : ''
+            if (expected && tok === expected) {
+                isTrustedSystemWrite = true
+            }
+            if (tok) sess.putClientData(TRUSTED_PROFILE_SESSION_KEY, '')
+        }
+    } catch (_e) {}
 
     // 1. Default user on insert for non-admin students and enforce ownership
     let ownerId = String(current.getValue('user') || '')
@@ -69,7 +94,7 @@ function _validateProfileBeforeSaveImpl(current: GlideRecord, previous: GlideRec
     }
 
     // 2. Protect privileged / system-managed fields on create & update for non-admins
-    if (!isAdmin) {
+    if (!isAdmin && !isTrustedSystemWrite) {
         for (const field of PRIVILEGED_PROFILE_FIELDS) {
             if (isNew) {
                 const val = String(current.getValue(field) || '')
@@ -141,6 +166,13 @@ function _validateProfileBeforeSaveImpl(current: GlideRecord, previous: GlideRec
     }
     if (!isTruthy(current.getValue('consent_given'))) {
         current.setValue('consent_timestamp', '')
+        if (!isNew && isBoolFieldChanged(current, previous, 'consent_given')) {
+            // Consent revoked: invalidate consent-dependent extraction state & mark recommendations stale
+            if (String(current.getValue('latest_match_batch_id') || '')) {
+                current.setValue('latest_match_status', 'stale')
+            }
+            current.setValue('semantic_cache_json', '')
+        }
     }
     if (isTruthy(current.getValue('verified_by_student')) && String(current.getValue('extraction_status') || '') === EXTRACTION_STATUS.COMPLETED) {
         current.setValue('extraction_status', EXTRACTION_STATUS.VERIFIED)
