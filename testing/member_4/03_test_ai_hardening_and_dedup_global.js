@@ -117,17 +117,33 @@
             'adviserErr=' + (advGen.errorMsg || 'none') + ' adminErr=' + (admGen.errorMsg || 'none')
         );
 
-        // 6. Verify forced-failure mode cleanly returns errorMsg on generateMatches (0 Gemini quota!)
+        // 6. Verify forced-failure mode cleanly returns errorMsg, records a pre-persistence failed diagnostic row, and preserves valid student recs (0 Gemini quota!)
         imp.impersonate(origUser);
+        var failGaBefore = new GlideAggregate(SCOPE + '_rec');
+        failGaBefore.addQuery('status', 'failed');
+        failGaBefore.addAggregate('COUNT');
+        failGaBefore.query();
+        var failBefore = failGaBefore.next() ? parseInt(String(failGaBefore.getAggregate('COUNT') || '0'), 10) : 0;
+
         var prevForce = String(gs.getProperty(SCOPE + '.ai_force_fail', 'false'));
         gs.setProperty(SCOPE + '.ai_force_fail', 'true');
         try {
             imp.impersonate(studentAId);
             var ffRes = runWidgetServerScript('im-placements-browse', { action: 'generateMatches' });
+            var afterBrowse = runWidgetServerScript('im-placements-browse', null);
+            imp.impersonate(origUser);
+            var failGaAfter = new GlideAggregate(SCOPE + '_rec');
+            failGaAfter.addQuery('status', 'failed');
+            failGaAfter.addAggregate('COUNT');
+            failGaAfter.query();
+            var failAfter = failGaAfter.next() ? parseInt(String(failGaAfter.getAggregate('COUNT') || '0'), 10) : 0;
             assert(
-                'M4H-06_FORCE_FAIL_CLEAN_ERROR',
-                Boolean(ffRes.errorMsg) && ffRes.errorMsg.indexOf('AIza') === -1,
-                'errorMsg=' + (ffRes.errorMsg || 'none')
+                'M4H-06_FORCE_FAIL_CLEAN_ERROR_AND_DIAGNOSTIC',
+                Boolean(ffRes.errorMsg) &&
+                    ffRes.errorMsg.indexOf('AIza') === -1 &&
+                    failAfter === failBefore + 1 &&
+                    (afterBrowse.recommendations || []).length === recs.length,
+                'errorMsg=' + (ffRes.errorMsg || 'none') + ' failCount=' + failBefore + '->' + failAfter + ' preservedRecs=' + (afterBrowse.recommendations || []).length
             );
         } finally {
             imp.impersonate(origUser);
@@ -157,6 +173,49 @@
             'M4H-08_NO_SECRET_IN_PORTAL_DATA',
             serialized.indexOf('AIza') === -1 && serialized.indexOf('gemini_api_key') === -1,
             '0 secret markers in portal data payloads'
+        );
+
+        // 9. Verify dynamic AngularJS bindings (no :: one-time binding freeze) and latest-batch scoping on im-placements-browse
+        imp.impersonate(origUser);
+        var wgBrowse = new GlideRecord('sp_widget');
+        wgBrowse.addQuery('id', 'im-placements-browse');
+        wgBrowse.setLimit(1);
+        wgBrowse.query();
+        var browseHtml = wgBrowse.next() ? String(wgBrowse.getValue('template') || '') : '';
+        var dynamicBindingsOk =
+            browseHtml.indexOf('track by rec.sys_id') !== -1 &&
+            browseHtml.indexOf('{{::rec.score_display}}') === -1 &&
+            browseHtml.indexOf('{{::rec.reasoning}}') === -1 &&
+            browseHtml.indexOf('{{::rec.matching_skills}}') === -1;
+        var allHaveSysId = recs.length > 0;
+        var staleIneligHigh = false;
+        for (var k = 0; k < recs.length; k++) {
+            if (!recs[k].sys_id) allHaveSysId = false;
+            if (!recs[k].eligible && Number(recs[k].score_num || recs[k].score) > 45) staleIneligHigh = true;
+        }
+        assert(
+            'M4H-09_DYNAMIC_BINDINGS_AND_LATEST_BATCH',
+            dynamicBindingsOk && allHaveSysId && recs.length <= 4 && !staleIneligHigh,
+            'dynamicBindings=' + dynamicBindingsOk + ' count=' + recs.length + ' allHaveSysId=' + allHaveSysId + ' staleIneligHigh=' + staleIneligHigh
+        );
+
+        // 10. Verify extracted_resume + full profile matching inputs and persistence-layer ineligible score clamping
+        var siElig = new GlideRecord('sys_script_include');
+        siElig.addQuery('name', 'InternMatchEligibilityService');
+        siElig.setLimit(1);
+        siElig.query();
+        var eligScript = siElig.next() ? String(siElig.getValue('script') || '') : '';
+        var inputsAndClampOk =
+            mScript.indexOf('_parseExtractedResume') !== -1 &&
+            mScript.indexOf('extracted_resume') !== -1 &&
+            mScript.indexOf('preferred_industry') !== -1 &&
+            mScript.indexOf('preferred_location') !== -1 &&
+            mScript.indexOf("status: 'failed'") !== -1 &&
+            eligScript.indexOf('if (!check.eligible && safeScore > 45) safeScore = 45;') !== -1;
+        assert(
+            'M4H-10_MATCHING_INPUTS_AND_PERSISTENCE_CLAMP',
+            inputsAndClampOk,
+            'extracted_resume, preferred_industry/location, pre-persistence failure log, and ineligible score clamp confirmed'
         );
     } finally {
         imp.impersonate(origUser);

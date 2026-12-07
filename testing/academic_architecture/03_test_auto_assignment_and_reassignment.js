@@ -128,6 +128,13 @@
         p.setValue('availability', 'Full-time');
         var pid = String(p.insert());
         created.profiles.push(pid);
+        try {
+            var pAttGr = new GlideRecord('x_2320703_internma_profile');
+            if (pAttGr.get(pid)) {
+                var gsa = new GlideSysAttachment();
+                gsa.write(pAttGr, 'p3_test_resume_' + suffix + '.pdf', 'application/pdf', '%PDF-1.4\n% P3 AutoAssign Test Resume\n');
+            }
+        } catch (_eAtt) {}
         return { userName: uName, userId: uid, profileId: pid };
     }
 
