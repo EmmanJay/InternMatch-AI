@@ -118,11 +118,14 @@ cd servicenow-app
 ```powershell
 cd servicenow-app
 
-# One-time: configure Gemini key on the PDI (reads repository-root .env locally; never commit .env)
+# One-time: configure Gemini key on the PDI via ServiceNow Table REST API (reads repository-root .env locally; avoids sys_script_execution_history secret logging; never commit .env)
 node ../scripts/configure-pdi-ai-from-env.mjs
 
-# Live AI connectivity, résumé extraction, matching, and eligibility guardrails
+# Live AI connectivity, résumé extraction, matching, and eligibility guardrails (10/10; uses ~3 live Gemini API calls)
 npx now-sdk exec --scope x_2320703_internma --reason "Member 4 AI integration regression" --file ../testing/member_4/01_test_ai_integration_scoped.js -a internmatch-pdi
+
+# Zero-quota Phase 5 hardening & dedup check (8/8: x-goog-api-key header auth, cross-scope AI SI isolation, latest-per-placement dedup, eligible-first sorting, cooldown, forced-failure handling, non-student denial, zero secret leakage)
+npx now-sdk exec --scope global --reason "Phase 5 AI hardening and deduplication verification" --file ../testing/member_4/03_test_ai_hardening_and_dedup_global.js -a internmatch-pdi
 
 # One-time (if IM-PLC-INELIGIBLE-1 is eligible for Student A after enrollment sync)
 npx now-sdk exec --scope x_2320703_internma --reason "Repair ineligible placement fixture" --file ../testing/member_4/02_repair_ineligible_fixture_scoped.js -a internmatch-pdi
