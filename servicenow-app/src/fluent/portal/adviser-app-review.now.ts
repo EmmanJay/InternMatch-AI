@@ -38,16 +38,30 @@ export const imAdviserAppReviewWidget = SPWidget({
       </div>
     </div>
 
-    <!-- Section Navigation Tabs -->
-    <div class="im-tabs" role="tablist" style="margin-bottom:16px;">
-      <button type="button" class="im-tab" ng-class="{'is-active': c.section === 'overview'}" ng-click="c.section = 'overview'">1. Overview &amp; Actions</button>
-      <button type="button" class="im-tab" ng-class="{'is-active': c.section === 'qualifications'}" ng-click="c.section = 'qualifications'">2. Qualifications &amp; AI Analysis</button>
-      <button type="button" class="im-tab" ng-class="{'is-active': c.section === 'documents'}" ng-click="c.section = 'documents'">3. Documents &amp; Evidence ({{(data.evidence || []).length}})</button>
-      <button type="button" class="im-tab" ng-class="{'is-active': c.section === 'history'}" ng-click="c.section = 'history'">4. Timeline &amp; History</button>
+    <!-- Persistent Responsive Decision Bar across all review tabs (MA-15) -->
+    <div class="im-card" style="margin-bottom:14px; background:#f8fafc;"
+         ng-if="(data.app.state === 'submitted' || data.app.state === 'under_adviser_review' || data.app.state === 'awaiting_information' || data.app.state === 'approved') && data.app.placement_outcome === 'none'">
+      <div style="padding:10px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <span class="small" style="font-weight:600; color:var(--im-text);">Review Actions:</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-if="data.app.state === 'submitted' || data.app.state === 'under_adviser_review'" ng-click="c.openModal('approve')">Approve</button>
+          <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-if="data.app.state === 'submitted' || data.app.state === 'under_adviser_review' || data.app.state === 'approved'" ng-click="c.openModal('requestInfo')">Request Information</button>
+          <button type="button" class="im-btn im-btn-danger im-btn-xs" ng-if="data.app.state === 'submitted' || data.app.state === 'under_adviser_review' || data.app.state === 'awaiting_information'" ng-click="c.openModal('reject')">Reject</button>
+          <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-if="data.app.state === 'approved'" ng-click="c.openModal('confirmPlacement')">Confirm Placement</button>
+          <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-if="data.app.state === 'approved'" ng-click="c.openModal('markNotPlaced')">Mark Not Placed</button>
+        </div>
+      </div>
     </div>
 
-    <!-- SECTION 1: OVERVIEW -->
-    <div ng-if="c.section === 'overview'">
+    <!-- Three Unnumbered Review Tabs (MA-14, MA-18) -->
+    <div class="im-tabs" role="tablist" style="margin-bottom:16px;">
+      <button type="button" class="im-tab" ng-class="{'is-active': c.section === 'review'}" ng-click="c.section = 'review'">Application Review</button>
+      <button type="button" class="im-tab" ng-class="{'is-active': c.section === 'documents'}" ng-click="c.section = 'documents'">Documents &amp; Evidence ({{(data.evidence || []).length}})</button>
+      <button type="button" class="im-tab" ng-class="{'is-active': c.section === 'history'}" ng-click="c.section = 'history'">Activity &amp; History</button>
+    </div>
+
+    <!-- TAB 1: APPLICATION REVIEW (Merged Overview + Qualifications & AI Analysis) -->
+    <div ng-if="c.section === 'review'">
       <div class="im-grid-2">
         <div class="im-card">
           <div class="im-card-header"><h3 class="im-card-title">Student &amp; Official Enrollment</h3></div>
@@ -75,81 +89,84 @@ export const imAdviserAppReviewWidget = SPWidget({
         </div>
       </div>
 
-      <!-- Decision Controls -->
-      <div class="im-card" style="margin-top:16px;" ng-if="(data.app.state === 'submitted' || data.app.state === 'under_adviser_review' || data.app.state === 'awaiting_information' || data.app.state === 'approved') && data.app.placement_outcome === 'none'">
-        <div class="im-card-header"><h3 class="im-card-title">Adviser Review Decisions</h3></div>
-        <div class="im-card-body" style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-if="data.app.state === 'submitted' || data.app.state === 'under_adviser_review'" ng-click="c.openModal('approve')">Approve</button>
-          <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-if="data.app.state === 'submitted' || data.app.state === 'under_adviser_review' || data.app.state === 'approved'" ng-click="c.openModal('requestInfo')">Request Info</button>
-          <button type="button" class="im-btn im-btn-danger im-btn-sm" ng-if="data.app.state === 'submitted' || data.app.state === 'under_adviser_review' || data.app.state === 'awaiting_information'" ng-click="c.openModal('reject')">Reject</button>
-          <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-if="data.app.state === 'approved'" ng-click="c.openModal('confirmPlacement')">Confirm Placement</button>
-          <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-if="data.app.state === 'approved'" ng-click="c.openModal('markNotPlaced')">Mark Not Placed</button>
-        </div>
+      <div class="im-alert im-alert-info" style="margin:14px 0;">
+        <strong>Advisory Notice:</strong> Suitability analysis is advisory only and reflects the student's <em>current</em> qualifications against this internship (separate from historical submission data). Mandatory eligibility is verified independently.
       </div>
-    </div>
 
-    <!-- SECTION 2: QUALIFICATIONS & AI ANALYSIS -->
-    <div ng-if="c.section === 'qualifications'">
-      <div class="im-alert im-alert-info" style="margin-bottom:14px;">
-        <strong>Advisory Notice:</strong> AI suitability analysis is advisory only and reflects the student's <em>current</em> qualifications against this internship (distinct from historical application submission data). Deterministic eligibility is enforced independently.
-      </div>
       <div class="im-grid-2">
         <div class="im-card">
           <div class="im-card-header"><h3 class="im-card-title">Student Qualifications</h3></div>
           <div class="im-card-body">
-            <p><strong>Manual Technical Skills:</strong> {{data.profile.skills || 'None'}}</p>
-            <p><strong>Manual Interests:</strong> {{data.profile.interests || 'None'}}</p>
-            <p ng-if="data.profile.preferred_industry"><strong>Preferred Industry:</strong> {{data.profile.preferred_industry}}</p>
-            <p ng-if="data.profile.preferred_location"><strong>Preferred Location:</strong> {{data.profile.preferred_location}}</p>
-            <p><strong>Availability:</strong> {{data.profile.availability || 'Unspecified'}}</p>
+            <div style="margin-bottom:10px;">
+              <div class="small" style="font-weight:600; margin-bottom:4px;">Manual Technical Skills</div>
+              <div class="im-chip-row" ng-if="data.profile.skillList && data.profile.skillList.length > 0">
+                <span class="im-chip" ng-repeat="sk in data.profile.skillList track by $index">{{sk}}</span>
+              </div>
+              <span class="small text-muted" ng-if="!data.profile.skillList || data.profile.skillList.length === 0">None listed</span>
+            </div>
+            <p class="small"><strong>Interests:</strong> {{data.profile.interests || 'None'}}</p>
+            <p class="small" ng-if="data.profile.preferred_industry"><strong>Preferred Industry:</strong> {{data.profile.preferred_industry}}</p>
+            <p class="small" ng-if="data.profile.preferred_location"><strong>Preferred Location:</strong> {{data.profile.preferred_location}}</p>
             <hr style="border-color:var(--im-border); margin:12px 0;" />
             <div ng-if="data.extractedView && data.extractedView.available">
-              <p class="small text-muted"><strong>Consented Extracted Résumé Highlights</strong> (respecting student exclusions):</p>
-              <p class="small" ng-if="data.extractedView.skills.length > 0"><strong>Extracted Skills:</strong> {{data.extractedView.skills.join(', ')}}</p>
-              <p class="small" ng-if="data.extractedView.interests.length > 0"><strong>Extracted Interests:</strong> {{data.extractedView.interests.join(', ')}}</p>
+              <div class="small" style="font-weight:600; margin-bottom:6px;">Consented Résumé Highlights <span class="text-muted" style="font-weight:400;">(student exclusions applied)</span></div>
+              <div class="im-chip-row" style="margin-bottom:8px;" ng-if="data.extractedView.skills.length > 0">
+                <span class="im-chip" ng-repeat="esk in data.extractedView.skills track by $index">{{esk}}</span>
+              </div>
+              <p class="small" ng-if="data.extractedView.interests.length > 0"><strong>Interests:</strong> {{data.extractedView.interests.join(', ')}}</p>
               <p class="small" ng-if="data.extractedView.certifications"><strong>Certifications:</strong> {{data.extractedView.certifications}}</p>
               <p class="small" ng-if="data.extractedView.experience_summary"><strong>Experience:</strong> {{data.extractedView.experience_summary}}</p>
               <p class="small" ng-if="data.extractedView.education_summary"><strong>Education:</strong> {{data.extractedView.education_summary}}</p>
             </div>
             <p class="small text-muted" ng-if="!data.extractedView || !data.extractedView.available">
-              No consented extracted résumé qualifications available (consent disabled or extraction not completed).
+              No consented extracted résumé qualifications available.
             </p>
           </div>
         </div>
 
         <div class="im-card">
           <div class="im-card-header">
-            <h3 class="im-card-title">Weighted Suitability &amp; Eligibility</h3>
+            <h3 class="im-card-title">Suitability &amp; Eligibility</h3>
             <span class="im-pill" ng-class="data.analysis.eligible ? 'im-pill-success' : 'im-pill-danger'">
               {{data.analysis.eligible ? 'Eligible' : 'Ineligible'}}
             </span>
           </div>
           <div class="im-card-body" ng-if="data.analysis">
-            <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px;">
+            <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
               <div>
                 <span class="im-mono" style="font-size:28px; font-weight:700; color:var(--im-primary);">{{data.analysis.score_display}}</span>
-                <span class="small text-muted" style="margin-left:6px;">Weighted Suitability ({{data.analysis.scoring_version}})</span>
+                <span class="small text-muted" style="margin-left:6px;">Weighted Suitability</span>
               </div>
               <span class="im-pill im-pill-neutral">{{data.analysis.provenance_label}}</span>
             </div>
-            <p class="small text-muted" ng-if="data.analysis.generated_at">Generated: {{data.analysis.generated_at}}</p>
-            <p class="small text-muted" ng-if="data.analysis.computed_on_demand">Computed on demand using standard weighted formula (no live AI call issued).</p>
-
-            <table class="im-table" style="margin:10px 0;" ng-if="data.analysis.breakdown && data.analysis.breakdown.components">
-              <thead><tr><th>Component</th><th>Weight</th><th class="text-right">Score</th></tr></thead>
-              <tbody>
-                <tr><td>Technical Skills</td><td class="im-mono">40%</td><td class="text-right im-mono">{{data.analysis.breakdown.components.skills.score}}%</td></tr>
-                <tr><td>Interests</td><td class="im-mono">25%</td><td class="text-right im-mono">{{data.analysis.breakdown.components.interests.score}}%</td></tr>
-                <tr><td>Academic Alignment</td><td class="im-mono">20%</td><td class="text-right im-mono">{{data.analysis.breakdown.components.academic.score}}%</td></tr>
-                <tr><td>Location Preference</td><td class="im-mono">15%</td><td class="text-right im-mono">{{data.analysis.breakdown.components.location.score}}%</td></tr>
-              </tbody>
-            </table>
-
-            <p ng-if="data.analysis.reasoning"><strong>Explanation:</strong> {{data.analysis.reasoning}}</p>
-            <p ng-if="data.analysis.matching_skills"><strong>Matching Skills:</strong> {{data.analysis.matching_skills}}</p>
+            <p class="small text-muted" ng-if="data.analysis.generated_at">Last updated: {{data.analysis.generated_at}}</p>
+            <p class="small text-muted" ng-if="data.analysis.computed_on_demand">Calculated using standard weighted suitability (no live AI request issued).</p>
+            <p ng-if="data.analysis.reasoning">{{data.analysis.reasoning}}</p>
+            <p class="small" ng-if="data.analysis.matching_skills"><strong>Matching Skills:</strong> {{data.analysis.matching_skills}}</p>
             <div class="im-gap-box" ng-if="data.analysis.missing_requirements">
-              <strong>Unmet Mandatory Requirements / Gaps:</strong> {{data.analysis.missing_requirements}}
+              <strong>Mandatory Eligibility Gaps:</strong> {{data.analysis.missing_requirements}}
             </div>
+            <div class="small text-muted" style="margin-top:6px;" ng-if="data.analysis.ai_skill_gaps">
+              <strong>Suggested Skill Gaps:</strong> {{data.analysis.ai_skill_gaps}}
+            </div>
+
+            <div style="margin-top:10px;" ng-if="data.analysis.breakdown && data.analysis.breakdown.components">
+              <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.showBreakdown = !c.showBreakdown">
+                {{c.showBreakdown ? 'Hide Score Breakdown' : 'View Score Breakdown'}}
+              </button>
+              <table class="im-table" style="margin-top:8px;" ng-if="c.showBreakdown">
+                <thead><tr><th>Component</th><th>Weight</th><th class="text-right">Score</th></tr></thead>
+                <tbody>
+                  <tr><td>Technical Skills</td><td class="im-mono">40%</td><td class="text-right im-mono">{{data.analysis.breakdown.components.skills.score}}%</td></tr>
+                  <tr><td>Interests</td><td class="im-mono">25%</td><td class="text-right im-mono">{{data.analysis.breakdown.components.interests.score}}%</td></tr>
+                  <tr><td>Academic Alignment</td><td class="im-mono">20%</td><td class="text-right im-mono">{{data.analysis.breakdown.components.academic.score}}%</td></tr>
+                  <tr><td>Location Preference</td><td class="im-mono">15%</td><td class="text-right im-mono">{{data.analysis.breakdown.components.location.score}}%</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="im-card-body small text-muted" ng-if="!data.analysis">
+            Suitability analysis is currently unavailable for this application.
           </div>
         </div>
       </div>
@@ -232,7 +249,7 @@ export const imAdviserAppReviewWidget = SPWidget({
             <p class="text-muted" ng-if="!data.assignmentHistory || data.assignmentHistory.length === 0">No assignment audit entries recorded.</p>
             <ul class="list-unstyled" ng-if="data.assignmentHistory && data.assignmentHistory.length > 0">
               <li ng-repeat="h in data.assignmentHistory" style="padding:8px; border:1px solid var(--im-border); border-radius:6px; margin-bottom:6px;">
-                <strong>{{h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
+                <strong>{{h.action_label || h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
                 <span ng-if="h.previous_adviser_name">From: {{h.previous_adviser_name}} &rarr; </span>To: {{h.new_adviser_name || 'Unassigned'}}<br/>
                 <span class="text-muted" ng-if="h.reason">Reason: {{h.reason}}</span>
               </li>
@@ -283,7 +300,8 @@ export const imAdviserAppReviewWidget = SPWidget({
     customCss: ``,
     clientScript: `api.controller = function() {
   var c = this;
-  c.section = 'overview';
+  c.section = 'review';
+  c.showBreakdown = false;
   c.busyId = '';
   c.downloadingResume = false;
   c.errorMsg = '';
@@ -595,11 +613,19 @@ export const imAdviserAppReviewWidget = SPWidget({
   var profGr = new GlideRecordSecure('${TABLES.PROFILE}');
   if (profId && profGr.get(profId)) {
     data.app.student_name = String(profGr.getDisplayValue('user') || data.app.student_name);
+    var rawSkillStr = String(profGr.getValue('skills') || '');
+    var skillChips = [];
+    var sp = rawSkillStr.split(/[,;\\n]+/);
+    for (var si = 0; si < sp.length; si++) {
+      var st = String(sp[si] || '').trim();
+      if (st) skillChips.push(st);
+    }
     data.profile = {
       sys_id: profId,
       program: String(profGr.getValue('program') || ''),
       year_level: String(profGr.getValue('year_level') || ''),
-      skills: String(profGr.getValue('skills') || ''),
+      skills: rawSkillStr,
+      skillList: skillChips,
       interests: String(profGr.getValue('interests') || ''),
       preferred_industry: String(profGr.getValue('preferred_industry') || ''),
       preferred_location: String(profGr.getValue('preferred_location') || ''),
@@ -642,9 +668,9 @@ export const imAdviserAppReviewWidget = SPWidget({
         reasoning: String(recGr.getValue('reasoning') || ''),
         matching_skills: String(recGr.getValue('matching_skills') || ''),
         missing_requirements: String(recGr.getValue('missing_requirements') || ''),
+        ai_skill_gaps: bd && bd.ai_skill_gaps ? String(bd.ai_skill_gaps) : '',
         provenance: prov,
         provenance_label: provLabels[prov] || prov,
-        scoring_version: String(recGr.getValue('scoring_version') || 'hybrid_v1.0'),
         generated_at: String(recGr.getDisplayValue('generated_at') || ''),
         breakdown: bd,
         computed_on_demand: false
@@ -712,7 +738,16 @@ export const imAdviserAppReviewWidget = SPWidget({
 
   try {
     var histRes = new InternMatchAssignmentService().getAssignmentHistory(appId);
-    if (histRes && histRes.ok && histRes.data) data.assignmentHistory = histRes.data;
+    if (histRes && histRes.ok && histRes.data) {
+      var actLabels = { auto_assigned: 'Automatically Assigned', manual_assigned: 'Manually Assigned', reassigned: 'Adviser Reassigned', fallback_queued: 'Queued for Admin Assignment' };
+      var mappedHist = [];
+      for (var hi = 0; hi < histRes.data.length; hi++) {
+        var hItem = histRes.data[hi];
+        hItem.action_label = actLabels[String(hItem.action_type || '')] || String(hItem.action_type || '');
+        mappedHist.push(hItem);
+      }
+      data.assignmentHistory = mappedHist;
+    }
   } catch (_eHist) {}
 })();`,
 })

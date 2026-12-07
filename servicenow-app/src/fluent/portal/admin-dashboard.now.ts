@@ -90,7 +90,7 @@ export const imAdminDashboardWidget = SPWidget({
 
         <div class="im-card" style="margin-bottom:0;">
           <div class="im-card-header">
-            <h3 class="im-card-title">Operational &amp; AI Diagnostics</h3>
+            <h3 class="im-card-title">AI Service Status &amp; Operational Health</h3>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-if="data.diagnostics.unassignedApps > 0" ng-click="c.switchTab('applications')">Open Exception Queue</button>
               <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-click="c.runLiveHealthCheck()" ng-disabled="c.checkingHealth">
@@ -99,46 +99,63 @@ export const imAdminDashboardWidget = SPWidget({
             </div>
           </div>
           <div class="im-alert" style="margin:10px 16px 0;" ng-if="c.liveHealthResult" ng-class="c.liveHealthResult.ok ? 'im-alert-success' : 'im-alert-danger'">
-            <strong>Live Provider Check ({{c.liveHealthResult.model}}):</strong> {{c.liveHealthResult.message}} ({{c.liveHealthResult.duration_ms}} ms)
+            <strong>Live Check ({{c.liveHealthResult.checked_at}}):</strong> {{c.liveHealthResult.message}} ({{(c.liveHealthResult.duration_ms / 1000).toFixed(2)}} s)
           </div>
           <table class="im-table">
             <tbody>
               <tr>
-                <td>Unassigned Applications (needs adviser)</td>
+                <td>Unassigned Applications (active, needs adviser)</td>
                 <td class="text-right"><span class="im-pill im-pill-warning im-mono">{{data.diagnostics.unassignedApps}}</span></td>
               </tr>
               <tr>
-                <td>Configured AI Provider / Model</td>
-                <td class="text-right"><span class="im-pill" ng-class="data.diagnostics.aiEnabled ? 'im-pill-success' : 'im-pill-warning'">{{data.diagnostics.aiModel}} ({{data.diagnostics.aiEnabled ? 'Enabled' : 'Disabled'}})</span></td>
+                <td>AI Service State</td>
+                <td class="text-right"><span class="im-pill" ng-class="data.diagnostics.aiEnabled ? 'im-pill-success' : 'im-pill-warning'">{{data.diagnostics.aiEnabled ? 'Enabled' : 'Disabled (Fallback Active)'}}</span></td>
               </tr>
               <tr>
-                <td>Last Observed Provider Health</td>
-                <td class="text-right"><span class="im-pill im-pill-neutral">{{data.diagnostics.lastObservedHealth}}</span></td>
+                <td>Last Explicit Live Health Check</td>
+                <td class="text-right small">
+                  <span ng-if="data.diagnostics.lastHealthCheck">
+                    <span class="im-pill" ng-class="data.diagnostics.lastHealthCheck.ok ? 'im-pill-success' : 'im-pill-danger'">{{data.diagnostics.lastHealthCheck.ok ? 'Healthy' : 'Failed'}}</span>
+                    <span class="text-muted" style="margin-left:6px;">{{data.diagnostics.lastHealthCheck.checked_at}} ({{(data.diagnostics.lastHealthCheck.duration_ms / 1000).toFixed(2)}} s)</span>
+                  </span>
+                  <span class="text-muted" ng-if="!data.diagnostics.lastHealthCheck">Never checked</span>
+                </td>
               </tr>
               <tr>
-                <td>Profile Extractions (Completed / Failed)</td>
+                <td>Last Observed Provider Operation</td>
+                <td class="text-right small"><span class="im-pill im-pill-neutral">{{data.diagnostics.lastObservedHealth}}</span></td>
+              </tr>
+              <tr>
+                <td>Current Student Profiles (Extracted / Failed)</td>
                 <td class="text-right"><span class="im-pill im-pill-success im-mono">{{data.diagnostics.extractionSuccesses}}</span> / <span class="im-pill im-pill-danger im-mono">{{data.diagnostics.extractionFailures}}</span></td>
               </tr>
               <tr>
-                <td>Recommendations (Hybrid AI / Fallback / Failed)</td>
-                <td class="text-right">
-                  <span class="im-pill im-pill-success im-mono">{{data.diagnostics.hybridRecs}}</span> /
-                  <span class="im-pill im-pill-warning im-mono">{{data.diagnostics.fallbackRecs}}</span> /
-                  <span class="im-pill im-pill-danger im-mono">{{data.diagnostics.matchingFailures}}</span>
-                </td>
+                <td>Saved Recommendation Rows (AI-Enriched / Fallback)</td>
+                <td class="text-right"><span class="im-pill im-pill-success im-mono">{{data.diagnostics.hybridRecs}}</span> / <span class="im-pill im-pill-warning im-mono">{{data.diagnostics.fallbackRecs}}</span></td>
+              </tr>
+              <tr>
+                <td>Recorded Matching Failures (Historical Attempts)</td>
+                <td class="text-right"><span class="im-pill im-pill-danger im-mono">{{data.diagnostics.matchingFailures}}</span></td>
               </tr>
               <tr ng-if="data.diagnostics.lastGenerationAt">
-                <td>Latest Generation / Avg Duration</td>
-                <td class="text-right small im-mono">{{data.diagnostics.lastGenerationAt}} ({{data.diagnostics.avgDurationMs}} ms)</td>
-              </tr>
-              <tr ng-if="data.diagnostics.failureCategories && data.diagnostics.failureCategories.length > 0">
-                <td>Recent Sanitized Failure Categories</td>
-                <td class="text-right small">{{data.diagnostics.failureCategories.join(', ')}}</td>
+                <td>Recent Average Generation Duration (last 25 rows)</td>
+                <td class="text-right small im-mono">{{data.diagnostics.avgDurationSec}} s &middot; {{data.diagnostics.lastGenerationAt}}</td>
               </tr>
             </tbody>
           </table>
-          <div style="padding:12px 16px; border-top:1px solid var(--im-border); background:var(--im-bg); font-size:12px; color:var(--im-text-muted);">
-            <strong>Recovery Guidance:</strong> Standard weighted matching remains available during AI outages. Verify <code>x_2320703_internma.ai_enabled</code> and <code>x_2320703_internma.gemini_model</code> in System Properties if live health checks fail. No credentials or résumé text are logged here.
+          <div style="padding:10px 16px; border-top:1px solid var(--im-border); background:var(--im-bg);">
+            <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.showTechDiag = !c.showTechDiag">
+              {{c.showTechDiag ? 'Hide Technical Diagnostics' : 'Show Technical Diagnostics'}}
+            </button>
+            <div ng-if="c.showTechDiag" style="margin-top:10px; font-size:12px; color:var(--im-text-muted);">
+              <div><strong>Configured Model:</strong> <code>{{data.diagnostics.aiModel}}</code></div>
+              <div ng-if="data.diagnostics.failureCategories && data.diagnostics.failureCategories.length > 0" style="margin-top:4px;">
+                <strong>Sanitized Failure Categories (last 25 rows):</strong> <code>{{data.diagnostics.failureCategories.join(', ')}}</code>
+              </div>
+              <div style="margin-top:6px;">
+                <strong>Recovery Guidance:</strong> Standard weighted matching remains available during AI outages. Administrators may inspect <code>x_2320703_internma.ai_enabled</code> and <code>x_2320703_internma.gemini_model</code> in System Properties. Credentials and résumé contents are never exposed here.
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -838,6 +855,7 @@ export const imAdminDashboardWidget = SPWidget({
   c.modal = { open: false, mode: '', title: '', form: {}, error: '', submitting: false, reqs: [], newReq: {}, history: [] };
 
   c.checkingHealth = false;
+  c.showTechDiag = false;
   c.liveHealthResult = null;
   c.runLiveHealthCheck = function() {
     if (c.checkingHealth) return;
@@ -846,10 +864,15 @@ export const imAdminDashboardWidget = SPWidget({
     c.server.get({ action: 'runLiveHealthCheck' }).then(function(resp) {
       c.checkingHealth = false;
       var d = resp && resp.data;
-      if (d && d.liveHealthResult) c.liveHealthResult = d.liveHealthResult;
+      if (d && d.liveHealthResult) {
+        c.liveHealthResult = d.liveHealthResult;
+        if (c.data && c.data.diagnostics) {
+          c.data.diagnostics.lastHealthCheck = d.liveHealthResult;
+        }
+      }
     }, function() {
       c.checkingHealth = false;
-      c.liveHealthResult = { ok: false, model: '', message: 'Network error during health check.', duration_ms: 0 };
+      c.liveHealthResult = { ok: false, model: '', message: 'Network error during health check.', duration_ms: 0, checked_at: '' };
     });
   };
 
@@ -1123,18 +1146,23 @@ export const imAdminDashboardWidget = SPWidget({
       if (cat) catSet[cat] = true;
     }
 
+    var avgMs = durCount > 0 ? Math.round(totalDur / durCount) : 0;
+    var persistedHealth = null;
+    try { persistedHealth = new InternMatchAiClient().getLastHealthCheck(); } catch (_eHc) {}
     return {
       unassignedApps: countRecords('${TABLES.APPLICATION}', 'adviserISEMPTY^state!=withdrawn^state!=rejected'),
       aiEnabled: aiEnabled,
       aiModel: aiModel,
       lastObservedHealth: lastObserved,
+      lastHealthCheck: persistedHealth,
       extractionSuccesses: extractionSuccesses,
       extractionFailures: extractionFailures,
       hybridRecs: hybridRecs,
       fallbackRecs: fallbackRecs,
       matchingFailures: matchingFailures,
       lastGenerationAt: lastGenAt,
-      avgDurationMs: durCount > 0 ? Math.round(totalDur / durCount) : 0,
+      avgDurationMs: avgMs,
+      avgDurationSec: (avgMs / 1000).toFixed(2),
       failureCategories: Object.keys(catSet)
     };
   }
@@ -1336,16 +1364,8 @@ export const imAdminDashboardWidget = SPWidget({
     var filters = input.filters || {};
 
     if (act === 'runLiveHealthCheck') {
-      var t0 = new GlideDateTime().getNumericValue();
       var aiCli = new InternMatchAiClient();
-      var pingRes = aiCli.ping();
-      var elapsed = Math.max(1, new GlideDateTime().getNumericValue() - t0);
-      data.liveHealthResult = {
-        ok: Boolean(pingRes && pingRes.ok),
-        model: aiCli.getModel(),
-        message: pingRes && pingRes.ok ? 'Provider responded cleanly.' : String((pingRes && pingRes.error) || 'Provider check failed.'),
-        duration_ms: elapsed
-      };
+      data.liveHealthResult = aiCli.runAdminHealthCheck();
       return;
     }
     if (act === 'loadTab') {

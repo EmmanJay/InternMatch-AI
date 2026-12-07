@@ -57,7 +57,7 @@ export const imStudentProfileWidget = SPWidget({
     <span class="fa fa-check-circle" aria-hidden="true"></span> {{c.successMsg}}
   </div>
 
-  <div class="row" ng-if="data.authorized">
+  <div class="row" ng-if="data.authorized && c.viewMode === 'profile'">
     <div class="col-md-7">
       <div class="im-card">
         <div class="im-card-header">
@@ -196,12 +196,12 @@ export const imStudentProfileWidget = SPWidget({
         </div>
       </div>
 
-      <!-- Readable AI Extraction & Student Controls Card -->
+      <!-- Compact AI Qualifications Summary Card (MA-01) -->
       <div class="im-card">
         <div class="im-card-header">
           <h3 class="im-card-title im-title-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>Extracted Résumé Qualifications</span>
+            <span>AI Résumé Qualifications</span>
           </h3>
           <span class="im-pill" ng-class="data.profile.consent_given ? (data.profile.extraction_status === 'completed' || data.profile.extraction_status === 'verified' ? 'im-pill-success' : (data.profile.extraction_status === 'failed' ? 'im-pill-danger' : 'im-pill-neutral')) : 'im-pill-neutral'">
             {{data.profile.consent_given ? (data.profile.extraction_status_display || data.profile.extraction_status || 'Not Started') : 'Consent Disabled'}}
@@ -209,94 +209,132 @@ export const imStudentProfileWidget = SPWidget({
         </div>
         <div class="im-card-body">
           <div class="im-alert im-alert-warning" ng-if="!data.profile.consent_given" style="margin-bottom:10px;">
-            Automated AI résumé extraction is disabled because consent is not active. Extracted data is excluded from internship matching; your manual profile details remain active.
+            Automated résumé extraction is off. Your manual profile details remain active for matching and applications.
           </div>
-          <p class="small text-muted" ng-if="data.profile.consent_given && data.profile.consent_timestamp">
-            Consent recorded: {{data.profile.consent_timestamp}}
-            <span ng-if="data.profile.last_extracted_at"> &middot; Last extracted: {{data.profile.last_extracted_at}}</span>
-          </p>
           <div class="im-alert im-alert-info" ng-if="data.profile.consent_given && data.profile.extraction_status === 'processing'">
-            Extraction is currently processing your active PDF résumé. Your manual profile remains usable while extraction finishes.
+            Processing your active PDF résumé. Your manual profile remains usable in the meantime.
           </div>
           <div class="im-alert im-alert-danger" ng-if="data.profile.consent_given && data.profile.extraction_status === 'failed' && data.profile.extraction_error" role="alert">
-            <strong>Extraction unavailable:</strong> {{data.profile.extraction_error}} You can still save your profile, generate standard matches, and submit applications.
+            <strong>Extraction unavailable:</strong> {{data.profile.extraction_error}} You can still save your profile and apply normally.
           </div>
 
-          <!-- Readable Extracted Data (no raw JSON!) -->
           <div ng-if="data.profile.consent_given && data.extractedView && data.extractedView.available">
             <p class="small text-muted" style="margin-bottom:10px;">
-              Extracted from your active résumé and automatically included as supplemental context for matching. Click any extracted chip to exclude or restore it from matching without altering your manual profile.
+              Extracted highlights from your active résumé are included in internship matching unless excluded.
             </p>
-
-            <div class="im-ext-section" ng-if="data.extractedView.skills.length > 0">
-              <div class="im-ext-label">Extracted Technical Skills</div>
-              <div class="im-chip-wrap">
-                <button type="button" class="im-chip-toggle"
-                        ng-repeat="sk in data.extractedView.skills track by $index"
-                        ng-class="{'is-excluded': c.isSkillExcluded(sk)}"
-                        ng-click="c.toggleExcludeSkill(sk)"
-                        title="Click to exclude or include in matching">
-                  <span>{{sk}}</span>
-                  <span aria-hidden="true">{{c.isSkillExcluded(sk) ? ' +' : ' &times;'}}</span>
-                </button>
+            <div style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-bottom:12px;">
+              <div style="padding:8px; border:1px solid var(--im-border); border-radius:8px; background:var(--im-bg); text-align:center;">
+                <div class="im-mono" style="font-weight:700; font-size:15px;">{{c.includedSkillsCount()}} / {{data.extractedView.skills.length}}</div>
+                <div style="font-size:11px; color:var(--im-text-muted);">Skills Active</div>
+              </div>
+              <div style="padding:8px; border:1px solid var(--im-border); border-radius:8px; background:var(--im-bg); text-align:center;">
+                <div class="im-mono" style="font-weight:700; font-size:15px;">{{c.includedInterestsCount()}} / {{data.extractedView.interests.length}}</div>
+                <div style="font-size:11px; color:var(--im-text-muted);">Interests Active</div>
+              </div>
+              <div style="padding:8px; border:1px solid var(--im-border); border-radius:8px; background:var(--im-bg); text-align:center;">
+                <div class="im-mono" style="font-weight:700; font-size:15px;">{{c.activeSummaryCount()}}</div>
+                <div style="font-size:11px; color:var(--im-text-muted);">Summaries</div>
               </div>
             </div>
-
-            <div class="im-ext-section" ng-if="data.extractedView.interests.length > 0">
-              <div class="im-ext-label">Extracted Career Interests</div>
-              <div class="im-chip-wrap">
-                <button type="button" class="im-chip-toggle"
-                        ng-repeat="it in data.extractedView.interests track by $index"
-                        ng-class="{'is-excluded': c.isInterestExcluded(it)}"
-                        ng-click="c.toggleExcludeInterest(it)"
-                        title="Click to exclude or include in matching">
-                  <span>{{it}}</span>
-                  <span aria-hidden="true">{{c.isInterestExcluded(it) ? ' +' : ' &times;'}}</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="im-ext-section" ng-if="data.extractedView.certifications">
-              <div class="im-ext-head">
-                <span class="im-ext-label">Certifications</span>
-                <label class="small" style="font-weight:500; margin:0;"><input type="checkbox" ng-model="c.overrides.hide_certifications" /> Exclude from matching</label>
-              </div>
-              <p class="small" ng-class="{'text-muted': c.overrides.hide_certifications}" style="margin:4px 0 0;">{{data.extractedView.certifications}}</p>
-            </div>
-
-            <div class="im-ext-section" ng-if="data.extractedView.experience_summary">
-              <div class="im-ext-head">
-                <span class="im-ext-label">Experience Summary</span>
-                <label class="small" style="font-weight:500; margin:0;"><input type="checkbox" ng-model="c.overrides.hide_experience" /> Exclude from matching</label>
-              </div>
-              <p class="small" ng-class="{'text-muted': c.overrides.hide_experience}" style="margin:4px 0 0;">{{data.extractedView.experience_summary}}</p>
-            </div>
-
-            <div class="im-ext-section" ng-if="data.extractedView.education_summary">
-              <div class="im-ext-head">
-                <span class="im-ext-label">Education Summary</span>
-                <label class="small" style="font-weight:500; margin:0;"><input type="checkbox" ng-model="c.overrides.hide_education" /> Exclude from matching</label>
-              </div>
-              <p class="small" ng-class="{'text-muted': c.overrides.hide_education}" style="margin:4px 0 0;">{{data.extractedView.education_summary}}</p>
-            </div>
-
-            <div class="im-ext-section" style="margin-top:12px;">
-              <label class="im-ext-label" for="im-custom-ext-skills">Supplemental Skills Adjustment (optional)</label>
-              <input id="im-custom-ext-skills" type="text" class="form-control input-sm" ng-model="c.overrides.custom_skills"
-                     placeholder="Add missing résumé skills, e.g. Docker, TypeScript" />
-            </div>
-
-            <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-click="c.saveExtractionOverrides()" ng-disabled="c.savingOverrides">
-                {{c.savingOverrides ? 'Saving Adjustments...' : 'Save Extraction Adjustments'}}
-              </button>
-              <span class="small text-muted" ng-if="data.extractedView.source">Source: {{data.extractedView.source}}</span>
-            </div>
+            <button type="button" class="im-btn im-btn-primary im-btn-sm" style="width:100%;" ng-click="c.openAiQualifications()">
+              Review AI Qualifications &rarr;
+            </button>
           </div>
 
           <p class="small text-muted" ng-if="data.profile.consent_given && (!data.extractedView || !data.extractedView.available) && data.profile.extraction_status !== 'failed' && data.profile.extraction_status !== 'processing'">
-            Upload a PDF résumé with consent enabled to automatically extract readable skills, interests, experience, and certifications.
+            Upload a PDF résumé with consent enabled to extract readable skills, interests, experience, and certifications.
           </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated AI Qualifications Review Screen (MA-01, MA-04, MA-05) -->
+  <div ng-if="data.authorized && c.viewMode === 'ai_qualifications'">
+    <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-click="c.closeAiQualifications()">&larr; Back to Profile</button>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="im-pill im-pill-warning" ng-if="c.overrideState === 'saving'">Saving changes&hellip;</span>
+        <span class="im-pill im-pill-success" ng-if="c.overrideState === 'saved'">All adjustments saved</span>
+        <span class="im-pill im-pill-danger" ng-if="c.overrideState === 'error'">Save failed</span>
+        <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-if="c.overrideState === 'error'" ng-click="c.retryOverrideSave()">Retry</button>
+      </div>
+    </div>
+
+    <div class="im-card">
+      <div class="im-card-header">
+        <div>
+          <h3 class="im-card-title">Review Extracted Résumé Qualifications</h3>
+          <div class="small text-muted">Changes save automatically in the background without altering your manual profile or official academic record.</div>
+        </div>
+        <span class="im-pill im-pill-success">{{c.includedSkillsCount()}} skills &middot; {{c.includedInterestsCount()}} interests active</span>
+      </div>
+      <div class="im-card-body">
+        <div class="im-alert im-alert-danger" ng-if="c.overrideError" role="alert">{{c.overrideError}}</div>
+
+        <div class="im-ext-section" ng-if="data.extractedView.skills.length > 0">
+          <div class="im-ext-label">Extracted Technical Skills <span class="text-muted" style="font-weight:400;">(click &minus; to exclude, + to restore)</span></div>
+          <div class="im-chip-wrap">
+            <button type="button" class="im-chip-toggle"
+                    ng-repeat="sk in data.extractedView.skills track by $index"
+                    ng-class="{'is-excluded': c.isSkillExcluded(sk)}"
+                    ng-click="c.toggleExcludeSkill(sk)">
+              <span>{{sk}}</span>
+              <span aria-hidden="true">{{c.isSkillExcluded(sk) ? ' +' : ' &minus;'}}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="im-ext-section" ng-if="data.extractedView.interests.length > 0">
+          <div class="im-ext-label">Extracted Career Interests <span class="text-muted" style="font-weight:400;">(click &minus; to exclude, + to restore)</span></div>
+          <div class="im-chip-wrap">
+            <button type="button" class="im-chip-toggle"
+                    ng-repeat="it in data.extractedView.interests track by $index"
+                    ng-class="{'is-excluded': c.isInterestExcluded(it)}"
+                    ng-click="c.toggleExcludeInterest(it)">
+              <span>{{it}}</span>
+              <span aria-hidden="true">{{c.isInterestExcluded(it) ? ' +' : ' &minus;'}}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="im-ext-section">
+          <label class="im-ext-label" for="im-custom-ext-skills">Supplemental Skills (optional)</label>
+          <input id="im-custom-ext-skills" type="text" class="form-control input-sm" ng-model="c.overrides.custom_skills"
+                 ng-change="c.scheduleOverrideSave()"
+                 placeholder="Add skills from your résumé not listed above, e.g. Docker, TypeScript" />
+        </div>
+
+        <div class="im-grid-2" style="margin-top:12px;">
+          <div class="im-card" style="margin-bottom:0;" ng-if="data.extractedView.certifications">
+            <div class="im-card-header">
+              <h4 class="im-card-title" style="font-size:13.5px;">Certifications</h4>
+              <button type="button" class="im-btn im-btn-xs" ng-class="c.overrides.hide_certifications ? 'im-btn-secondary' : 'im-btn-primary'" ng-click="c.toggleCardFlag('hide_certifications')">
+                {{c.overrides.hide_certifications ? 'Excluded (Include)' : 'Included (Exclude)'}}
+              </button>
+            </div>
+            <div class="im-card-body small" ng-class="{'text-muted': c.overrides.hide_certifications}">{{data.extractedView.certifications}}</div>
+          </div>
+
+          <div class="im-card" style="margin-bottom:0;" ng-if="data.extractedView.education_summary">
+            <div class="im-card-header">
+              <h4 class="im-card-title" style="font-size:13.5px;">Education Summary</h4>
+              <button type="button" class="im-btn im-btn-xs" ng-class="c.overrides.hide_education ? 'im-btn-secondary' : 'im-btn-primary'" ng-click="c.toggleCardFlag('hide_education')">
+                {{c.overrides.hide_education ? 'Excluded (Include)' : 'Included (Exclude)'}}
+              </button>
+            </div>
+            <div class="im-card-body small" ng-class="{'text-muted': c.overrides.hide_education}">{{data.extractedView.education_summary}}</div>
+          </div>
+        </div>
+
+        <div class="im-card" style="margin-top:12px; margin-bottom:0;" ng-if="data.extractedView.experience_summary">
+          <div class="im-card-header">
+            <h4 class="im-card-title" style="font-size:13.5px;">Experience Summary</h4>
+            <button type="button" class="im-btn im-btn-xs" ng-class="c.overrides.hide_experience ? 'im-btn-secondary' : 'im-btn-primary'" ng-click="c.toggleCardFlag('hide_experience')">
+              {{c.overrides.hide_experience ? 'Excluded (Include)' : 'Included (Exclude)'}}
+            </button>
+          </div>
+          <div class="im-card-body small" ng-class="{'text-muted': c.overrides.hide_experience}">{{data.extractedView.experience_summary}}</div>
         </div>
       </div>
     </div>
@@ -356,15 +394,48 @@ export const imStudentProfileWidget = SPWidget({
   color: var(--im-text-muted);
   text-decoration: line-through;
 }`,
-  clientScript: `api.controller = function($scope) {
+  clientScript: `api.controller = function($scope, $timeout) {
   var c = this;
+  c.viewMode = 'profile';
   c.saving = false;
   c.savingOverrides = false;
+  c.overrideState = 'idle';
+  c.overrideError = '';
+  var overrideTimer = null;
+  var pendingFlush = false;
   c.uploading = false;
   c.removingId = '';
   c.validationError = '';
   c.successMsg = '';
   c.selectedFile = null;
+
+  c.openAiQualifications = function() {
+    c.viewMode = 'ai_qualifications';
+    c.overrideError = '';
+  };
+  c.closeAiQualifications = function() {
+    c.viewMode = 'profile';
+  };
+  c.includedSkillsCount = function() {
+    var list = (c.data.extractedView && c.data.extractedView.skills) || [];
+    var n = 0;
+    for (var i = 0; i < list.length; i++) if (!c.isSkillExcluded(list[i])) n++;
+    return n;
+  };
+  c.includedInterestsCount = function() {
+    var list = (c.data.extractedView && c.data.extractedView.interests) || [];
+    var n = 0;
+    for (var i = 0; i < list.length; i++) if (!c.isInterestExcluded(list[i])) n++;
+    return n;
+  };
+  c.activeSummaryCount = function() {
+    var v = c.data.extractedView || {};
+    var n = 0;
+    if (v.certifications && !c.overrides.hide_certifications) n++;
+    if (v.experience_summary && !c.overrides.hide_experience) n++;
+    if (v.education_summary && !c.overrides.hide_education) n++;
+    return n;
+  };
 
   function syncForm() {
     var p = c.data.profile || {};
@@ -400,6 +471,7 @@ export const imStudentProfileWidget = SPWidget({
     var idx = c.overrides.excluded_skills.indexOf(low);
     if (idx === -1) c.overrides.excluded_skills.push(low);
     else c.overrides.excluded_skills.splice(idx, 1);
+    c.scheduleOverrideSave();
   };
   c.isInterestExcluded = function(it) {
     var low = String(it || '').trim().toLowerCase();
@@ -410,6 +482,57 @@ export const imStudentProfileWidget = SPWidget({
     var idx = c.overrides.excluded_interests.indexOf(low);
     if (idx === -1) c.overrides.excluded_interests.push(low);
     else c.overrides.excluded_interests.splice(idx, 1);
+    c.scheduleOverrideSave();
+  };
+  c.toggleCardFlag = function(key) {
+    c.overrides[key] = !c.overrides[key];
+    c.scheduleOverrideSave();
+  };
+  c.scheduleOverrideSave = function() {
+    c.overrideState = 'saving';
+    c.overrideError = '';
+    if (overrideTimer) $timeout.cancel(overrideTimer);
+    overrideTimer = $timeout(function() {
+      c.flushOverrideSave();
+    }, 350);
+  };
+  c.retryOverrideSave = function() {
+    c.flushOverrideSave();
+  };
+  c.flushOverrideSave = function() {
+    if (c.savingOverrides) {
+      pendingFlush = true;
+      return;
+    }
+    c.savingOverrides = true;
+    c.overrideState = 'saving';
+    c.overrideError = '';
+    var snapshot = angular.copy(c.overrides);
+    var expectedVer = (c.data.profile && c.data.profile.overrides_version) || 0;
+    c.server.get({
+      action: 'saveExtractionOverrides',
+      overrides: snapshot,
+      expectedVersion: expectedVer
+    }).then(function(resp) {
+      c.savingOverrides = false;
+      var d = resp && resp.data;
+      if (!d || d.errorMsg) {
+        c.overrideState = 'error';
+        c.overrideError = (d && d.errorMsg) || 'Could not save adjustments.';
+        return;
+      }
+      if (d.profile) c.data.profile.overrides_version = d.profile.overrides_version;
+      if (pendingFlush) {
+        pendingFlush = false;
+        c.flushOverrideSave();
+      } else {
+        c.overrideState = 'saved';
+      }
+    }, function() {
+      c.savingOverrides = false;
+      c.overrideState = 'error';
+      c.overrideError = 'Network error while saving adjustments. Click Retry to save.';
+    });
   };
 
   $scope.$watch(function() { return c.form && c.form.program; }, function(val) {
@@ -736,7 +859,8 @@ export const imStudentProfileWidget = SPWidget({
       extraction_status: extStatus,
       extraction_status_display: String(gr.getDisplayValue('extraction_status') || ''),
       last_extracted_at: String(gr.getDisplayValue('last_extracted_at') || ''),
-      extraction_error: String(gr.getValue('extraction_error') || '')
+      extraction_error: String(gr.getValue('extraction_error') || ''),
+      overrides_version: parseInt(String(gr.getValue('extracted_overrides_version') || '0'), 10) || 0
     };
 
     // Parse readable extracted view (keep raw JSON internal, never expose raw JSON to UI)
@@ -893,14 +1017,21 @@ export const imStudentProfileWidget = SPWidget({
       hide_education: Boolean(rawOv.hide_education),
       hide_certifications: Boolean(rawOv.hide_certifications)
     };
+    var curVer = parseInt(String(ovProf.getValue('extracted_overrides_version') || '0'), 10) || 0;
+    var nextVer = curVer + 1;
     ovProf.setValue('extracted_overrides_json', JSON.stringify(cleanOv));
+    ovProf.setValue('extracted_overrides_version', nextVer);
     if (!ovProf.update()) {
       data.errorMsg = 'Unable to save extraction adjustments.';
     } else {
-      try {
-        new InternMatchMatchingService().generateRecommendations(ovProf.getUniqueValue(), { auto: true });
-      } catch (_ovMatchErr) {}
-      data.successMsg = 'Extraction adjustments saved and internship matches updated.';
+      // Non-blocking: invalidate cache & mark matches stale immediately without blocking on a synchronous Gemini call (MA-04)
+      trustedUpdateProfileFields(ovProf.getUniqueValue(), {
+        semantic_cache_json: '',
+        latest_match_status: 'stale'
+      });
+      data.successMsg = 'Extraction adjustments saved.';
+      data.profile = { overrides_version: nextVer };
+      return;
     }
     populateResponse(loadOwnProfile());
     return;

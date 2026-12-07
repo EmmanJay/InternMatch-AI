@@ -72,50 +72,66 @@ export const imPlacementsBrowseWidget = SPWidget({
         <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-if="data.isStudent && data.hasProfile"
           ng-click="c.generateMatches()" ng-disabled="c.generatingMatches">
           <span ng-if="!c.generatingMatches">Refresh Matches</span>
-          <span ng-if="c.generatingMatches">Generating&hellip;</span>
+          <span ng-if="c.generatingMatches">Checking&hellip;</span>
         </button>
       </div>
     </div>
-    <div style="padding:8px 18px; border-bottom:1px solid var(--im-border); background:#fafafa; font-size:12px; color:var(--im-text-muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;" ng-if="data.recMeta && data.recMeta.generated_at">
-      <span>Last updated: <strong>{{data.recMeta.generated_at}}</strong> &middot; Mode: <strong>{{data.recMeta.source_label}}</strong></span>
-      <span>Weights: Skills 40% &middot; Interests 25% &middot; Academic 20% &middot; Location 15%</span>
+    <div style="padding:8px 18px; border-bottom:1px solid var(--im-border); background:#fafafa; font-size:12px; color:var(--im-text-muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;" ng-if="data.recMeta && (data.recMeta.generated_at || data.recMeta.checked_at)">
+      <span>
+        <span ng-if="data.recMeta.generated_at">Last updated: <strong>{{data.recMeta.generated_at}}</strong></span>
+        <span ng-if="data.recMeta.checked_at && data.recMeta.checked_at !== data.recMeta.generated_at"> &middot; Last checked: <strong>{{data.recMeta.checked_at}}</strong></span>
+      </span>
+      <span ng-if="data.recMeta.fallback_notice" class="text-warning">{{data.recMeta.fallback_notice}}</span>
     </div>
     <div class="im-card-body" style="padding:0;">
       <div class="im-alert im-alert-success" style="margin:12px 18px 0;" ng-if="c.matchSuccess" role="status">{{c.matchSuccess}}</div>
       <div class="im-alert im-alert-warning" style="margin:12px 18px 0;" ng-if="c.matchWarning" role="status">{{c.matchWarning}}</div>
       <div class="im-empty" style="border:none;" ng-if="c.loadingRecs">Loading recommendations...</div>
       <div class="im-empty" style="border:none;" ng-if="!c.loadingRecs && data.recommendations.length === 0">
-        No recommendations yet. Select <strong>Refresh Matches</strong> after saving your profile (and optional résumé extraction).
+        No recommendations yet. Select <strong>Refresh Matches</strong> after completing your profile.
       </div>
-      <div class="im-list-row im-rec-row" ng-if="!c.loadingRecs" ng-repeat="rec in data.recommendations track by rec.sys_id">
-        <div class="im-row-left">
-          <div class="im-org-badge im-mono">{{rec.rank_display}}</div>
-          <div>
-            <div class="im-row-title">{{rec.title}}</div>
-            <div class="im-row-org" ng-if="rec.organization">{{rec.organization}}</div>
-            <div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap;">
-              <span class="im-pill im-pill-neutral" style="font-size:10.5px;">{{rec.provenance_label}}</span>
-              <span class="im-pill im-pill-neutral im-mono" style="font-size:10.5px;" ng-if="rec.breakdown_summary">{{rec.breakdown_summary}}</span>
+      <div class="im-plc-row-wrap" ng-if="!c.loadingRecs" ng-repeat="rec in data.recommendations track by rec.sys_id">
+        <div class="im-list-row im-rec-row">
+          <div class="im-row-left">
+            <div class="im-org-badge im-mono">{{rec.rank_display}}</div>
+            <div>
+              <div class="im-row-title">{{rec.title}}</div>
+              <div class="im-row-org" ng-if="rec.organization">{{rec.organization}}<span ng-if="rec.location"> &middot; {{rec.location}}</span><span ng-if="rec.work_setup"> &middot; {{rec.work_setup}}</span></div>
             </div>
           </div>
+          <div class="im-row-mid">
+            <div class="im-row-desc" ng-if="rec.reasoning">{{rec.reasoning}}</div>
+            <div class="im-chip-row" ng-if="rec.matching_skills">
+              <span class="im-chip">Matching Skills: {{rec.matching_skills}}</span>
+            </div>
+            <div class="im-gap-box" ng-if="rec.missing_requirements">
+              <strong>Mandatory Eligibility:</strong> {{rec.missing_requirements}}
+            </div>
+            <div class="small text-muted" style="margin-top:4px;" ng-if="rec.ai_skill_gaps">
+              <strong>Suggested Skill Gaps:</strong> {{rec.ai_skill_gaps}}
+            </div>
+          </div>
+          <div class="im-row-right">
+            <div class="im-score-col">
+              <div class="im-score-val im-mono">{{rec.score_display}}</div>
+              <div class="im-score-lbl">Suitability</div>
+            </div>
+            <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
+              {{rec.eligible ? 'Eligible' : 'Ineligible'}}
+            </span>
+            <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-if="rec.breakdown" ng-click="rec._showBreakdown = !rec._showBreakdown">
+              {{rec._showBreakdown ? 'Hide Breakdown' : 'View Match Breakdown'}}
+            </button>
+          </div>
         </div>
-        <div class="im-row-mid">
-          <div class="im-row-desc" ng-if="rec.reasoning">{{rec.reasoning}}</div>
-          <div class="im-chip-row" ng-if="rec.matching_skills">
-            <span class="im-chip">Matching Skills: {{rec.matching_skills}}</span>
+        <div ng-if="rec._showBreakdown && rec.breakdown" style="margin:0 18px 14px; padding:10px 14px; border:1px solid var(--im-border); border-radius:8px; background:#fafafa; font-size:12.5px;">
+          <div style="font-weight:600; margin-bottom:6px;">Weighted Suitability Breakdown <span class="text-muted" style="font-weight:400;">(Suitability is evaluated separately from mandatory eligibility)</span></div>
+          <div style="display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px;">
+            <div><strong>Technical Skills (40%):</strong> <span class="im-mono">{{rec.breakdown.components.skills.score}}%</span></div>
+            <div><strong>Interests (25%):</strong> <span class="im-mono">{{rec.breakdown.components.interests.score}}%</span></div>
+            <div><strong>Academic Fit (20%):</strong> <span class="im-mono">{{rec.breakdown.components.academic.score}}%</span></div>
+            <div><strong>Location Fit (15%):</strong> <span class="im-mono">{{rec.breakdown.components.location.score}}%</span></div>
           </div>
-          <div class="im-gap-box" ng-if="rec.missing_requirements">
-            <strong>Unmet Requirements:</strong> {{rec.missing_requirements}}
-          </div>
-        </div>
-        <div class="im-row-right">
-          <div class="im-score-col">
-            <div class="im-score-val im-mono">{{rec.score_display}}</div>
-            <div class="im-score-lbl">Suitability</div>
-          </div>
-          <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
-            {{rec.eligible ? 'Eligible' : 'Ineligible'}}
-          </span>
         </div>
       </div>
     </div>
@@ -520,14 +536,14 @@ export const imPlacementsBrowseWidget = SPWidget({
       latestBatchId = String(profMetaGr.getValue('latest_match_batch_id') || '');
       var mStat = String(profMetaGr.getValue('latest_match_status') || '');
       var mSrc = String(profMetaGr.getValue('latest_match_source') || '');
-      var statLabels = { current: 'Current', stale: 'Stale — Refresh Recommended', fallback: 'Standard Fallback', pending: 'Pending', failed: 'Last Attempt Failed' };
-      var srcLabels = { hybrid_gemini: 'Hybrid Weighted + Gemini AI', deterministic_fallback: 'Standard Weighted (Fallback)', deterministic_standard: 'Standard Weighted' };
+      var statLabels = { current: 'Up to date', stale: 'Updates available', fallback: 'Standard matching mode', pending: 'Updating', failed: 'Needs refresh' };
       data.recMeta = {
         status: mStat || (latestBatchId ? 'current' : ''),
-        status_label: statLabels[mStat] || (latestBatchId ? 'Current' : ''),
+        status_label: statLabels[mStat] || (latestBatchId ? 'Up to date' : ''),
         source: mSrc,
-        source_label: srcLabels[mSrc] || mSrc || 'Hybrid Weighted',
-        generated_at: String(profMetaGr.getDisplayValue('latest_match_generated_at') || '')
+        fallback_notice: mStat === 'fallback' ? 'AI enrichment was temporarily unavailable; standard weighted matching is shown.' : '',
+        generated_at: String(profMetaGr.getDisplayValue('latest_match_generated_at') || ''),
+        checked_at: String(profMetaGr.getDisplayValue('latest_match_checked_at') || '')
       };
     }
 
@@ -566,18 +582,23 @@ export const imPlacementsBrowseWidget = SPWidget({
       var numericScore = parseFloat(rawScore);
       var formattedScore = isNaN(numericScore) ? rawScore + '%' : Math.round(numericScore) + '%';
       var prov = String(recGr.getValue('provenance') || 'hybrid_gemini');
+      var bdObj = null;
       var bdSummary = '';
+      var aiSkillGaps = '';
       try {
-        var bd = JSON.parse(String(recGr.getValue('breakdown_json') || 'null'));
-        if (bd && bd.components) {
-          bdSummary = 'S:' + bd.components.skills.score + ' I:' + bd.components.interests.score + ' A:' + bd.components.academic.score + ' L:' + bd.components.location.score;
+        bdObj = JSON.parse(String(recGr.getValue('breakdown_json') || 'null'));
+        if (bdObj && bdObj.components) {
+          bdSummary = 'S:' + bdObj.components.skills.score + ' I:' + bdObj.components.interests.score + ' A:' + bdObj.components.academic.score + ' L:' + bdObj.components.location.score;
         }
+        if (bdObj && bdObj.ai_skill_gaps) aiSkillGaps = String(bdObj.ai_skill_gaps);
       } catch (_eBd) {}
       recRows.push({
         sys_id: recGr.getUniqueValue(),
         placement_id: recPid,
         title: String(recGr.getDisplayValue('placement') || 'Placement'),
         organization: '',
+        location: '',
+        work_setup: '',
         deadline: '',
         score: rawScore,
         score_num: isNaN(numericScore) ? 0 : numericScore,
@@ -585,8 +606,10 @@ export const imPlacementsBrowseWidget = SPWidget({
         reasoning: String(recGr.getValue('reasoning') || ''),
         matching_skills: String(recGr.getValue('matching_skills') || ''),
         missing_requirements: String(recGr.getValue('missing_requirements') || ''),
+        ai_skill_gaps: aiSkillGaps,
         provenance: prov,
         provenance_label: provLabels[prov] || prov,
+        breakdown: bdObj,
         breakdown_summary: bdSummary,
         generated_at: genVal,
         eligible: recGr.getValue('eligible') == '1' || recGr.getValue('eligible') === 'true'
@@ -605,6 +628,8 @@ export const imPlacementsBrowseWidget = SPWidget({
       while (rPlcGr.next()) {
         activeMetaByPid[rPlcGr.getUniqueValue()] = {
           organization: String(rPlcGr.getValue('organization') || ''),
+          location: String(rPlcGr.getValue('location') || ''),
+          work_setup: String(rPlcGr.getDisplayValue('work_setup') || ''),
           deadline: String(rPlcGr.getValue('deadline') || '')
         };
       }
@@ -613,6 +638,8 @@ export const imPlacementsBrowseWidget = SPWidget({
         var pidKey = recRows[ri].placement_id;
         if (!activeMetaByPid.hasOwnProperty(pidKey)) continue;
         recRows[ri].organization = activeMetaByPid[pidKey].organization;
+        recRows[ri].location = activeMetaByPid[pidKey].location;
+        recRows[ri].work_setup = activeMetaByPid[pidKey].work_setup;
         recRows[ri].deadline = activeMetaByPid[pidKey].deadline;
         liveRows.push(recRows[ri]);
       }
@@ -677,13 +704,15 @@ export const imPlacementsBrowseWidget = SPWidget({
       return;
     }
     loadRecommendationsForProfile(profileId, 1);
-    if (matchRes.fallback) {
-      data.matchSuccess = 'Generated ' + matchRes.generated + ' standard weighted recommendation(s).';
-      data.matchWarning = 'AI semantic enrichment was unavailable (' + (matchRes.failureCategory || 'fallback') + '); standard deterministic weighted scoring was applied.';
+    if (matchRes.unchanged) {
+      data.matchSuccess = 'Your recommendations are already up to date (no changes detected).';
+    } else if (matchRes.fallback) {
+      data.matchSuccess = 'Updated ' + matchRes.generated + ' recommendation(s) using standard weighted matching.';
+      data.matchWarning = 'AI enrichment was temporarily unavailable; standard weighted matching was applied.';
     } else if (matchRes.usedCache) {
-      data.matchSuccess = 'Refreshed ' + matchRes.generated + ' recommendation(s) (validated semantic cache reused for unchanged inputs).';
+      data.matchSuccess = 'Refreshed ' + matchRes.generated + ' recommendation(s).';
     } else {
-      data.matchSuccess = 'Generated ' + matchRes.generated + ' hybrid weighted recommendation(s).';
+      data.matchSuccess = 'Updated ' + matchRes.generated + ' internship recommendation(s).';
     }
     return;
   }
