@@ -450,19 +450,24 @@ export const imPlacementsBrowseWidget = SPWidget({
   function loadRecommendationsForProfile(targetProfileId) {
     var recRows = [];
     var recPids = [];
+    var seenPlc = {};
     if (!targetProfileId) {
       data.recommendations = [];
       return;
     }
     var recGr = new GlideRecordSecure('${TABLES.RECOMMENDATION}');
     recGr.addQuery('student', targetProfileId);
-    recGr.orderByDesc('score');
+    recGr.addQuery('status', 'generated');
+    recGr.orderByDesc('generated_at');
+    recGr.orderByDesc('sys_created_on');
     recGr.orderByDesc('sys_id');
-    recGr.setLimit(10);
+    recGr.setLimit(50);
     recGr.query();
     while (recGr.next()) {
       var recPid = String(recGr.getValue('placement') || '');
-      if (recPid) recPids.push(recPid);
+      if (!recPid || seenPlc[recPid]) continue;
+      seenPlc[recPid] = true;
+      recPids.push(recPid);
       var rawScore = String(recGr.getValue('score') || '0');
       var numericScore = parseFloat(rawScore);
       var formattedScore = isNaN(numericScore) ? rawScore + '%' : Math.round(numericScore) + '%';
@@ -471,24 +476,39 @@ export const imPlacementsBrowseWidget = SPWidget({
         title: String(recGr.getDisplayValue('placement') || 'Placement'),
         organization: '',
         score: rawScore,
+        score_num: isNaN(numericScore) ? 0 : numericScore,
         score_display: formattedScore,
         reasoning: String(recGr.getValue('reasoning') || ''),
         matching_skills: String(recGr.getValue('matching_skills') || ''),
         missing_requirements: String(recGr.getValue('missing_requirements') || ''),
         eligible: recGr.getValue('eligible') == '1' || recGr.getValue('eligible') === 'true'
       });
+      if (recRows.length >= 10) break;
     }
+    recRows.sort(function (a, b) {
+      if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
+      return b.score_num - a.score_num;
+    });
     if (recPids.length > 0) {
-      var orgByPid = {};
+      var todayUtcRec = String(new GlideDateTime().getValue() || '').substring(0, 10);
+      var activeOrgByPid = {};
       var rPlcGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
       rPlcGr.addQuery('sys_id', 'IN', recPids.join(','));
+      rPlcGr.addQuery('approval_status', 'approved');
+      rPlcGr.addQuery('active', true);
+      if (todayUtcRec) rPlcGr.addQuery('deadline', '>=', todayUtcRec);
       rPlcGr.query();
       while (rPlcGr.next()) {
-        orgByPid[rPlcGr.getUniqueValue()] = String(rPlcGr.getValue('organization') || '');
+        activeOrgByPid[rPlcGr.getUniqueValue()] = String(rPlcGr.getValue('organization') || '');
       }
+      var liveRows = [];
       for (var ri = 0; ri < recRows.length; ri++) {
-        recRows[ri].organization = orgByPid[recRows[ri].placement_id] || '';
+        var pidKey = recRows[ri].placement_id;
+        if (!activeOrgByPid.hasOwnProperty(pidKey)) continue;
+        recRows[ri].organization = activeOrgByPid[pidKey] || '';
+        liveRows.push(recRows[ri]);
       }
+      recRows = liveRows;
     }
     data.recommendations = recRows;
   }

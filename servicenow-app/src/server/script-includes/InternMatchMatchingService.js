@@ -6,7 +6,10 @@ InternMatchMatchingService.prototype = {
         this.REQ_TABLE = 'x_2320703_internma_req';
         this.ADMIN_ROLE = 'x_2320703_internma.admin';
         this.ADVISER_ROLE = 'x_2320703_internma.adviser';
-        this.MAX_PLACEMENTS = 4;
+        this.REC_TABLE = 'x_2320703_internma_rec';
+        this.MAX_SCAN = 40;
+        this.MAX_PLACEMENTS = 8;
+        this.COOLDOWN_SECONDS = 15;
     },
 
     _isAdmin: function () {
@@ -54,47 +57,82 @@ InternMatchMatchingService.prototype = {
     },
 
     _collectApprovedPlacements: function (profileSysId, eligSvc) {
-        var out = [];
         var pids = [];
+        var metaById = {};
+        var todayUtc = String(new GlideDateTime().getValue() || '').substring(0, 10);
         var plcIndex = new GlideRecord(this.PLACEMENT_TABLE);
         plcIndex.addQuery('approval_status', 'approved');
         plcIndex.addQuery('active', true);
+        plcIndex.addNotNullQuery('deadline');
+        if (todayUtc) plcIndex.addQuery('deadline', '>=', todayUtc);
         plcIndex.orderBy('deadline');
         plcIndex.orderBy('sys_id');
-        plcIndex.setLimit(this.MAX_PLACEMENTS);
+        plcIndex.setLimit(this.MAX_SCAN);
         plcIndex.query();
 
         while (plcIndex.next()) {
-            pids.push(plcIndex.getUniqueValue());
-        }
-        var batch = eligSvc.checkEligibilityBatch(profileSysId, pids) || {};
-
-        var plcWalk = new GlideRecord(this.PLACEMENT_TABLE);
-        plcWalk.addQuery('approval_status', 'approved');
-        plcWalk.addQuery('active', true);
-        plcWalk.orderBy('deadline');
-        plcWalk.orderBy('sys_id');
-        plcWalk.setLimit(this.MAX_PLACEMENTS);
-        plcWalk.query();
-        while (plcWalk.next()) {
-            var pid = plcWalk.getUniqueValue();
-            var elig = batch[pid] || { eligible: false, missingRequirements: [] };
-            var reqRows = this._loadPlacementRequirements(pid);
-            out.push({
+            var pid = plcIndex.getUniqueValue();
+            pids.push(pid);
+            metaById[pid] = {
                 placement_sys_id: pid,
-                title: String(plcWalk.getValue('title') || ''),
-                organization: String(plcWalk.getValue('organization') || ''),
-                program_required: String(plcWalk.getValue('program_required') || ''),
-                min_year_level: String(plcWalk.getValue('min_year_level') || ''),
-                skills_required: String(plcWalk.getValue('skills_required') || ''),
-                location: String(plcWalk.getValue('location') || ''),
-                work_setup: String(plcWalk.getValue('work_setup') || ''),
-                deterministic_eligible: elig.eligible === true,
-                deterministic_missing: elig.missingRequirements || [],
-                requirements_summary: this._summarizeRequirements(reqRows),
-            });
+                title: String(plcIndex.getValue('title') || ''),
+                organization: String(plcIndex.getValue('organization') || ''),
+                program_required: String(plcIndex.getValue('program_required') || ''),
+                min_year_level: String(plcIndex.getValue('min_year_level') || ''),
+                skills_required: String(plcIndex.getValue('skills_required') || ''),
+                location: String(plcIndex.getValue('location') || ''),
+                work_setup: String(plcIndex.getValue('work_setup') || ''),
+            };
         }
-        return out;
+        if (!pids.length) return [];
+
+        var batch = eligSvc.checkEligibilityBatch(profileSysId, pids) || {};
+        var eligibleList = [];
+        var ineligibleList = [];
+        for (var i = 0; i < pids.length; i++) {
+            var id = pids[i];
+            var base = metaById[id];
+            var elig = batch[id] || { eligible: false, missingRequirements: [] };
+            base.deterministic_eligible = elig.eligible === true;
+            base.deterministic_missing = elig.missingRequirements || [];
+            if (base.deterministic_eligible) eligibleList.push(base);
+            else ineligibleList.push(base);
+        }
+
+        // Prioritize deterministically eligible candidates (up to MAX_PLACEMENTS), filling remaining slots with up to 2 ineligible for gap explanations
+        var selected = eligibleList.slice(0, this.MAX_PLACEMENTS);
+        if (selected.length < this.MAX_PLACEMENTS && ineligibleList.length > 0) {
+            var remaining = Math.min(2, this.MAX_PLACEMENTS - selected.length);
+            selected = selected.concat(ineligibleList.slice(0, remaining));
+        }
+
+        for (var s = 0; s < selected.length; s++) {
+            var reqRows = this._loadPlacementRequirements(selected[s].placement_sys_id);
+            selected[s].requirements_summary = this._summarizeRequirements(reqRows);
+        }
+        return selected;
+    },
+
+    _checkCooldown: function (profileSysId) {
+        if (this._isAdmin()) return { ok: true };
+        var latest = new GlideRecord(this.REC_TABLE);
+        latest.addQuery('student', profileSysId);
+        latest.orderByDesc('sys_created_on');
+        latest.setLimit(1);
+        latest.query();
+        if (!latest.next()) return { ok: true };
+        var lastGdt = new GlideDateTime();
+        lastGdt.setValue(String(latest.getValue('sys_created_on') || ''));
+        var nowGdt = new GlideDateTime();
+        var diffMs = nowGdt.getNumericValue() - lastGdt.getNumericValue();
+        if (diffMs >= 0 && diffMs < this.COOLDOWN_SECONDS * 1000) {
+            var waitSec = Math.max(1, Math.ceil((this.COOLDOWN_SECONDS * 1000 - diffMs) / 1000));
+            return {
+                ok: false,
+                error: 'AI recommendations were just generated. Please wait ' + waitSec + ' second(s) before generating again.',
+            };
+        }
+        return { ok: true };
     },
 
     _buildMatchingPrompt: function (profileGr, placements) {
@@ -156,6 +194,25 @@ InternMatchMatchingService.prototype = {
             return { success: false, generated: 0, failed: 0, error: 'Access denied for target student profile.', results: [] };
         }
 
+        var cooldown = this._checkCooldown(profileSysId);
+        if (!cooldown.ok) {
+            return { success: false, generated: 0, failed: 0, error: cooldown.error, results: [] };
+        }
+
+        var lockKey = 'im_match_inflight_' + String(profileSysId);
+        var session = gs.getSession();
+        if (session && String(session.getClientData(lockKey) || '') === '1') {
+            return {
+                success: false,
+                generated: 0,
+                failed: 0,
+                error: 'AI recommendation generation is already in progress for this profile. Please wait.',
+                results: [],
+            };
+        }
+        if (session) session.putClientData(lockKey, '1');
+
+        try {
         var placements = this._collectApprovedPlacements(profileSysId, new InternMatchEligibilityService());
         if (!placements.length) {
             return { success: false, generated: 0, failed: 0, error: 'No approved active placements are available for matching.', results: [] };
@@ -241,6 +298,11 @@ InternMatchMatchingService.prototype = {
             error: '',
             results: rows,
         };
+        } finally {
+            try {
+                if (session) session.putClientData(lockKey, '');
+            } catch (_e) {}
+        }
     },
 
     type: 'InternMatchMatchingService',

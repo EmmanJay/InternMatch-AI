@@ -46,6 +46,9 @@ InternMatchAiClient.prototype = {
         try {
             var parsed = JSON.parse(String(body || '{}'));
             var msg = parsed && parsed.error && parsed.error.message ? String(parsed.error.message) : '';
+            if (status === 429) {
+                return ('Gemini API rate limit or quota reached (HTTP 429). Please wait and try again later.' + (msg ? ' ' + msg : '')).substring(0, 1900);
+            }
             if (!msg) return fallback;
             if (status === 404 && msg.indexOf('no longer available') !== -1) {
                 return (
@@ -107,14 +110,14 @@ InternMatchAiClient.prototype = {
         var endpoint =
             'https://generativelanguage.googleapis.com/v1beta/models/' +
             encodeURIComponent(model) +
-            ':generateContent?key=' +
-            encodeURIComponent(apiKey);
+            ':generateContent';
 
         try {
             var rm = new sn_ws.RESTMessageV2();
             rm.setEndpoint(endpoint);
             rm.setHttpMethod('POST');
             rm.setRequestHeader('Content-Type', 'application/json');
+            rm.setRequestHeader('x-goog-api-key', apiKey);
             rm.setRequestBody(JSON.stringify(requestBody));
             rm.setHttpTimeout(this.DEFAULT_TIMEOUT_MS);
             rm.setLogLevel('basic');
