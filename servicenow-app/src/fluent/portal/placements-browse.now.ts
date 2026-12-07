@@ -7,7 +7,7 @@ export const imPlacementsBrowseWidget = SPWidget({
     name: 'InternMatch Placements & Recommendations',
     id: 'im-placements-browse',
     category: 'custom',
-    description: 'Browse approved active placements, deterministic eligibility, recommendations (or clearly labeled mock preview), and apply.',
+    description: 'Browse approved active placements, deterministic eligibility, live AI recommendations, and apply.',
     htmlTemplate: `
 <div class="im-wrap">
   <div class="im-hero-banner">
@@ -64,12 +64,17 @@ export const imPlacementsBrowseWidget = SPWidget({
         </h3>
         <div class="im-card-sub">Ranked internship opportunities based on your eligibility and qualifications.</div>
       </div>
-      <span class="im-pill im-pill-warning" ng-if="data.recommendationsAreMock">MOCK PREVIEW (Member 4 AI Pending)</span>
-      <span class="im-pill im-pill-success" ng-if="!data.recommendationsAreMock">AI Recommendations</span>
+      <span class="im-pill im-pill-success">AI Recommendations</span>
+      <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-if="data.isStudent && data.hasProfile"
+        ng-click="c.generateMatches()" ng-disabled="c.generatingMatches">
+        <span ng-if="!c.generatingMatches">Generate Matches</span>
+        <span ng-if="c.generatingMatches">Generating…</span>
+      </button>
     </div>
     <div class="im-card-body" style="padding:0;">
+      <div class="im-alert im-alert-success" ng-if="c.matchSuccess" role="status">{{c.matchSuccess}}</div>
       <div class="im-empty" style="border:none;" ng-if="data.recommendations.length === 0">
-        No recommendations available yet. Complete your profile or browse approved placements below.
+        No AI recommendations yet. Select <strong>Generate Matches</strong> after completing your profile (and optional résumé extraction).
       </div>
       <div class="im-list-row im-rec-row" ng-repeat="rec in data.recommendations track by rec.placement_id">
         <div class="im-row-left">
@@ -96,7 +101,6 @@ export const imPlacementsBrowseWidget = SPWidget({
           <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
             {{rec.eligible ? 'Eligible' : 'Ineligible'}}
           </span>
-          <span class="im-pill im-pill-warning" ng-if="rec.is_mock">Mock</span>
         </div>
       </div>
     </div>
@@ -299,6 +303,8 @@ export const imPlacementsBrowseWidget = SPWidget({
   c.eligibleOnly = Boolean(c.data && c.data.eligibleOnly);
   c.applyingId = '';
   c.applySuccess = '';
+  c.generatingMatches = false;
+  c.matchSuccess = '';
   c.loadingList = false;
   var searchTimer = null;
   var listSeq = 0;
@@ -343,6 +349,27 @@ export const imPlacementsBrowseWidget = SPWidget({
   c.goToPage = function(p) {
     if (!c.data.pagination || p < 1 || p > c.data.pagination.totalPages) return;
     c.fetchPlacements(p);
+  };
+
+  c.generateMatches = function() {
+    if (c.generatingMatches) return;
+    c.generatingMatches = true;
+    c.matchSuccess = '';
+    c.data.errorMsg = '';
+    c.server.get({ action: 'generateMatches' }).then(function(resp) {
+      c.generatingMatches = false;
+      var d = resp && resp.data;
+      if (!d) return;
+      if (d.errorMsg) {
+        c.data.errorMsg = d.errorMsg;
+        return;
+      }
+      c.data.recommendations = d.recommendations || [];
+      c.matchSuccess = d.matchSuccess || 'AI recommendations updated.';
+    }, function() {
+      c.generatingMatches = false;
+      c.data.errorMsg = 'Network error while generating AI recommendations. Please try again.';
+    });
   };
 
   c.apply = function(placement) {
@@ -392,7 +419,7 @@ export const imPlacementsBrowseWidget = SPWidget({
   data.hasProfile = false;
   data.placements = [];
   data.recommendations = [];
-  data.recommendationsAreMock = true;
+  data.matchSuccess = '';
   data.errorMsg = '';
   data.createdAppNumber = '';
   data.createdAppState = '';
@@ -419,6 +446,72 @@ export const imPlacementsBrowseWidget = SPWidget({
   var prof = utils.getProfileForUser(uid);
   var profileId = prof ? prof.sys_id : '';
   data.hasProfile = Boolean(profileId);
+
+  function loadRecommendationsForProfile(targetProfileId) {
+    var recRows = [];
+    var recPids = [];
+    if (!targetProfileId) {
+      data.recommendations = [];
+      return;
+    }
+    var recGr = new GlideRecordSecure('${TABLES.RECOMMENDATION}');
+    recGr.addQuery('student', targetProfileId);
+    recGr.orderByDesc('score');
+    recGr.orderByDesc('sys_id');
+    recGr.setLimit(10);
+    recGr.query();
+    while (recGr.next()) {
+      var recPid = String(recGr.getValue('placement') || '');
+      if (recPid) recPids.push(recPid);
+      var rawScore = String(recGr.getValue('score') || '0');
+      var numericScore = parseFloat(rawScore);
+      var formattedScore = isNaN(numericScore) ? rawScore + '%' : Math.round(numericScore) + '%';
+      recRows.push({
+        placement_id: recPid,
+        title: String(recGr.getDisplayValue('placement') || 'Placement'),
+        organization: '',
+        score: rawScore,
+        score_display: formattedScore,
+        reasoning: String(recGr.getValue('reasoning') || ''),
+        matching_skills: String(recGr.getValue('matching_skills') || ''),
+        missing_requirements: String(recGr.getValue('missing_requirements') || ''),
+        eligible: recGr.getValue('eligible') == '1' || recGr.getValue('eligible') === 'true'
+      });
+    }
+    if (recPids.length > 0) {
+      var orgByPid = {};
+      var rPlcGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
+      rPlcGr.addQuery('sys_id', 'IN', recPids.join(','));
+      rPlcGr.query();
+      while (rPlcGr.next()) {
+        orgByPid[rPlcGr.getUniqueValue()] = String(rPlcGr.getValue('organization') || '');
+      }
+      for (var ri = 0; ri < recRows.length; ri++) {
+        recRows[ri].organization = orgByPid[recRows[ri].placement_id] || '';
+      }
+    }
+    data.recommendations = recRows;
+  }
+
+  if (input && input.action === 'generateMatches') {
+    if (!isStudent) {
+      data.errorMsg = 'Only students can generate AI internship matches.';
+      return;
+    }
+    if (!profileId) {
+      data.errorMsg = 'Please save your student profile before generating matches.';
+      return;
+    }
+    var matchSvc = new InternMatchMatchingService();
+    var matchRes = matchSvc.generateRecommendations(profileId);
+    if (!matchRes.success) {
+      data.errorMsg = String(matchRes.error || 'AI matching failed.') + (matchRes.failed ? ' (' + matchRes.failed + ' placement(s) skipped.)' : '');
+      return;
+    }
+    loadRecommendationsForProfile(profileId);
+    data.matchSuccess = 'Generated ' + matchRes.generated + ' AI recommendation(s).';
+    return;
+  }
 
   // Targeted apply mutation (authoritative student-only check + checkEligibility + GlideRecordSecure)
   if (input && input.action === 'apply' && input.placementId) {
@@ -548,9 +641,6 @@ export const imPlacementsBrowseWidget = SPWidget({
 
   var CHUNK = 100;
   var eligibleCount = 0;
-  var mockEligiblePool = [];
-  var mockIneligiblePool = [];
-
   if (!eligibleOnly) {
     // Normal browsing: exact count + single chooseWindow page fetch + batch eligibility on current page only
     var totalItems = totalApproved;
@@ -634,43 +724,14 @@ export const imPlacementsBrowseWidget = SPWidget({
         cGr.chooseWindow(offset, offset + CHUNK);
         cGr.query();
         var chunkPids = [];
-        var chunkBrief = {};
         while (cGr.next()) {
-          var cid = cGr.getUniqueValue();
-          chunkPids.push(cid);
-          if (!isListOnly && (mockEligiblePool.length < 4 || mockIneligiblePool.length < 4)) {
-            chunkBrief[cid] = {
-              sys_id: cid,
-              title: String(cGr.getValue('title') || ''),
-              organization: String(cGr.getValue('organization') || '')
-            };
-          }
+          chunkPids.push(cGr.getUniqueValue());
         }
         if (chunkPids.length === 0) break;
         var cElig = eligSvc.checkEligibilityBatch(profileId, chunkPids);
         for (var ci = 0; ci < chunkPids.length; ci++) {
-          var id = chunkPids[ci];
-          var ce = cElig[id];
-          if (ce && ce.eligible) {
-            eligibleCount++;
-            if (!isListOnly && mockEligiblePool.length < 4 && chunkBrief[id]) {
-              mockEligiblePool.push({
-                sys_id: id,
-                title: chunkBrief[id].title,
-                organization: chunkBrief[id].organization,
-                eligible: true,
-                missing: ce.missingRequirements || []
-              });
-            }
-          } else if (!isListOnly && mockIneligiblePool.length < 4 && chunkBrief[id]) {
-            mockIneligiblePool.push({
-              sys_id: id,
-              title: chunkBrief[id].title,
-              organization: chunkBrief[id].organization,
-              eligible: false,
-              missing: ce ? (ce.missingRequirements || []) : []
-            });
-          }
+          var ce = cElig[chunkPids[ci]];
+          if (ce && ce.eligible) eligibleCount++;
         }
         offset += chunkPids.length;
         if (chunkPids.length < CHUNK) break;
@@ -745,78 +806,8 @@ export const imPlacementsBrowseWidget = SPWidget({
 
   if (isListOnly) return;
 
-  // Load bounded AI recommendations (top 10) if present; otherwise build eligible-first mock preview (top 4)
-  if (profileId) {
-    var recRows = [];
-    var recPids = [];
-    var recGr = new GlideRecordSecure('${TABLES.RECOMMENDATION}');
-    recGr.addQuery('student', profileId);
-    recGr.orderByDesc('score');
-    recGr.orderByDesc('sys_id');
-    recGr.setLimit(10);
-    recGr.query();
-    while (recGr.next()) {
-      data.recommendationsAreMock = false;
-      var recPid = String(recGr.getValue('placement') || '');
-      if (recPid) recPids.push(recPid);
-      var rawScore = String(recGr.getValue('score') || '0');
-      var numericScore = parseFloat(rawScore);
-      var formattedScore = isNaN(numericScore) ? rawScore + '%' : Math.round(numericScore) + '%';
-      recRows.push({
-        placement_id: recPid,
-        title: String(recGr.getDisplayValue('placement') || 'Placement'),
-        organization: '',
-        score: rawScore,
-        score_display: formattedScore,
-        reasoning: String(recGr.getValue('reasoning') || ''),
-        matching_skills: String(recGr.getValue('matching_skills') || ''),
-        missing_requirements: String(recGr.getValue('missing_requirements') || ''),
-        eligible: recGr.getValue('eligible') == '1' || recGr.getValue('eligible') === 'true',
-        is_mock: false
-      });
-    }
-
-    if (recPids.length > 0) {
-      var orgByPid = {};
-      var rPlcGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
-      rPlcGr.addQuery('sys_id', 'IN', recPids.join(','));
-      rPlcGr.query();
-      while (rPlcGr.next()) {
-        orgByPid[rPlcGr.getUniqueValue()] = String(rPlcGr.getValue('organization') || '');
-      }
-      for (var ri = 0; ri < recRows.length; ri++) {
-        recRows[ri].organization = orgByPid[recRows[ri].placement_id] || '';
-      }
-      data.recommendations = recRows;
-    }
-
-    if (data.recommendations.length === 0) {
-      var mockCandidates = mockEligiblePool.concat(mockIneligiblePool).slice(0, 4);
-      if (mockCandidates.length === 0 && data.placements.length > 0) {
-        mockCandidates = data.placements.slice(0, 4);
-      }
-      if (mockCandidates.length > 0) {
-        data.recommendationsAreMock = true;
-        for (var i = 0; i < mockCandidates.length; i++) {
-          var item = mockCandidates[i];
-          var mockScore = item.eligible ? '85' : '35';
-          data.recommendations.push({
-            placement_id: item.sys_id,
-            title: item.title,
-            organization: item.organization,
-            score: mockScore,
-            score_display: mockScore + '% (Mock)',
-            reasoning: item.eligible
-              ? 'Mock preview: Meets deterministic program, year-level, deadline, and mandatory skill checks.'
-              : 'Mock preview: Blocked by unmet mandatory eligibility criteria.',
-            matching_skills: '',
-            missing_requirements: (item.missing || []).join('; '),
-            eligible: item.eligible,
-            is_mock: true
-          });
-        }
-      }
-    }
+  if (profileId && !isListOnly) {
+    loadRecommendationsForProfile(profileId);
   }
 })();`,
 })

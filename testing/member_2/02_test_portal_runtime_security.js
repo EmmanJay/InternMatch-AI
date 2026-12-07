@@ -166,7 +166,7 @@
             }
             assert(
                 'M2-RT-REC-01',
-                !plcData.recommendationsAreMock &&
+                (plcData.recommendationsAreMock !== true) &&
                     foundRec &&
                     foundRec.reasoning.indexOf('Strong match') !== -1 &&
                     foundRec.score_display === '91%' &&
@@ -262,8 +262,8 @@
         // --- B. Student A: Mock score format, cross-student isolation, verified evidence lock ---
         withUser(studentAId, function () {
             var aPlc = runWidgetServerScript('im-placements-browse', null);
-            var mockFmtOk = !aPlc.recommendationsAreMock || (aPlc.recommendations.length > 0 && aPlc.recommendations[0].score_display === '85% (Mock)');
-            assert('M2-RT-REC-02', mockFmtOk, 'Mock score format & eligible-first order verified: ' + (aPlc.recommendations[0] ? aPlc.recommendations[0].score_display : 'n/a'));
+            var recLiveOk = !aPlc.recommendationsAreMock;
+            assert('M2-RT-REC-02', recLiveOk, 'Portal uses live recommendations only (mock preview removed): recCount=' + (aPlc.recommendations ? aPlc.recommendations.length : 0));
 
             var crossApp = runWidgetServerScript('im-student-applications', {
                 action: 'saveEvidence',
