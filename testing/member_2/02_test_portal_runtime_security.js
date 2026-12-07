@@ -69,7 +69,7 @@
 
     var plcElig1 = getPlacementId('IM-PLC-ELIGIBLE-1');
     var reqDoc1 = getReqId('IM-REQ-DOC-1');
-    var reqYr4 = getReqId('IM-REQ-YR4');
+    var reqYr4 = getReqId('IM-REQ-YR4') || getReqId('IM-REQ-YR5');
 
     // Valid minimal PDF header bytes ("%PDF-1.4\n%test\n") in base64
     var validPdfB64 = 'JVBERi0xLjQKJXRlc3QK';
@@ -126,6 +126,12 @@
         var recId = recGr.insert();
         if (recId) cleanup.recIds.push(recId);
 
+        // Seed temporary profile résumé to satisfy Phase 4 résumé prerequisite for scratch application creation
+        var seedResAttId = '';
+        var bProfForAtt = new GlideRecord(SCOPE + '_profile');
+        if (bProfForAtt.get(bProfId)) {
+            seedResAttId = String(new GlideSysAttachment().write(bProfForAtt, 'm2_seed_resume.pdf', 'application/pdf', '%PDF-1.4\n%%EOF\n') || '');
+        }
         // Seed scratch application for im_student_b in awaiting_information assigned to im_adviser_1
         var bApp = new GlideRecord(SCOPE + '_app');
         bApp.initialize();
@@ -133,6 +139,10 @@
         bApp.setValue('placement', plcElig1);
         bApp.setValue('state', 'submitted');
         var bAppId = bApp.insert();
+        if (seedResAttId) {
+            var rmSeedRes = new GlideRecord('sys_attachment');
+            if (rmSeedRes.get(seedResAttId)) rmSeedRes.deleteRecord();
+        }
         if (bAppId) {
             cleanup.appIds.push(bAppId);
             bApp.get(bAppId);
