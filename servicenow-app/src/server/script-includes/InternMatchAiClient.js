@@ -271,5 +271,49 @@ InternMatchAiClient.prototype = {
         }
     },
 
+    getLastHealthCheck: function () {
+        var raw = String(gs.getProperty('x_2320703_internma.ai_last_health_check_json', '') || '').trim();
+        if (!raw) return null;
+        try {
+            var parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch (_e) {
+            return null;
+        }
+    },
+
+    runAdminHealthCheck: function () {
+        if (!gs.hasRole('admin') && !gs.hasRole('x_2320703_internma.admin')) {
+            return { ok: false, error: 'Access denied: InternMatch Administrator role is required.' };
+        }
+        var nowMs = new GlideDateTime().getNumericValue();
+        var prev = this.getLastHealthCheck();
+        if (prev && prev.checked_at_ms && nowMs - Number(prev.checked_at_ms) < 10000) {
+            return {
+                ok: Boolean(prev.ok),
+                cached: true,
+                model: String(prev.model || this.getModel()),
+                duration_ms: Number(prev.duration_ms || 0),
+                checked_at: String(prev.checked_at || ''),
+                message: String(prev.message || '') + ' (recent check reused)',
+            };
+        }
+        var pingRes = this.ping();
+        var elapsed = Math.max(1, new GlideDateTime().getNumericValue() - nowMs);
+        var checkedAt = new GlideDateTime().getDisplayValue();
+        var record = {
+            ok: Boolean(pingRes && pingRes.ok),
+            model: this.getModel(),
+            duration_ms: elapsed,
+            checked_at: checkedAt,
+            checked_at_ms: new GlideDateTime().getNumericValue(),
+            message: pingRes && pingRes.ok ? 'Provider responded cleanly.' : String((pingRes && pingRes.error) || 'Provider check failed.').substring(0, 300),
+        };
+        try {
+            gs.setProperty('x_2320703_internma.ai_last_health_check_json', JSON.stringify(record));
+        } catch (_pErr) {}
+        return record;
+    },
+
     type: 'InternMatchAiClient',
 };

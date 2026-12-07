@@ -456,24 +456,27 @@ InternMatchEligibilityService.prototype = {
             recGr.setValue('score', safeScore);
             recGr.setValue('reasoning', String(payload.reasoning || ''));
             recGr.setValue('matching_skills', String(payload.matching_skills || ''));
-            // Deduplicate missing requirements cleanly
+            // Deduplicate semantically equivalent mandatory unmet requirements cleanly
             var seenMiss = {};
             var combinedMissing = [];
+            var hasYearGap = false;
+            var hasProgGap = false;
             for (var mi = 0; mi < check.missingRequirements.length; mi++) {
                 var mItem = String(check.missingRequirements[mi] || '').trim();
-                if (mItem && !seenMiss[mItem.toLowerCase()]) {
-                    seenMiss[mItem.toLowerCase()] = true;
-                    combinedMissing.push(mItem);
+                if (!mItem) continue;
+                var mLow = mItem.toLowerCase();
+                if (mLow.indexOf('year level') !== -1 || mLow.indexOf('min year') !== -1) {
+                    if (hasYearGap) continue;
+                    hasYearGap = true;
                 }
-            }
-            if (payload.missing_requirements) {
-                var extraParts = String(payload.missing_requirements).split(';');
-                for (var ei = 0; ei < extraParts.length; ei++) {
-                    var eItem = String(extraParts[ei] || '').trim();
-                    if (eItem && !seenMiss[eItem.toLowerCase()]) {
-                        seenMiss[eItem.toLowerCase()] = true;
-                        combinedMissing.push(eItem);
-                    }
+                if (mLow.indexOf('academic program') !== -1 || (mLow.indexOf('program') !== -1 && mLow.indexOf('required') !== -1)) {
+                    if (hasProgGap) continue;
+                    hasProgGap = true;
+                }
+                var normM = mLow.replace(/[^a-z0-9]+/g, ' ').trim();
+                if (!seenMiss[normM]) {
+                    seenMiss[normM] = true;
+                    combinedMissing.push(mItem);
                 }
             }
             recGr.setValue('missing_requirements', combinedMissing.join('; ').substring(0, 1950));

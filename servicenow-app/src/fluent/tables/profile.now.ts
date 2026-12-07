@@ -127,12 +127,19 @@ export const x_2320703_internma_profile = Table({
             label: 'Student Extraction Corrections (JSON)',
             maxLength: 4000,
         }),
+        extracted_overrides_version: IntegerColumn({
+            label: 'Extraction Overrides Version',
+            default: 0,
+        }),
         latest_match_batch_id: StringColumn({
             label: 'Latest Match Batch ID',
             maxLength: 64,
         }),
         latest_match_generated_at: DateTimeColumn({
             label: 'Latest Match Generated At',
+        }),
+        latest_match_checked_at: DateTimeColumn({
+            label: 'Latest Match Checked At',
         }),
         latest_match_input_hash: StringColumn({
             label: 'Latest Match Input Fingerprint',

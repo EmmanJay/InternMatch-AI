@@ -3670,6 +3670,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '5848af687f084fcd9ef9757c2330fd75'
+                        key: {
+                            name: 'x_2320703_internma_profile'
+                            element: 'latest_match_checked_at'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '5859d07fc7924007b6701c7881329338'
                         key: {
@@ -4587,6 +4595,14 @@ declare global {
                         key: {
                             name: 'x_2320703_internma_req'
                             element: 'mandatory'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '79f53ca1794340c4b1303612e6e4235a'
+                        key: {
+                            name: 'x_2320703_internma_profile'
+                            element: 'extracted_overrides_version'
                         }
                     },
                     {
@@ -5524,6 +5540,15 @@ declare global {
                                     name: 'x_2320703_internma.admin'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '9728623718ed49c284b0c9b715ebcc80'
+                        key: {
+                            name: 'x_2320703_internma_profile'
+                            element: 'latest_match_checked_at'
+                            language: 'en'
                         }
                     },
                     {
@@ -7465,6 +7490,15 @@ declare global {
                                     name: 'x_2320703_internma.adviser'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'dd358e9e149449a39c8a329dd1d3a206'
+                        key: {
+                            name: 'x_2320703_internma_profile'
+                            element: 'extracted_overrides_version'
+                            language: 'en'
                         }
                     },
                     {

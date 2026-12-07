@@ -11,7 +11,7 @@ InternMatchMatchingService.prototype = {
         this.SCORING_VERSION = 'hybrid_v1.0';
         this.WEIGHTS = { skills: 0.40, interests: 0.25, academic: 0.20, location: 0.15 };
         this.MAX_SCAN = 100;
-        this.MAX_GEMINI_ENRICH = 8;
+        this.MAX_GEMINI_ENRICH = 5;
         this.COOLDOWN_SECONDS = 15;
         this.LOCK_STALE_SECONDS = 90;
 
@@ -532,6 +532,78 @@ InternMatchMatchingService.prototype = {
         };
     },
 
+    _dedupeUnmetRequirements: function (rawList) {
+        if (!rawList || !rawList.length) return [];
+        var out = [];
+        var seenNorm = {};
+        var hasYearGap = false;
+        var hasProgGap = false;
+        for (var i = 0; i < rawList.length; i++) {
+            var item = String(rawList[i] || '').trim();
+            if (!item) continue;
+            var low = item.toLowerCase();
+            // Collapse redundant year-level messages (e.g., "Minimum year level not met (required: 5)." + "Mandatory requirement unmet: IM-REQ-YR5 (min year 5).")
+            if (low.indexOf('year level') !== -1 || low.indexOf('min year') !== -1) {
+                if (hasYearGap) continue;
+                hasYearGap = true;
+            }
+            // Collapse redundant program messages
+            if (low.indexOf('academic program') !== -1 || (low.indexOf('program') !== -1 && low.indexOf('required') !== -1)) {
+                if (hasProgGap) continue;
+                hasProgGap = true;
+            }
+            var normKey = low.replace(/[^a-z0-9]+/g, ' ').trim();
+            if (!seenNorm[normKey]) {
+                seenNorm[normKey] = true;
+                out.push(item);
+            }
+        }
+        return out;
+    },
+
+    _buildCanonicalFingerprint: function (qual, candidates, modelName) {
+        var sortedSkills = (qual.all_skills || []).slice().sort();
+        var sortedInterests = (qual.all_interests || []).slice().sort();
+        var normText = function (v) {
+            return String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        };
+        var studentCanon = [
+            this.SCORING_VERSION,
+            normText(modelName),
+            normText(qual.program_norm),
+            String(qual.year_level || 0),
+            sortedSkills.join(','),
+            sortedInterests.join(','),
+            normText(qual.preferred_industry),
+            normText(qual.preferred_location_norm),
+            normText(qual.availability),
+            qual.extracted_used ? 'ext1' : 'ext0',
+            qual.extracted_used ? normText(qual.extracted_certifications) : '',
+            qual.extracted_used ? normText(qual.extracted_experience) : '',
+            qual.extracted_used ? normText(qual.extracted_education) : '',
+        ].join('|');
+
+        var plcEntries = [];
+        for (var i = 0; i < candidates.length; i++) {
+            var c = candidates[i];
+            var sortedReqSkills = (c.required_skill_tokens || []).slice().sort();
+            plcEntries.push(
+                [
+                    c.placement_sys_id,
+                    sortedReqSkills.join(','),
+                    normText(c.program_required),
+                    String(c.min_year_level || '1'),
+                    normText(c.location),
+                    normText(c.work_setup),
+                    String(c.deadline || ''),
+                    c.deterministic_eligible ? '1' : '0',
+                ].join(':')
+            );
+        }
+        plcEntries.sort();
+        return this._simpleHash(studentCanon + '||' + plcEntries.join(';'));
+    },
+
     _collectApprovedPlacements: function (profileSysId, eligSvc) {
         var pids = [];
         var metaById = {};
@@ -788,29 +860,10 @@ InternMatchMatchingService.prototype = {
 
             // Compute deterministic baseline for ALL candidates
             var scored = [];
-            var fpParts = [
-                this.SCORING_VERSION,
-                qual.program_norm,
-                String(qual.year_level),
-                qual.all_skills.join(','),
-                qual.all_interests.join(','),
-                qual.preferred_industry,
-                qual.preferred_location_norm,
-                qual.availability,
-                qual.extracted_used ? 'ext1' : 'ext0',
-            ];
             for (var i = 0; i < candidates.length; i++) {
+                candidates[i].deterministic_missing = this._dedupeUnmetRequirements(candidates[i].deterministic_missing || []);
                 var det = this._computeDeterministicScore(qual, candidates[i], null);
                 scored.push({ meta: candidates[i], det: det });
-                fpParts.push(
-                    candidates[i].placement_sys_id +
-                        ':' +
-                        candidates[i].skills_required +
-                        ':' +
-                        candidates[i].deadline +
-                        ':' +
-                        (candidates[i].deterministic_eligible ? '1' : '0')
-                );
             }
 
             // Sort deterministically: eligible DESC, baseline score DESC, deadline ASC, placement_sys_id ASC
@@ -823,23 +876,41 @@ InternMatchMatchingService.prototype = {
                 return a.meta.placement_sys_id < b.meta.placement_sys_id ? -1 : 1;
             });
 
-            var inputFingerprint = this._simpleHash(fpParts.join('|'));
+            var aiForMeta = new InternMatchAiClient();
+            var modelName = aiForMeta.getModel();
+            var aiAvailableNow = !options.skipGemini && aiForMeta.isEnabled() && aiForMeta.isConfigured() && !aiForMeta.isForceFailMode();
+            var inputFingerprint = this._buildCanonicalFingerprint(qual, candidates, modelName);
 
-            // No-op skip for auto triggers when input fingerprint is identical and current batch is already valid
+            var existingBatchId = String(profileGr.getValue('latest_match_batch_id') || '');
+            var existingHash = String(profileGr.getValue('latest_match_input_hash') || '');
+            var existingStatus = String(profileGr.getValue('latest_match_status') || '');
+            var existingSource = String(profileGr.getValue('latest_match_source') || '');
+            var existingGenAt = String(profileGr.getDisplayValue('latest_match_generated_at') || '');
+
+            // Freshness check: unchanged canonical inputs -> 0 Gemini calls, preserve scores/explanations/generated_at, update ONLY checked_at!
+            // If prior batch was fallback and AI is now available again, allow recovery enrichment.
+            var needsFallbackRecovery = existingStatus === 'fallback' && aiAvailableNow;
             if (
-                options.auto &&
                 !options.forceRefresh &&
-                String(profileGr.getValue('latest_match_input_hash') || '') === inputFingerprint &&
-                String(profileGr.getValue('latest_match_status') || '') === 'current' &&
-                String(profileGr.getValue('latest_match_batch_id') || '')
+                !needsFallbackRecovery &&
+                existingBatchId &&
+                existingHash === inputFingerprint &&
+                (existingStatus === 'current' || (existingStatus === 'fallback' && !aiAvailableNow))
             ) {
+                var checkedNow = new GlideDateTime().getValue();
+                this._trustedUpdateProfile(profileSysId, { latest_match_checked_at: checkedNow });
                 return {
                     success: true,
+                    unchanged: true,
                     skippedNoOp: true,
+                    usedCache: true,
+                    fallback: existingStatus === 'fallback',
                     generated: 0,
                     failed: 0,
-                    batchId: String(profileGr.getValue('latest_match_batch_id') || ''),
-                    source: String(profileGr.getValue('latest_match_source') || 'hybrid_gemini'),
+                    batchId: existingBatchId,
+                    source: existingSource || 'hybrid_gemini',
+                    generatedAt: existingGenAt,
+                    checkedAt: checkedNow,
                     error: '',
                     results: [],
                 };
@@ -979,13 +1050,17 @@ InternMatchMatchingService.prototype = {
 
             for (var rIdx = 0; rIdx < finalEntries.length; rIdx++) {
                 var ent = finalEntries[rIdx];
+                // Keep authoritative mandatory eligibility failures separate from AI-identified skill gaps
+                if (ent.gap_summary) {
+                    ent.computed.breakdown.ai_skill_gaps = ent.gap_summary;
+                }
                 var saveRes = eligSvc.saveValidatedRecommendation({
                     student: profileSysId,
                     placement: ent.meta.placement_sys_id,
                     score: ent.computed.score,
                     reasoning: ent.explanation.substring(0, 3900),
                     matching_skills: ent.computed.matching_skills.substring(0, 1900),
-                    missing_requirements: ent.meta.deterministic_eligible ? '' : ent.gap_summary,
+                    missing_requirements: '',
                     generated_at: batchGeneratedAt,
                     generation_batch_id: batchId,
                     scoring_version: this.SCORING_VERSION,
@@ -1025,6 +1100,7 @@ InternMatchMatchingService.prototype = {
             this._trustedUpdateProfile(profileSysId, {
                 latest_match_batch_id: batchId,
                 latest_match_generated_at: batchGeneratedAt,
+                latest_match_checked_at: batchGeneratedAt,
                 latest_match_input_hash: inputFingerprint,
                 latest_match_source: batchSource,
                 latest_match_status: batchStatus,

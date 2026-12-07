@@ -32,6 +32,7 @@ const PRIVILEGED_PROFILE_FIELDS = [
     'extracted_attachment_id',
     'latest_match_batch_id',
     'latest_match_generated_at',
+    'latest_match_checked_at',
     'latest_match_input_hash',
     'latest_match_source',
     'latest_match_status',
