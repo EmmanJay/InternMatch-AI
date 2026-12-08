@@ -756,7 +756,7 @@ InternMatchMatchingService.prototype = {
             '(3) related_skill_pairs may ONLY pair a skill literally in STUDENT_QUALIFICATIONS.skills with an unmatched skill in placement skills_required.\n' +
             '(4) In reasoning, clearly distinguish direct skill matches from related/transferable skills; do NOT treat a related skill as proof of direct experience, and do NOT contradict yourself.\n' +
             '(5) gap_summary MUST list ONLY genuine missing technical skills or qualifications (never list location or work-setup differences as technical skill gaps).\n' +
-            '(6) Never invent skills, experience, or override deterministic_eligible.\n' +
+            '(6) Never invent skills, experience, or override deterministic_eligible. Keep reasoning concise (<= 180 chars) and gap_summary <= 120 chars per placement.\n' +
             'STUDENT_QUALIFICATIONS:\n' +
             JSON.stringify(studentPayload) +
             '\n\nCANDIDATES:\n' +
@@ -956,8 +956,27 @@ InternMatchMatchingService.prototype = {
             } else if (!options.skipGemini) {
                 var ai = new InternMatchAiClient();
                 var prompt = this._buildSemanticPrompt(qual, enrichList);
-                var aiRes = ai.generateStructuredJson(prompt, null);
-                if (!aiRes.ok || !aiRes.data || !aiRes.data.analyses || !aiRes.data.analyses.length) {
+                var aiRes = ai.generateStructuredJson(prompt, null, { maxOutputTokens: 8192 });
+                var validCount = 0;
+                if (aiRes.ok && aiRes.data && aiRes.data.analyses && aiRes.data.analyses.length) {
+                    var seenIds = {};
+                    var analyses = aiRes.data.analyses;
+                    for (var aIdx = 0; aIdx < analyses.length; aIdx++) {
+                        var item = analyses[aIdx] || {};
+                        var pid = String(item.placement_sys_id || '').trim();
+                        if (!pid || !enrichAllowed[pid] || seenIds[pid]) continue;
+                        seenIds[pid] = true;
+                        var intAlign = parseFloat(String(item.interest_alignment));
+                        semByPlacement[pid] = {
+                            interest_alignment: !isNaN(intAlign) ? Math.max(0, Math.min(100, intAlign)) : null,
+                            related_skill_pairs: Array.isArray(item.related_skill_pairs) ? item.related_skill_pairs.slice(0, 6) : [],
+                            reasoning: String(item.reasoning || '').trim().substring(0, 1200),
+                            gap_summary: String(item.gap_summary || '').trim().substring(0, 600),
+                        };
+                        validCount++;
+                    }
+                }
+                if (validCount === 0) {
                     geminiFallback = true;
                     fallbackWarning = String((aiRes && aiRes.error) || 'AI semantic analysis returned an invalid or empty response.');
                     failureCategory = this._classifyFailureCategory(fallbackWarning);
@@ -976,21 +995,6 @@ InternMatchMatchingService.prototype = {
                         });
                     } catch (_diagErr) {}
                 } else {
-                    var seenIds = {};
-                    var analyses = aiRes.data.analyses;
-                    for (var aIdx = 0; aIdx < analyses.length; aIdx++) {
-                        var item = analyses[aIdx] || {};
-                        var pid = String(item.placement_sys_id || '').trim();
-                        if (!pid || !enrichAllowed[pid] || seenIds[pid]) continue;
-                        seenIds[pid] = true;
-                        var intAlign = parseFloat(String(item.interest_alignment));
-                        semByPlacement[pid] = {
-                            interest_alignment: !isNaN(intAlign) ? Math.max(0, Math.min(100, intAlign)) : null,
-                            related_skill_pairs: Array.isArray(item.related_skill_pairs) ? item.related_skill_pairs.slice(0, 6) : [],
-                            reasoning: String(item.reasoning || '').trim().substring(0, 1200),
-                            gap_summary: String(item.gap_summary || '').trim().substring(0, 600),
-                        };
-                    }
                     // Persist validated semantic cache for score stability on unchanged inputs
                     try {
                         var cachePayload = JSON.stringify({

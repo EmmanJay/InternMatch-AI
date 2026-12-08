@@ -44,7 +44,7 @@ export const imLoginWidget = SPWidget({
         <div class="im-login-input-wrap">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <input id="im-login-user" name="user_name" type="text" ng-model="c.username"
-                 placeholder="e.g. im_student_a" autocomplete="username" required />
+                 placeholder="Enter your username" autocomplete="username" required />
         </div>
       </div>
 
@@ -66,10 +66,6 @@ export const imLoginWidget = SPWidget({
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </button>
     </form>
-
-    <div class="im-login-foot">
-      Sign in with your assigned InternMatch AI credentials. If prompted to update a temporary password on first login, return to <code>/internmatch</code> after completing the change.
-    </div>
   </div>
 </div>`,
     customCss: `
@@ -209,14 +205,6 @@ export const imLoginWidget = SPWidget({
   font-size: 14px;
   font-weight: 600;
   margin-top: 6px;
-}
-.im-login-foot {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--im-border);
-  font-size: 12px;
-  color: var(--im-text-muted);
-  text-align: center;
 }`,
     clientScript: `api.controller = function($location, $window) {
   var c = this;
