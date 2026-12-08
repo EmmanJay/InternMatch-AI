@@ -97,7 +97,11 @@ export const imAdviserReviewWidget = SPWidget({
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span class="im-pill" ng-class="app.effective_pill_class">{{::app.effective_status_display}}</span>
-        <a class="im-btn im-btn-primary im-btn-sm" ng-href="?id=im_app_review&amp;app_id={{::app.sys_id}}">Review Application &rarr;</a>
+        <a class="im-btn im-btn-sm"
+           ng-class="(app.state === 'placement_confirmed' || app.state === 'rejected' || app.state === 'withdrawn' || app.placement_outcome === 'not_placed') ? 'im-btn-secondary' : 'im-btn-primary'"
+           ng-href="?id=im_app_review&amp;app_id={{::app.sys_id}}">
+          {{(app.state === 'placement_confirmed' || app.state === 'rejected' || app.state === 'withdrawn' || app.placement_outcome === 'not_placed') ? 'View Application' : 'Review Application'}} &rarr;
+        </a>
       </div>
     </div>
   </div>
@@ -154,7 +158,7 @@ export const imAdviserReviewWidget = SPWidget({
           <div class="small text-muted" ng-if="!c.modal.loading && (!c.modal.history || c.modal.history.length === 0)">No assignment history entries found.</div>
           <ul class="list-unstyled small" ng-if="!c.modal.loading && c.modal.history && c.modal.history.length > 0">
             <li ng-repeat="h in c.modal.history" style="padding:8px; border:1px solid var(--im-border); border-radius:6px; margin-bottom:6px;">
-              <strong>{{h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
+              <strong>{{h.action_label || h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
               <span ng-if="h.previous_adviser_name">From: {{h.previous_adviser_name}} &rarr; </span>To: {{h.new_adviser_name || 'Unassigned'}}<br/>
               <span class="text-muted" ng-if="h.reason">Reason: {{h.reason}}</span>
             </li>
@@ -235,7 +239,7 @@ export const imAdviserReviewWidget = SPWidget({
           <div class="small text-muted" ng-if="!c.modal.loading && (!c.modal.history || c.modal.history.length === 0)">No assignment history entries found.</div>
           <ul class="list-unstyled small" ng-if="!c.modal.loading && c.modal.history && c.modal.history.length > 0">
             <li ng-repeat="h in c.modal.history" style="padding:8px; border:1px solid var(--im-border); border-radius:6px; margin-bottom:6px;">
-              <strong>{{h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
+              <strong>{{h.action_label || h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
               <span ng-if="h.previous_adviser_name">From: {{h.previous_adviser_name}} &rarr; </span>To: {{h.new_adviser_name || 'Unassigned'}}<br/>
               <span class="text-muted" ng-if="h.reason">Reason: {{h.reason}}</span>
             </li>
@@ -779,7 +783,15 @@ export const imAdviserReviewWidget = SPWidget({
     if (!mutApp.update()) {
       data.errorMsg = gs.getErrorMessages().join(' ') || 'Update rejected by server business rule.';
     } else {
-      data.actionSuccess = 'Application ' + String(mutApp.getValue('number') || '') + ' updated.';
+      var mNum = String(mutApp.getValue('number') || '');
+      var msgMap = {
+        approve: 'Application ' + mNum + ' approved and endorsed.',
+        requestInfo: 'Additional information requested for ' + mNum + '.',
+        reject: 'Application ' + mNum + ' rejected.',
+        confirmPlacement: 'Placement confirmed for ' + mNum + '.',
+        markNotPlaced: 'Application ' + mNum + ' marked as Not Placed.'
+      };
+      data.actionSuccess = msgMap[act] || ('Application ' + mNum + ' updated.');
     }
     return;
   }

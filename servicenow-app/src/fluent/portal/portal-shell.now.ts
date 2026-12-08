@@ -67,7 +67,7 @@ export const imPortalHeader = SPHeaderFooter({
             Profile &amp; Resume
           </a>
           <div class="im-dropdown-sep"></div>
-          <a class="im-dropdown-item im-dropdown-danger" href="/logout.do" role="menuitem">
+          <a class="im-dropdown-item im-dropdown-danger" href="/logout.do?sysparm_goto_url=%2Finternmatch%3Fid%3Dim_login" role="menuitem">
             Sign out
           </a>
         </div>

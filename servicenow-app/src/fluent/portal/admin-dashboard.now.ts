@@ -834,7 +834,7 @@ export const imAdminDashboardWidget = SPWidget({
           <div class="small text-muted" ng-if="!c.modal.history || c.modal.history.length === 0">No assignment history entries found.</div>
           <ul class="list-unstyled small" ng-if="c.modal.history && c.modal.history.length > 0">
             <li ng-repeat="h in c.modal.history" style="padding:8px; border:1px solid var(--im-border); border-radius:6px; margin-bottom:6px;">
-              <strong>{{h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
+              <strong>{{h.action_label || h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
               <span ng-if="h.previous_adviser_name">From: {{h.previous_adviser_name}} &rarr; </span>To: {{h.new_adviser_name || 'Unassigned'}}<br/>
               <span class="text-muted" ng-if="h.reason">Reason: {{h.reason}}</span>
             </li>
@@ -1681,6 +1681,7 @@ export const imAdminDashboardWidget = SPWidget({
       var hUtils = new InternMatchUtils();
       var hList = hs.data || [];
       for (var hi = 0; hi < hList.length; hi++) {
+        hList[hi].action_label = hUtils.formatAssignmentAction(hList[hi].action_type);
         if (hList[hi].acted_at) hList[hi].acted_at = hUtils.formatPht(hList[hi].acted_at);
       }
       data.history = hList;

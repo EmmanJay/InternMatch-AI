@@ -808,6 +808,7 @@ export const imStudentProfileWidget = SPWidget({
       data.extractedOverrides = {};
       return;
     }
+    var utils = new InternMatchUtils();
     var profId = gr.getUniqueValue();
     var consentGiven = gr.getValue('consent_given') == '1' || gr.getValue('consent_given') === 'true';
     var extStatus = String(gr.getValue('extraction_status') || '');
@@ -827,7 +828,7 @@ export const imStudentProfileWidget = SPWidget({
         file_name: String(attGr.getValue('file_name') || ''),
         size_bytes: String(attGr.getValue('size_bytes') || '0'),
         size_display: formatBytes(attGr.getValue('size_bytes')),
-        sys_created_on: String(attGr.getDisplayValue('sys_created_on') || '')
+        sys_created_on: utils.formatPht(attGr.getValue('sys_created_on'))
       };
       allAtts.push(row);
       if (activeAttId && row.sys_id === activeAttId) {
@@ -856,10 +857,10 @@ export const imStudentProfileWidget = SPWidget({
       profile_status: String(gr.getValue('profile_status') || ''),
       profile_status_display: String(gr.getDisplayValue('profile_status') || ''),
       consent_given: consentGiven,
-      consent_timestamp: String(gr.getDisplayValue('consent_timestamp') || ''),
+      consent_timestamp: utils.formatPht(gr.getValue('consent_timestamp')),
       extraction_status: extStatus,
       extraction_status_display: String(gr.getDisplayValue('extraction_status') || ''),
-      last_extracted_at: String(gr.getDisplayValue('last_extracted_at') || ''),
+      last_extracted_at: utils.formatPht(gr.getValue('last_extracted_at')),
       extraction_error: String(gr.getValue('extraction_error') || ''),
       overrides_version: parseInt(String(gr.getValue('extracted_overrides_version') || '0'), 10) || 0
     };

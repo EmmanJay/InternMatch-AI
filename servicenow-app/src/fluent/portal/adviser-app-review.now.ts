@@ -562,7 +562,15 @@ export const imAdviserAppReviewWidget = SPWidget({
       data.errorMsg = gs.getErrorMessages().join(' ') || 'Update rejected by server validation.';
       return;
     }
-    data.actionSuccess = 'Application ' + String(mApp.getValue('number') || '') + ' updated.';
+    var numStr = String(mApp.getValue('number') || '');
+    var successMap = {
+      approve: 'Application ' + numStr + ' approved and endorsed.',
+      requestInfo: 'Additional information requested for ' + numStr + '.',
+      reject: 'Application ' + numStr + ' rejected.',
+      confirmPlacement: 'Placement confirmed for ' + numStr + '.',
+      markNotPlaced: 'Application ' + numStr + ' marked as Not Placed.'
+    };
+    data.actionSuccess = successMap[act] || ('Application ' + numStr + ' updated.');
   }
 
   // Load full authorized 4-section detail payload
@@ -675,7 +683,7 @@ export const imAdviserAppReviewWidget = SPWidget({
         ai_skill_gaps: bd && bd.ai_skill_gaps ? String(bd.ai_skill_gaps) : '',
         provenance: prov,
         provenance_label: provLabels[prov] || prov,
-        generated_at: String(recGr.getDisplayValue('generated_at') || ''),
+        generated_at: utils.formatPht(recGr.getValue('generated_at') || recGr.getValue('sys_created_on')),
         breakdown: bd,
         computed_on_demand: false
       };
@@ -753,7 +761,7 @@ export const imAdviserAppReviewWidget = SPWidget({
       var mappedHist = [];
       for (var hi = 0; hi < histRes.data.length; hi++) {
         var hItem = histRes.data[hi];
-        hItem.action_label = actLabels[String(hItem.action_type || '')] || String(hItem.action_type || '');
+        hItem.action_label = utils.formatAssignmentAction(hItem.action_type);
         if (hItem.acted_at) hItem.acted_at = utils.formatPht(hItem.acted_at);
         mappedHist.push(hItem);
       }

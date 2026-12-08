@@ -71,10 +71,10 @@
         var stuHtml = String(stuWg.getValue('template') || '');
         assert(
             'MAN01-CLIENT-MAP-STATE',
-            stuClient.indexOf('c.selectedFiles = {}') !== -1 &&
-                stuClient.indexOf('clearSelectedFile(') !== -1 &&
-                stuHtml.indexOf('!c.selectedFiles[ev.sys_id]') !== -1,
-            'im-student-applications manages per-evidence file selection via c.selectedFiles[ev.sys_id]'
+            stuClient.indexOf('c.uploadingMap = {}') !== -1 &&
+                stuClient.indexOf('onRequirementFileSelected') !== -1 &&
+                stuHtml.indexOf('ng-click="c.uploadEvidenceFile') === -1,
+            'im-student-applications auto-uploads per requirement via independent c.uploadingMap state without redundant Attach Document button'
         );
 
         var advWg = new GlideRecord('sp_widget');
