@@ -295,12 +295,13 @@ InternMatchAiClient.prototype = {
                 model: String(prev.model || this.getModel()),
                 duration_ms: Number(prev.duration_ms || 0),
                 checked_at: String(prev.checked_at || ''),
+                checked_at_ms: Number(prev.checked_at_ms || 0),
                 message: String(prev.message || '') + ' (recent check reused)',
             };
         }
         var pingRes = this.ping();
         var elapsed = Math.max(1, new GlideDateTime().getNumericValue() - nowMs);
-        var checkedAt = new GlideDateTime().getDisplayValue();
+        var checkedAt = new GlideDateTime().getValue();
         var record = {
             ok: Boolean(pingRes && pingRes.ok),
             model: this.getModel(),

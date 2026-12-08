@@ -80,12 +80,18 @@ InternMatchUtils.prototype = {
     },
 
     formatPht: function (utcStr) {
-        var raw = String(utcStr || '').trim();
+        if (utcStr === null || utcStr === undefined) return '';
+        var raw = String(utcStr).trim();
         if (!raw) return '';
         try {
-            var gdt = new GlideDateTime();
-            gdt.setValue(raw);
-            var ms = gdt.getNumericValue();
+            var ms = 0;
+            if (/^\d{12,15}$/.test(raw)) {
+                ms = parseInt(raw, 10);
+            } else {
+                var gdt = new GlideDateTime();
+                gdt.setValue(raw);
+                ms = gdt.getNumericValue();
+            }
             if (!ms || isNaN(ms)) return raw;
             // Shift UTC -> Asia/Manila (UTC+8) strictly for display without mutating stored UTC values
             var phtGdt = new GlideDateTime();

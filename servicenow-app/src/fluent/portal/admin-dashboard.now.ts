@@ -1198,8 +1198,8 @@ export const imAdminDashboardWidget = SPWidget({
     var persistedHealth = null;
     try {
       persistedHealth = new InternMatchAiClient().getLastHealthCheck();
-      if (persistedHealth && persistedHealth.checked_at) {
-        persistedHealth.checked_at = utils.formatPht(persistedHealth.checked_at);
+      if (persistedHealth && (persistedHealth.checked_at_ms || persistedHealth.checked_at)) {
+        persistedHealth.checked_at = utils.formatPht(persistedHealth.checked_at_ms || persistedHealth.checked_at);
       }
     } catch (_eHc) {}
     return {
@@ -1444,8 +1444,8 @@ export const imAdminDashboardWidget = SPWidget({
     if (act === 'runLiveHealthCheck') {
       var aiCli = new InternMatchAiClient();
       var hcRes = aiCli.runAdminHealthCheck();
-      if (hcRes && hcRes.checked_at) {
-        hcRes.checked_at = new InternMatchUtils().formatPht(hcRes.checked_at);
+      if (hcRes && (hcRes.checked_at_ms || hcRes.checked_at)) {
+        hcRes.checked_at = new InternMatchUtils().formatPht(hcRes.checked_at_ms || hcRes.checked_at);
       }
       data.liveHealthResult = hcRes;
       return;
