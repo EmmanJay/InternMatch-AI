@@ -673,6 +673,10 @@ declare global {
                         table: 'sysevent_email_action'
                         id: '5f6a4cd2833857103bd6c7b6feaad307'
                     }
+                    im_notif_app_submitted: {
+                        table: 'sysevent_email_action'
+                        id: '52dd81c36d8e46889a7371962ac07403'
+                    }
                     im_notif_app_withdrawn: {
                         table: 'sysevent_email_action'
                         id: 'e2d7e4da83f857103bd6c7b6feaad3b2'

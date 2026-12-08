@@ -5,6 +5,36 @@ import { TABLES } from '../constants'
 // Note (M3-AUD-18): sendToCreator: true (send_self=true) is intentionally retained from Kean's configuration
 // so single-operator PDI testing under impersonated/shared identities still logs outbound sys_email records.
 
+export const notifApplicationSubmitted = EmailNotification({
+    $id: Now.ID['im_notif_app_submitted'],
+    name: 'IM - Application Submitted Confirmation',
+    table: TABLES.APPLICATION,
+    active: true,
+    triggerConditions: {
+        generationType: 'engine',
+        onRecordInsert: true,
+        onRecordUpdate: false,
+        condition: 'state!=draft^EQ',
+        weight: 0,
+    },
+    recipientDetails: {
+        recipientFields: ['student.user'],
+        sendToCreator: true,
+    },
+    emailContent: {
+        contentType: 'text/html',
+        subject: 'InternMatch AI: Application ${number} Received',
+        messageHtml: `<p>Hello \${student.user.first_name},</p>
+<p>Your internship application <strong>\${number}</strong> has been received and routed for faculty adviser review.</p>
+<ul>
+<li><strong>Internship Position:</strong> \${placement.title}</li>
+<li><strong>Host Organization:</strong> \${placement.organization}</li>
+<li><strong>Current Status:</strong> \${state}</li>
+</ul>
+<p>You can track your application and upload any requested supporting documents in the portal: <a href="https://dev488399.service-now.com/internmatch?id=im_applications">My Applications</a></p>`,
+    },
+})
+
 export const notifAdviserReviewAssigned = EmailNotification({
     $id: Now.ID['im_notif_adviser_assigned'],
     name: 'IM - Adviser Review Assigned',
