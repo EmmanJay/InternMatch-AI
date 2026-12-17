@@ -46,6 +46,9 @@ InternMatchAiClient.prototype = {
         try {
             var parsed = JSON.parse(String(body || '{}'));
             var msg = parsed && parsed.error && parsed.error.message ? String(parsed.error.message) : '';
+            if (status === 429) {
+                return ('Gemini API rate limit or quota reached (HTTP 429). Please wait and try again later.' + (msg ? ' ' + msg : '')).substring(0, 1900);
+            }
             if (!msg) return fallback;
             if (status === 404 && msg.indexOf('no longer available') !== -1) {
                 return (
@@ -107,14 +110,14 @@ InternMatchAiClient.prototype = {
         var endpoint =
             'https://generativelanguage.googleapis.com/v1beta/models/' +
             encodeURIComponent(model) +
-            ':generateContent?key=' +
-            encodeURIComponent(apiKey);
+            ':generateContent';
 
         try {
             var rm = new sn_ws.RESTMessageV2();
             rm.setEndpoint(endpoint);
             rm.setHttpMethod('POST');
             rm.setRequestHeader('Content-Type', 'application/json');
+            rm.setRequestHeader('x-goog-api-key', apiKey);
             rm.setRequestBody(JSON.stringify(requestBody));
             rm.setHttpTimeout(this.DEFAULT_TIMEOUT_MS);
             rm.setLogLevel('basic');
@@ -150,14 +153,22 @@ InternMatchAiClient.prototype = {
                 };
             }
 
-            var parts = parsed && parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content
-                ? parsed.candidates[0].content.parts
-                : null;
+            var cand0 = parsed && parsed.candidates && parsed.candidates[0] ? parsed.candidates[0] : null;
+            var finishReason = cand0 && cand0.finishReason ? String(cand0.finishReason) : '';
+            var parts = cand0 && cand0.content ? cand0.content.parts : null;
             var textOut = '';
             if (parts && parts.length) {
                 for (var i = 0; i < parts.length; i++) {
-                    if (parts[i] && parts[i].text) {
+                    if (parts[i] && parts[i].text && !parts[i].thought) {
                         textOut += String(parts[i].text);
+                    }
+                }
+                // Fallback if every part was marked thought
+                if (!textOut) {
+                    for (var j = 0; j < parts.length; j++) {
+                        if (parts[j] && parts[j].text) {
+                            textOut += String(parts[j].text);
+                        }
                     }
                 }
             }
@@ -166,12 +177,13 @@ InternMatchAiClient.prototype = {
                 return {
                     ok: false,
                     status: status,
-                    error: 'Gemini API returned an empty model response.',
+                    finishReason: finishReason,
+                    error: 'Gemini API returned an empty model response' + (finishReason ? ' (finishReason=' + finishReason + ')' : '') + '.',
                     raw: body,
                 };
             }
 
-            return { ok: true, status: status, text: textOut, raw: body, parsed: parsed };
+            return { ok: true, status: status, finishReason: finishReason, text: textOut, raw: body, parsed: parsed };
         } catch (ex) {
             gs.warn('[InternMatchAiClient] Gemini transport error: ' + String(ex));
             return {
@@ -212,7 +224,9 @@ InternMatchAiClient.prototype = {
      * @param {string} promptText
      * @param {string} base64Pdf Optional raw PDF bytes encoded as base64.
      */
-    generateStructuredJson: function (promptText, base64Pdf) {
+    generateStructuredJson: function (promptText, base64Pdf, opts) {
+        var cfg = opts || {};
+        var maxTokens = parseInt(String(cfg.maxOutputTokens || '8192'), 10) || 8192;
         var userParts = [{ text: String(promptText || '') }];
         if (base64Pdf) {
             userParts.push({
@@ -228,23 +242,55 @@ InternMatchAiClient.prototype = {
             generationConfig: {
                 temperature: 0.2,
                 responseMimeType: 'application/json',
-                maxOutputTokens: 2048,
+                maxOutputTokens: maxTokens,
             },
         };
 
-        var res = this._callGemini(body);
-        if (!res.ok) return res;
+        var attempts = 0;
+        var lastErr = null;
+        while (attempts < 2) {
+            attempts++;
+            var res = this._callGemini(body);
+            if (!res.ok) {
+                lastErr = res;
+                var retryableStatus = res.status === 0 || res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504;
+                if (attempts < 2 && retryableStatus && !this.isForceFailMode()) {
+                    continue;
+                }
+                return res;
+            }
 
-        var jsonObj = this._extractJsonObject(res.text);
-        if (!jsonObj) {
-            return {
+            var jsonObj = this._extractJsonObject(res.text);
+            if (jsonObj) {
+                return { ok: true, status: res.status, data: jsonObj, raw: res.text };
+            }
+
+            gs.warn(
+                '[InternMatchAiClient] Structured JSON parse failed (attempt ' +
+                    attempts +
+                    ', finishReason=' +
+                    String(res.finishReason || 'unknown') +
+                    ', len=' +
+                    String(res.text || '').length +
+                    '): ' +
+                    this._safeLogDetail(res.text)
+            );
+            lastErr = {
                 ok: false,
                 status: res.status,
-                error: 'Gemini response could not be parsed as JSON.',
+                error:
+                    'Gemini response could not be parsed as JSON' +
+                    (res.finishReason ? ' (finishReason=' + res.finishReason + ')' : '') +
+                    '.',
                 raw: res.text,
             };
+            if (attempts < 2 && res.finishReason === 'MAX_TOKENS') {
+                body.generationConfig.maxOutputTokens = Math.min(16384, maxTokens * 2);
+                continue;
+            }
+            break;
         }
-        return { ok: true, status: res.status, data: jsonObj, raw: res.text };
+        return lastErr || { ok: false, status: 500, error: 'Gemini structured JSON generation failed.', raw: '' };
     },
 
     readAttachmentBase64: function (attachmentGr) {
@@ -266,6 +312,51 @@ InternMatchAiClient.prototype = {
         } catch (ex) {
             return { ok: false, error: 'Failed to read attachment bytes: ' + String(ex) };
         }
+    },
+
+    getLastHealthCheck: function () {
+        var raw = String(gs.getProperty('x_2320703_internma.ai_last_health_check_json', '') || '').trim();
+        if (!raw) return null;
+        try {
+            var parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch (_e) {
+            return null;
+        }
+    },
+
+    runAdminHealthCheck: function () {
+        if (!gs.hasRole('admin') && !gs.hasRole('x_2320703_internma.admin')) {
+            return { ok: false, error: 'Access denied: InternMatch Administrator role is required.' };
+        }
+        var nowMs = new GlideDateTime().getNumericValue();
+        var prev = this.getLastHealthCheck();
+        if (prev && prev.checked_at_ms && nowMs - Number(prev.checked_at_ms) < 10000) {
+            return {
+                ok: Boolean(prev.ok),
+                cached: true,
+                model: String(prev.model || this.getModel()),
+                duration_ms: Number(prev.duration_ms || 0),
+                checked_at: String(prev.checked_at || ''),
+                checked_at_ms: Number(prev.checked_at_ms || 0),
+                message: String(prev.message || '') + ' (recent check reused)',
+            };
+        }
+        var pingRes = this.ping();
+        var elapsed = Math.max(1, new GlideDateTime().getNumericValue() - nowMs);
+        var checkedAt = new GlideDateTime().getValue();
+        var record = {
+            ok: Boolean(pingRes && pingRes.ok),
+            model: this.getModel(),
+            duration_ms: elapsed,
+            checked_at: checkedAt,
+            checked_at_ms: new GlideDateTime().getNumericValue(),
+            message: pingRes && pingRes.ok ? 'Provider responded cleanly.' : String((pingRes && pingRes.error) || 'Provider check failed.').substring(0, 300),
+        };
+        try {
+            gs.setProperty('x_2320703_internma.ai_last_health_check_json', JSON.stringify(record));
+        } catch (_pErr) {}
+        return record;
     },
 
     type: 'InternMatchAiClient',

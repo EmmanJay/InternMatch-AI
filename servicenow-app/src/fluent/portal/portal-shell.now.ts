@@ -33,13 +33,13 @@ export const imPortalHeader = SPHeaderFooter({
         </a>
         <a ng-if="data.canBrowse" href="?id=im_placements" ng-class="{'active': c.currentPage === 'im_placements'}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-          <span>Placements &amp; Matches</span>
+          <span>{{data.canStudent ? 'Placements &amp; Matches' : 'Internship Placements'}}</span>
         </a>
         <a ng-if="data.canStudent" href="?id=im_applications" ng-class="{'active': c.currentPage === 'im_applications'}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
           <span>Applications</span>
         </a>
-        <a ng-if="data.canAdviser" href="?id=im_adviser" ng-class="{'active': c.currentPage === 'im_adviser'}">
+        <a ng-if="data.canAdviser" href="?id=im_adviser" ng-class="{'active': c.currentPage === 'im_adviser' || c.currentPage === 'im_app_review'}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           <span>Adviser Queue</span>
         </a>
@@ -67,7 +67,7 @@ export const imPortalHeader = SPHeaderFooter({
             Profile &amp; Resume
           </a>
           <div class="im-dropdown-sep"></div>
-          <a class="im-dropdown-item im-dropdown-danger" href="/logout.do" role="menuitem">
+          <a class="im-dropdown-item im-dropdown-danger" href="/logout.do?sysparm_goto_url=%2Finternmatch%3Fid%3Dim_login" role="menuitem">
             Sign out
           </a>
         </div>
@@ -327,8 +327,8 @@ export const imPortalHeader = SPHeaderFooter({
   data.canBrowse = isStudent || isAdviser;
 
   var labels = [];
-  if (isAdmin) labels.push('Admin');
-  if (isAdviser) labels.push('Adviser');
+  if (isAdmin) labels.push('Institutional Admin');
+  if (isAdviser) labels.push('Faculty Adviser');
   if (isStudent) labels.push('Student');
   data.roleLabel = labels.length > 0 ? labels.join(' · ') : 'Guest';
 })();`,
@@ -343,7 +343,6 @@ export const imPortalFooter = SPHeaderFooter({
 <footer class="im-footer">
   <div class="container im-footer-inner">
     <span><strong>InternMatch AI</strong> &mdash; Academic Internship Matching &amp; Placement Portal</span>
-    <span class="im-footer-meta"><code>x_2320703_internma</code></span>
   </div>
 </footer>`,
     customCss: `
@@ -351,25 +350,17 @@ export const imPortalFooter = SPHeaderFooter({
   background: transparent;
   border-top: 1px solid var(--im-border);
   color: var(--im-text-muted);
-  padding: 20px 0;
-  margin-top: 48px;
+  padding: 18px 0;
+  margin-top: 40px;
   font-size: 12.5px;
 }
 .im-footer-inner {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
+  text-align: center;
   flex-wrap: wrap;
-  gap: 10px;
-}
-.im-footer-meta code {
-  font-family: var(--im-mono);
-  background: var(--im-surface);
-  border: 1px solid var(--im-border);
-  color: var(--im-text-muted);
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11.5px;
+  gap: 8px;
 }`,
 })
 
@@ -417,12 +408,24 @@ body, .sp-page-root, main.body {
   color: var(--im-text);
   -webkit-font-smoothing: antialiased;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
+input[type="checkbox"], input[type="radio"] {
+  accent-color: var(--im-primary);
+  cursor: pointer;
 }
-
-.im-wrap { padding: 28px 0 16px; }
+.im-wrap { padding: 24px 0 16px; }
+section.page { min-height: calc(100vh - 130px); }
+.im-chip-row, .im-chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.im-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--im-primary-soft);
+  color: var(--im-primary);
+  border: 1px solid #99f6e4;
+}
 .im-page-header {
   display: flex;
   align-items: flex-end;
@@ -600,8 +603,8 @@ body, .sp-page-root, main.body {
   font-size: 13.5px;
 }
 
-.im-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.im-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.im-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.im-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }
 @media (max-width: 900px) {
   .im-grid-2, .im-grid-4 { grid-template-columns: 1fr; }
 }
@@ -733,7 +736,9 @@ body, .sp-page-root, main.body {
   transition: var(--im-transition);
 }
 .im-tab:hover { color: var(--im-text); }
-.im-tab.active {
+.im-tab:focus { outline: none; }
+.im-tab:focus-visible { outline: 2px solid var(--im-primary); outline-offset: -2px; border-radius: 6px; }
+.im-tab.active, .im-tab.is-active {
   color: var(--im-primary);
   font-weight: 600;
   border-bottom-color: var(--im-primary);

@@ -115,5 +115,54 @@ export const x_2320703_internma_profile = Table({
             label: 'Extracted Profile Verified',
             default: false,
         }),
+        active_resume_attachment: StringColumn({
+            label: 'Active Resume Attachment ID',
+            maxLength: 32,
+        }),
+        extracted_attachment_id: StringColumn({
+            label: 'Extracted Resume Attachment ID',
+            maxLength: 32,
+        }),
+        extracted_overrides_json: StringColumn({
+            label: 'Student Extraction Corrections (JSON)',
+            maxLength: 4000,
+        }),
+        extracted_overrides_version: IntegerColumn({
+            label: 'Extraction Overrides Version',
+            default: 0,
+        }),
+        latest_match_batch_id: StringColumn({
+            label: 'Latest Match Batch ID',
+            maxLength: 64,
+        }),
+        latest_match_generated_at: DateTimeColumn({
+            label: 'Latest Match Generated At',
+        }),
+        latest_match_checked_at: DateTimeColumn({
+            label: 'Latest Match Checked At',
+        }),
+        latest_match_input_hash: StringColumn({
+            label: 'Latest Match Input Fingerprint',
+            maxLength: 64,
+        }),
+        latest_match_source: StringColumn({
+            label: 'Latest Match Source',
+            maxLength: 40,
+        }),
+        latest_match_status: StringColumn({
+            label: 'Latest Match Status',
+            maxLength: 40,
+        }),
+        match_lock_token: StringColumn({
+            label: 'Match Concurrency Lock Token',
+            maxLength: 64,
+        }),
+        match_lock_at: DateTimeColumn({
+            label: 'Match Lock Acquired At',
+        }),
+        semantic_cache_json: StringColumn({
+            label: 'Validated Semantic Cache (JSON)',
+            maxLength: 16000,
+        }),
     },
 })

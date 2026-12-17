@@ -79,5 +79,65 @@ InternMatchUtils.prototype = {
         };
     },
 
+    formatPht: function (utcStr) {
+        if (utcStr === null || utcStr === undefined) return '';
+        var raw = String(utcStr).trim();
+        if (!raw) return '';
+        try {
+            var ms = 0;
+            if (/^\d{12,15}$/.test(raw)) {
+                ms = parseInt(raw, 10);
+            } else {
+                var gdt = new GlideDateTime();
+                gdt.setValue(raw);
+                ms = gdt.getNumericValue();
+            }
+            if (!ms || isNaN(ms)) return raw;
+            // Shift UTC -> Asia/Manila (UTC+8) strictly for display without mutating stored UTC values
+            var phtGdt = new GlideDateTime();
+            phtGdt.setNumericValue(ms + 8 * 3600 * 1000);
+            var iso = String(phtGdt.getValue() || ''); // YYYY-MM-DD HH:MM:SS
+            if (iso.length < 16) return raw;
+            var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            var yyyy = iso.substring(0, 4);
+            var monIdx = parseInt(iso.substring(5, 7), 10) - 1;
+            var dayNum = parseInt(iso.substring(8, 10), 10);
+            var hh = parseInt(iso.substring(11, 13), 10);
+            var mm = iso.substring(14, 16);
+            var ampm = hh >= 12 ? 'PM' : 'AM';
+            var h12 = hh % 12;
+            if (h12 === 0) h12 = 12;
+            var monName = (monIdx >= 0 && monIdx < 12) ? months[monIdx] : iso.substring(5, 7);
+            return monName + ' ' + dayNum + ', ' + yyyy + ', ' + h12 + ':' + mm + ' ' + ampm + ' PHT';
+        } catch (_e) {
+            return raw;
+        }
+    },
+
+    formatAssignmentAction: function (actionType) {
+        var key = String(actionType || '').trim().toLowerCase();
+        var map = {
+            auto_assigned: 'Automatically Assigned',
+            manual_assigned: 'Manually Assigned',
+            reassigned: 'Reassigned',
+            manual_fallback: 'Manual Fallback',
+            fallback_queued: 'Queued for Manual Assignment',
+        };
+        if (map[key]) return map[key];
+        if (!key) return 'Assignment Updated';
+        var parts = key.split('_');
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i]) parts[i] = parts[i].charAt(0).toUpperCase() + parts[i].slice(1);
+        }
+        return parts.join(' ');
+    },
+
+    formatFileSize: function (bytesVal) {
+        var sz = parseInt(String(bytesVal || '0'), 10) || 0;
+        if (sz >= 1048576) return (Math.round((sz / 1048576) * 10) / 10) + ' MB';
+        if (sz >= 1024) return (Math.round((sz / 1024) * 10) / 10) + ' KB';
+        return sz + ' B';
+    },
+
     type: 'InternMatchUtils',
 };

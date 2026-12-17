@@ -33,11 +33,11 @@ export const imPlacementsBrowseWidget = SPWidget({
     <div class="im-hero-stats" ng-if="data.isStudent">
       <div class="im-hero-stat">
         <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-        <div><div class="im-hero-stat-val im-mono">{{data.recommendations.length}}</div><div class="im-hero-stat-lbl">Recommendations</div></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.recStats ? data.recStats.total : data.recommendations.length}}</div><div class="im-hero-stat-lbl">Recommendations</div></div>
       </div>
       <div class="im-hero-stat">
         <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-        <div><div class="im-hero-stat-val im-mono">{{data.stats.eligibleCount || 0}}</div><div class="im-hero-stat-lbl">Eligible Matches</div></div>
+        <div><div class="im-hero-stat-val im-mono">{{data.recStats ? data.recStats.eligible : (data.stats.eligibleCount || 0)}}</div><div class="im-hero-stat-lbl">Eligible Recommendations</div></div>
       </div>
       <div class="im-hero-stat">
         <div class="im-hero-stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
@@ -64,44 +64,85 @@ export const imPlacementsBrowseWidget = SPWidget({
         </h3>
         <div class="im-card-sub">Ranked internship opportunities based on your eligibility and qualifications.</div>
       </div>
-      <span class="im-pill im-pill-success">AI Recommendations</span>
-      <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-if="data.isStudent && data.hasProfile"
-        ng-click="c.generateMatches()" ng-disabled="c.generatingMatches">
-        <span ng-if="!c.generatingMatches">Generate Matches</span>
-        <span ng-if="c.generatingMatches">Generating…</span>
-      </button>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="im-pill" ng-if="data.recMeta && data.recMeta.status"
+              ng-class="data.recMeta.status === 'current' ? 'im-pill-success' : (data.recMeta.status === 'stale' || data.recMeta.status === 'fallback' ? 'im-pill-warning' : 'im-pill-neutral')">
+          {{data.recMeta.status_label}}
+        </span>
+        <button type="button" class="im-btn im-btn-primary im-btn-xs" ng-if="data.isStudent && data.hasProfile"
+          ng-click="c.generateMatches()" ng-disabled="c.generatingMatches">
+          <span ng-if="!c.generatingMatches">Refresh Matches</span>
+          <span ng-if="c.generatingMatches">Checking&hellip;</span>
+        </button>
+      </div>
+    </div>
+    <div style="padding:8px 18px; border-bottom:1px solid var(--im-border); background:#fafafa; font-size:12px; color:var(--im-text-muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;" ng-if="data.recMeta && (data.recMeta.generated_at || data.recMeta.checked_at)">
+      <span>
+        <span ng-if="data.recMeta.generated_at">Last updated: <strong>{{data.recMeta.generated_at}}</strong></span>
+        <span ng-if="data.recMeta.checked_at && data.recMeta.checked_at !== data.recMeta.generated_at"> &middot; Last checked: <strong>{{data.recMeta.checked_at}}</strong></span>
+      </span>
+      <span ng-if="data.recMeta.fallback_notice" class="text-warning">{{data.recMeta.fallback_notice}}</span>
     </div>
     <div class="im-card-body" style="padding:0;">
-      <div class="im-alert im-alert-success" ng-if="c.matchSuccess" role="status">{{c.matchSuccess}}</div>
-      <div class="im-empty" style="border:none;" ng-if="data.recommendations.length === 0">
-        No AI recommendations yet. Select <strong>Generate Matches</strong> after completing your profile (and optional résumé extraction).
+      <div class="im-alert im-alert-success" style="margin:12px 18px 0;" ng-if="c.matchSuccess" role="status">{{c.matchSuccess}}</div>
+      <div class="im-alert im-alert-warning" style="margin:12px 18px 0;" ng-if="c.matchWarning" role="status">{{c.matchWarning}}</div>
+      <div class="im-empty" style="border:none;" ng-if="c.loadingRecs">Loading recommendations...</div>
+      <div class="im-empty" style="border:none;" ng-if="!c.loadingRecs && data.recommendations.length === 0">
+        No recommendations yet. Select <strong>Refresh Matches</strong> after completing your profile.
       </div>
-      <div class="im-list-row im-rec-row" ng-repeat="rec in data.recommendations track by rec.placement_id">
-        <div class="im-row-left">
-          <div class="im-org-badge im-mono">{{($index + 1) < 10 ? '0' + ($index + 1) : ($index + 1)}}</div>
-          <div>
-            <div class="im-row-org" ng-if="rec.organization">{{::rec.organization}}</div>
-            <div class="im-row-title">{{::rec.title}}</div>
+      <div class="im-plc-row-wrap" ng-if="!c.loadingRecs" ng-repeat="rec in data.recommendations track by rec.sys_id">
+        <div class="im-list-row im-rec-row">
+          <div class="im-row-left">
+            <div class="im-org-badge im-mono">{{rec.rank_display}}</div>
+            <div>
+              <div class="im-row-title">{{rec.title}}</div>
+              <div class="im-row-org" ng-if="rec.organization">{{rec.organization}}<span ng-if="rec.location"> &middot; {{rec.location}}</span><span ng-if="rec.work_setup"> &middot; {{rec.work_setup}}</span></div>
+            </div>
+          </div>
+          <div class="im-row-mid">
+            <div class="im-row-desc" ng-if="rec.reasoning">{{rec.reasoning}}</div>
+            <div class="im-chip-row" ng-if="rec.matching_skills">
+              <span class="im-chip">Matching Skills: {{rec.matching_skills}}</span>
+            </div>
+            <div class="im-gap-box" ng-if="rec.missing_requirements">
+              <strong>Mandatory Eligibility:</strong> {{rec.missing_requirements}}
+            </div>
+            <div class="small text-muted" style="margin-top:4px;" ng-if="rec.ai_skill_gaps">
+              <strong>Suggested Skill Gaps:</strong> {{rec.ai_skill_gaps}}
+            </div>
+          </div>
+          <div class="im-row-right">
+            <div class="im-score-col">
+              <div class="im-score-val im-mono">{{rec.score_display}}</div>
+              <div class="im-score-lbl">Suitability</div>
+            </div>
+            <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
+              {{rec.eligible ? 'Eligible' : 'Ineligible'}}
+            </span>
+            <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-if="rec.breakdown" ng-click="rec._showBreakdown = !rec._showBreakdown">
+              {{rec._showBreakdown ? 'Hide Breakdown' : 'View Match Breakdown'}}
+            </button>
           </div>
         </div>
-        <div class="im-row-mid">
-          <div class="im-row-desc" ng-if="!rec.missing_requirements">{{::rec.reasoning}}</div>
-          <div class="im-chip-row" ng-if="rec.matching_skills">
-            <span class="im-chip">Matching Skills: {{::rec.matching_skills}}</span>
-          </div>
-          <div class="im-gap-box" ng-if="rec.missing_requirements">
-            <strong>Eligibility Gap:</strong> {{::rec.missing_requirements}}
+        <div ng-if="rec._showBreakdown && rec.breakdown" style="margin:0 18px 14px; padding:10px 14px; border:1px solid var(--im-border); border-radius:8px; background:#fafafa; font-size:12.5px;">
+          <div style="font-weight:600; margin-bottom:6px;">Weighted Suitability Breakdown <span class="text-muted" style="font-weight:400;">(Suitability is evaluated separately from mandatory eligibility)</span></div>
+          <div style="display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px;">
+            <div><strong>Technical Skills (40%):</strong> <span class="im-mono">{{rec.breakdown.components.skills.score}}%</span></div>
+            <div><strong>Interests (25%):</strong> <span class="im-mono">{{rec.breakdown.components.interests.score}}%</span></div>
+            <div><strong>Academic Fit (20%):</strong> <span class="im-mono">{{rec.breakdown.components.academic.score}}%</span></div>
+            <div><strong>Location Fit (15%):</strong> <span class="im-mono">{{rec.breakdown.components.location.score}}%</span></div>
           </div>
         </div>
-        <div class="im-row-right">
-          <div class="im-score-col">
-            <div class="im-score-val im-mono">{{::rec.score_display}}</div>
-            <div class="im-score-lbl">Match Score</div>
-          </div>
-          <span class="im-pill" ng-class="rec.eligible ? 'im-pill-success' : 'im-pill-danger'">
-            {{rec.eligible ? 'Eligible' : 'Ineligible'}}
-          </span>
-        </div>
+      </div>
+    </div>
+    <div class="im-pager" ng-if="data.recPagination && data.recPagination.totalPages > 1" style="display:flex; justify-content:space-between; align-items:center; padding:12px 18px; border-top:1px solid var(--im-border); background:#fafafa; flex-wrap:wrap; gap:10px;">
+      <div class="small text-muted">
+        Page <strong class="im-mono">{{data.recPagination.page}}</strong> of <strong class="im-mono">{{data.recPagination.totalPages}}</strong>
+        (<span class="im-mono">{{data.recPagination.totalItems}}</span> recommendations &middot; <span class="im-mono">{{data.recStats.eligible}}</span> eligible)
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-disabled="!data.recPagination.hasPrev || c.loadingRecs" ng-click="c.goToRecPage(data.recPagination.page - 1)">Previous</button>
+        <button type="button" class="im-btn im-btn-secondary im-btn-xs" ng-disabled="!data.recPagination.hasNext || c.loadingRecs" ng-click="c.goToRecPage(data.recPagination.page + 1)">Next</button>
       </div>
     </div>
   </div>
@@ -351,10 +392,30 @@ export const imPlacementsBrowseWidget = SPWidget({
     c.fetchPlacements(p);
   };
 
+  c.loadingRecs = false;
+  c.matchWarning = '';
+
+  c.goToRecPage = function(p) {
+    if (!c.data.recPagination || p < 1 || p > c.data.recPagination.totalPages || c.loadingRecs) return;
+    c.loadingRecs = true;
+    c.server.get({ action: 'loadRecommendationsPage', recPage: p }).then(function(resp) {
+      c.loadingRecs = false;
+      var d = resp && resp.data;
+      if (!d) return;
+      c.data.recommendations = d.recommendations || [];
+      c.data.recPagination = d.recPagination || c.data.recPagination;
+      if (d.recStats) c.data.recStats = d.recStats;
+      if (d.recMeta) c.data.recMeta = d.recMeta;
+    }, function() {
+      c.loadingRecs = false;
+    });
+  };
+
   c.generateMatches = function() {
     if (c.generatingMatches) return;
     c.generatingMatches = true;
     c.matchSuccess = '';
+    c.matchWarning = '';
     c.data.errorMsg = '';
     c.server.get({ action: 'generateMatches' }).then(function(resp) {
       c.generatingMatches = false;
@@ -365,10 +426,14 @@ export const imPlacementsBrowseWidget = SPWidget({
         return;
       }
       c.data.recommendations = d.recommendations || [];
-      c.matchSuccess = d.matchSuccess || 'AI recommendations updated.';
+      if (d.recPagination) c.data.recPagination = d.recPagination;
+      if (d.recStats) c.data.recStats = d.recStats;
+      if (d.recMeta) c.data.recMeta = d.recMeta;
+      c.matchSuccess = d.matchSuccess || 'Recommendations updated.';
+      c.matchWarning = d.matchWarning || '';
     }, function() {
       c.generatingMatches = false;
-      c.data.errorMsg = 'Network error while generating AI recommendations. Please try again.';
+      c.data.errorMsg = 'Network error while generating recommendations. Please try again.';
     });
   };
 
@@ -419,7 +484,11 @@ export const imPlacementsBrowseWidget = SPWidget({
   data.hasProfile = false;
   data.placements = [];
   data.recommendations = [];
+  data.recPagination = { page: 1, pageSize: 5, totalItems: 0, totalPages: 1, hasPrev: false, hasNext: false };
+  data.recStats = { total: 0, eligible: 0 };
+  data.recMeta = { status: '', status_label: '', source: '', source_label: '', generated_at: '' };
   data.matchSuccess = '';
+  data.matchWarning = '';
   data.errorMsg = '';
   data.createdAppNumber = '';
   data.createdAppState = '';
@@ -447,50 +516,176 @@ export const imPlacementsBrowseWidget = SPWidget({
   var profileId = prof ? prof.sys_id : '';
   data.hasProfile = Boolean(profileId);
 
-  function loadRecommendationsForProfile(targetProfileId) {
+  function loadRecommendationsForProfile(targetProfileId, reqRecPage) {
+    var REC_PAGE_SIZE = 5;
+    var pageNum = parseInt(String(reqRecPage || '1'), 10);
+    if (isNaN(pageNum) || pageNum < 1) pageNum = 1;
     var recRows = [];
     var recPids = [];
+    var seenPlc = {};
     if (!targetProfileId) {
       data.recommendations = [];
+      data.recPagination = { page: 1, pageSize: REC_PAGE_SIZE, totalItems: 0, totalPages: 1, hasPrev: false, hasNext: false };
+      data.recStats = { total: 0, eligible: 0 };
       return;
     }
+
+    var profMetaGr = new GlideRecordSecure('${TABLES.PROFILE}');
+    var latestBatchId = '';
+    if (profMetaGr.get(targetProfileId)) {
+      latestBatchId = String(profMetaGr.getValue('latest_match_batch_id') || '');
+      var mStat = String(profMetaGr.getValue('latest_match_status') || '');
+      var mSrc = String(profMetaGr.getValue('latest_match_source') || '');
+      var statLabels = { current: 'Up to date', stale: 'Updates available', fallback: 'Standard matching mode', pending: 'Updating', failed: 'Needs refresh' };
+      data.recMeta = {
+        status: mStat || (latestBatchId ? 'current' : ''),
+        status_label: statLabels[mStat] || (latestBatchId ? 'Up to date' : ''),
+        source: mSrc,
+        fallback_notice: mStat === 'fallback' ? 'AI enrichment was temporarily unavailable; standard weighted matching is shown.' : '',
+        generated_at: utils.formatPht(profMetaGr.getValue('latest_match_generated_at')),
+        checked_at: utils.formatPht(profMetaGr.getValue('latest_match_checked_at'))
+      };
+    }
+
     var recGr = new GlideRecordSecure('${TABLES.RECOMMENDATION}');
     recGr.addQuery('student', targetProfileId);
-    recGr.orderByDesc('score');
+    recGr.addQuery('status', 'generated');
+    if (latestBatchId) {
+      recGr.addQuery('generation_batch_id', latestBatchId);
+    }
+    recGr.orderByDesc('generated_at');
+    recGr.orderByDesc('sys_created_on');
     recGr.orderByDesc('sys_id');
-    recGr.setLimit(10);
+    recGr.setLimit(120);
     recGr.query();
+
+    var latestBatchMs = null;
+    var BATCH_WINDOW_MS = 5000;
+    var provLabels = { hybrid_gemini: 'Hybrid AI', deterministic_standard: 'Standard Weighted', deterministic_fallback: 'Deterministic Fallback' };
     while (recGr.next()) {
+      var genVal = String(recGr.getValue('generated_at') || recGr.getValue('sys_created_on') || '');
+      if (!latestBatchId && genVal) {
+        var rowGdt = new GlideDateTime();
+        rowGdt.setValue(genVal);
+        var rowMs = rowGdt.getNumericValue();
+        if (latestBatchMs === null) {
+          latestBatchMs = rowMs;
+        } else if (latestBatchMs - rowMs > BATCH_WINDOW_MS) {
+          break;
+        }
+      }
       var recPid = String(recGr.getValue('placement') || '');
-      if (recPid) recPids.push(recPid);
+      if (!recPid || seenPlc[recPid]) continue;
+      seenPlc[recPid] = true;
+      recPids.push(recPid);
       var rawScore = String(recGr.getValue('score') || '0');
       var numericScore = parseFloat(rawScore);
       var formattedScore = isNaN(numericScore) ? rawScore + '%' : Math.round(numericScore) + '%';
+      var prov = String(recGr.getValue('provenance') || 'hybrid_gemini');
+      var bdObj = null;
+      var bdSummary = '';
+      var aiSkillGaps = '';
+      try {
+        bdObj = JSON.parse(String(recGr.getValue('breakdown_json') || 'null'));
+        if (bdObj && bdObj.components) {
+          bdSummary = 'S:' + bdObj.components.skills.score + ' I:' + bdObj.components.interests.score + ' A:' + bdObj.components.academic.score + ' L:' + bdObj.components.location.score;
+        }
+        if (bdObj && bdObj.ai_skill_gaps) aiSkillGaps = String(bdObj.ai_skill_gaps);
+      } catch (_eBd) {}
       recRows.push({
+        sys_id: recGr.getUniqueValue(),
         placement_id: recPid,
         title: String(recGr.getDisplayValue('placement') || 'Placement'),
         organization: '',
+        location: '',
+        work_setup: '',
+        deadline: '',
         score: rawScore,
+        score_num: isNaN(numericScore) ? 0 : numericScore,
         score_display: formattedScore,
         reasoning: String(recGr.getValue('reasoning') || ''),
         matching_skills: String(recGr.getValue('matching_skills') || ''),
         missing_requirements: String(recGr.getValue('missing_requirements') || ''),
+        ai_skill_gaps: aiSkillGaps,
+        provenance: prov,
+        provenance_label: provLabels[prov] || prov,
+        breakdown: bdObj,
+        breakdown_summary: bdSummary,
+        generated_at: genVal,
         eligible: recGr.getValue('eligible') == '1' || recGr.getValue('eligible') === 'true'
       });
     }
+
     if (recPids.length > 0) {
-      var orgByPid = {};
+      var todayUtcRec = String(new GlideDateTime().getValue() || '').substring(0, 10);
+      var activeMetaByPid = {};
       var rPlcGr = new GlideRecordSecure('${TABLES.PLACEMENT}');
       rPlcGr.addQuery('sys_id', 'IN', recPids.join(','));
+      rPlcGr.addQuery('approval_status', 'approved');
+      rPlcGr.addQuery('active', true);
+      if (todayUtcRec) rPlcGr.addQuery('deadline', '>=', todayUtcRec);
       rPlcGr.query();
       while (rPlcGr.next()) {
-        orgByPid[rPlcGr.getUniqueValue()] = String(rPlcGr.getValue('organization') || '');
+        activeMetaByPid[rPlcGr.getUniqueValue()] = {
+          organization: String(rPlcGr.getValue('organization') || ''),
+          location: String(rPlcGr.getValue('location') || ''),
+          work_setup: String(rPlcGr.getDisplayValue('work_setup') || ''),
+          deadline: String(rPlcGr.getValue('deadline') || '')
+        };
       }
+      var liveRows = [];
       for (var ri = 0; ri < recRows.length; ri++) {
-        recRows[ri].organization = orgByPid[recRows[ri].placement_id] || '';
+        var pidKey = recRows[ri].placement_id;
+        if (!activeMetaByPid.hasOwnProperty(pidKey)) continue;
+        recRows[ri].organization = activeMetaByPid[pidKey].organization;
+        recRows[ri].location = activeMetaByPid[pidKey].location;
+        recRows[ri].work_setup = activeMetaByPid[pidKey].work_setup;
+        recRows[ri].deadline = activeMetaByPid[pidKey].deadline;
+        liveRows.push(recRows[ri]);
       }
+      recRows = liveRows;
     }
-    data.recommendations = recRows;
+
+    // Stable deterministic sort: eligible DESC, score DESC, deadline ASC, placement_id ASC
+    recRows.sort(function (a, b) {
+      if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
+      if (b.score_num !== a.score_num) return b.score_num - a.score_num;
+      if (a.deadline !== b.deadline) return a.deadline < b.deadline ? -1 : 1;
+      return a.placement_id < b.placement_id ? -1 : 1;
+    });
+
+    var eligTotal = 0;
+    for (var ec = 0; ec < recRows.length; ec++) {
+      if (recRows[ec].eligible) eligTotal++;
+    }
+
+    var totalRecs = recRows.length;
+    var totalRecPages = totalRecs > 0 ? Math.ceil(totalRecs / REC_PAGE_SIZE) : 1;
+    if (pageNum > totalRecPages) pageNum = totalRecPages;
+    var startIdx = (pageNum - 1) * REC_PAGE_SIZE;
+    var pageSlice = recRows.slice(startIdx, startIdx + REC_PAGE_SIZE);
+    for (var si = 0; si < pageSlice.length; si++) {
+      var rankNum = startIdx + si + 1;
+      pageSlice[si].rank_display = rankNum < 10 ? '0' + rankNum : String(rankNum);
+    }
+
+    data.recStats = { total: totalRecs, eligible: eligTotal };
+    data.recPagination = {
+      page: pageNum,
+      pageSize: REC_PAGE_SIZE,
+      totalItems: totalRecs,
+      totalPages: totalRecPages,
+      hasPrev: pageNum > 1,
+      hasNext: pageNum < totalRecPages
+    };
+    data.recommendations = pageSlice;
+  }
+
+  if (input && input.action === 'loadRecommendationsPage') {
+    if (isStudent && profileId) {
+      loadRecommendationsForProfile(profileId, input.recPage || 1);
+    }
+    return;
   }
 
   if (input && input.action === 'generateMatches') {
@@ -503,13 +698,22 @@ export const imPlacementsBrowseWidget = SPWidget({
       return;
     }
     var matchSvc = new InternMatchMatchingService();
-    var matchRes = matchSvc.generateRecommendations(profileId);
+    var matchRes = matchSvc.generateRecommendations(profileId, { forceRefresh: false });
     if (!matchRes.success) {
       data.errorMsg = String(matchRes.error || 'AI matching failed.') + (matchRes.failed ? ' (' + matchRes.failed + ' placement(s) skipped.)' : '');
       return;
     }
-    loadRecommendationsForProfile(profileId);
-    data.matchSuccess = 'Generated ' + matchRes.generated + ' AI recommendation(s).';
+    loadRecommendationsForProfile(profileId, 1);
+    if (matchRes.unchanged) {
+      data.matchSuccess = 'Your recommendations are already up to date (no changes detected).';
+    } else if (matchRes.fallback) {
+      data.matchSuccess = 'Updated ' + matchRes.generated + ' recommendation(s) using standard weighted matching.';
+      data.matchWarning = 'AI enrichment was temporarily unavailable; standard weighted matching was applied.';
+    } else if (matchRes.usedCache) {
+      data.matchSuccess = 'Refreshed ' + matchRes.generated + ' recommendation(s).';
+    } else {
+      data.matchSuccess = 'Updated ' + matchRes.generated + ' internship recommendation(s).';
+    }
     return;
   }
 

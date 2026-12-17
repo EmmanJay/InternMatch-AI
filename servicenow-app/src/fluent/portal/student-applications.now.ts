@@ -107,144 +107,176 @@ export const imStudentApplicationsWidget = SPWidget({
         </div>
 
         <div class="im-app-drawer" ng-if="app._expanded || app.state === 'awaiting_information'">
-          <div class="im-grid-2" style="margin-bottom:10px;">
-            <div>
-              <p style="margin:0 0 6px;"><strong>Host Accepted:</strong> {{app.host_accepted ? 'Yes' : 'No'}} <span ng-if="app.host_acceptance_ref">({{::app.host_acceptance_ref}})</span></p>
-              <p style="margin:0 0 6px;"><strong>Institutional Verified:</strong> {{app.institutional_verified ? 'Yes' : 'No'}}</p>
-              <p style="margin:0;" ng-if="app.confirmed_at"><strong>Confirmed At:</strong> {{::app.confirmed_at}}</p>
-            </div>
-            <div>
-              <p style="margin:0 0 6px;" ng-if="app.reason"><strong>Decision / Status Reason:</strong> {{app.reason}}</p>
-              <p style="margin:0;" ng-if="app.withdrawal_reason"><strong>Withdrawal Reason:</strong> {{app.withdrawal_reason}}</p>
-            </div>
-          </div>
-
-          <div class="im-alert im-alert-warning" ng-if="app.state === 'approved' && app.outcome !== 'placement_confirmed'" style="padding:10px 12px; font-size:12.5px;">
-            <strong>Approved (Endorsed):</strong> Adviser approval is institutional endorsement only &mdash; your placement is <strong>not yet Placement Confirmed</strong> until host acceptance and requirements are verified.
-          </div>
-
-          <!-- Application Evidence & Supporting Documents (Lazy-Loaded) -->
-          <div class="im-subpanel">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-              <h4 style="margin:0; font-size:14.5px; font-weight:600;">Application Evidence &amp; Supporting Documents ({{app._detailsLoaded ? (app.evidence || []).length : (app.evidence_count || 0)}})</h4>
-              <span class="im-pill" ng-class="app.can_edit_evidence ? 'im-pill-primary' : 'im-pill-neutral'">
-                {{app.can_edit_evidence ? 'Editable (' + app.state_display + ')' : 'Read-Only (' + app.state_display + ')'}}
-              </span>
-            </div>
-
-            <div class="small text-muted" ng-if="app._loadingDetails" style="padding:8px 0;">Loading requirements and supporting documents...</div>
-            <div class="im-alert im-alert-danger" ng-if="app._detailError && !app._loadingDetails" style="padding:8px 12px; font-size:12.5px;">
-              {{app._detailError}}
-              <button type="button" class="im-btn im-btn-secondary im-btn-xs" style="margin-left:8px;" ng-click="c.loadDetails(app, true)">Retry</button>
-            </div>
-
-            <div ng-if="app._detailsLoaded && !app._loadingDetails">
-              <div ng-if="(app.placement_requirements || []).length > 0" style="margin-bottom:12px;">
-                <div class="im-meta-lbl" style="margin-bottom:5px;">Placement Requirements</div>
-                <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                  <span class="im-pill" ng-repeat="req in app.placement_requirements track by req.sys_id"
-                        ng-class="req.mandatory ? 'im-pill-warning' : 'im-pill-neutral'">
-                    {{::req.name}} ({{::req.type_display}}{{req.mandatory ? ', Mandatory' : ''}})
-                  </span>
-                </div>
-              </div>
-
-              <p class="small text-muted" ng-if="(app.evidence || []).length === 0">No evidence records submitted for this application yet.</p>
-
-              <div ng-repeat="ev in app.evidence track by ev.sys_id" class="im-ev-card">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                  <strong>{{::ev.requirement_name}}</strong>
-                  <span class="im-pill" ng-class="ev.verified ? 'im-pill-success' : 'im-pill-warning'">
-                    {{ev.verified ? 'Verified (Locked)' : 'Unverified'}}
-                  </span>
-                </div>
-                <p class="small" style="margin:6px 0 4px;" ng-if="ev.submitted_notes"><strong>Your Notes:</strong> {{ev.submitted_notes}}</p>
-                <p class="small text-muted" style="margin:0 0 4px;" ng-if="ev.reviewer_notes"><strong>Reviewer Notes:</strong> {{ev.reviewer_notes}}</p>
-
-                <div style="margin-top:8px;">
-                  <div class="small" style="font-weight:600; margin-bottom:4px;">Attachments ({{(ev.attachments || []).length}})</div>
-                  <p class="small text-muted" style="margin:0 0 6px;" ng-if="(ev.attachments || []).length === 0">No supporting document attached yet.</p>
-                  <div ng-repeat="att in ev.attachments track by att.sys_id" class="im-ev-att-row">
-                    <a ng-href="/sys_attachment.do?sys_id={{::att.sys_id}}" target="_blank" rel="noopener" style="font-weight:500;">
-                      {{::att.file_name}} <span class="text-muted">({{::att.size_bytes}} bytes)</span>
-                    </a>
-                    <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs"
-                            ng-if="app.can_edit_evidence && !ev.verified"
-                            ng-click="c.removeEvidenceAttachment(app, ev, att)"
-                            ng-disabled="c.busyId === att.sys_id">
-                      {{c.busyId === att.sys_id ? 'Removing...' : 'Remove'}}
-                    </button>
-                  </div>
-
-                  <div ng-if="app.can_edit_evidence && !ev.verified" style="margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                           class="form-control" style="max-width:280px; padding:5px 8px; font-size:12px;"
-                           onchange="angular.element(this).scope().c.onEvidenceFileSelected(angular.element(this).scope().ev, this)" />
-                    <button type="button" class="im-btn im-btn-secondary im-btn-xs"
-                            ng-click="c.uploadEvidenceFile(app, ev)"
-                            ng-disabled="!c.selectedFiles[ev.sys_id] || c.busyId === ev.sys_id">
-                      {{c.busyId === ev.sys_id ? 'Uploading...' : 'Attach Document (PDF/PNG/JPG, max 5 MB)'}}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div ng-if="app.can_edit_evidence && (app.placement_requirements || []).length > 0" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--im-border);">
-                <div style="font-weight:600; font-size:13px; margin-bottom:8px;">Add or Update Evidence Record</div>
-                <div class="row">
-                  <div class="col-sm-5">
-                    <div class="form-group" style="margin-bottom:8px;">
-                      <label class="small">Requirement <span class="text-danger">*</span></label>
-                      <select class="form-control" ng-model="app._evReqId">
-                        <option value="">-- Select requirement --</option>
-                        <option ng-repeat="req in app.placement_requirements track by req.sys_id" value="{{::req.sys_id}}">
-                          {{::req.name}} ({{::req.type_display}})
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="col-sm-7">
-                    <div class="form-group" style="margin-bottom:8px;">
-                    <label class="small">Student Evidence Notes</label>
-                    <input type="text" class="form-control" ng-model="app._evNotes" placeholder="Describe your submitted document or requirement fulfillment..." />
-                  </div>
-                </div>
-              </div>
-              <button type="button" class="im-btn im-btn-primary im-btn-xs"
-                      ng-click="c.saveEvidence(app)" ng-disabled="c.busyId === app.sys_id">
-                {{c.busyId === app.sys_id ? 'Saving...' : 'Save Evidence Record'}}
-              </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Phase 7: Resubmission Panel -->
-          <div class="im-subpanel" ng-if="app.state === 'awaiting_information'">
-            <h4 style="margin-top:0; font-size:14.5px; font-weight:600;">Action Required: Supply Missing Information</h4>
-            <p class="text-danger" ng-if="app.adviser_request_notes"><strong>Adviser Request:</strong> {{::app.adviser_request_notes}}</p>
-            <div class="form-group">
-              <label>Your Resubmission Response <span class="text-danger">*</span></label>
-              <textarea rows="2" class="form-control" ng-model="app._resubmissionNotes" placeholder="Describe the updated information or documents provided..."></textarea>
-            </div>
-            <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-click="c.submitResubmission(app)" ng-disabled="c.busyId === app.sys_id">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-              <span>Save Resubmission Notes</span>
+          <div class="im-tabs" role="tablist" style="margin-bottom:12px;">
+            <button type="button" class="im-tab" ng-class="{'is-active': (app._tab || 'overview') === 'overview'}" ng-click="app._tab = 'overview'">Overview</button>
+            <button type="button" class="im-tab" ng-class="{'is-active': app._tab === 'documents'}" ng-click="app._tab = 'documents'">
+              Documents &amp; Requirements ({{app._detailsLoaded ? (app.requirement_cards || []).length : (app.evidence_count || 0)}})
             </button>
-            <span class="small text-muted" style="margin-left:8px;">(Member 3 Flow will automate transition back to Under Adviser Review.)</span>
+            <button type="button" class="im-tab" ng-class="{'is-active': app._tab === 'activity'}" ng-click="app._tab = 'activity'">Activity &amp; History</button>
           </div>
 
-          <!-- Phase 8: Withdrawal Panel -->
-          <div class="im-subpanel" ng-if="app.can_withdraw">
-            <div ng-if="!app._showWithdraw">
-              <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs" ng-click="app._showWithdraw = true">Withdraw Application</button>
-            </div>
-            <div ng-if="app._showWithdraw">
-              <div class="form-group">
-                <label>Withdrawal Reason <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" ng-model="app._withdrawReason" placeholder="Provide reason for withdrawing..." />
+          <!-- TAB 1: OVERVIEW -->
+          <div ng-if="(app._tab || 'overview') === 'overview'">
+            <div class="im-subpanel" style="margin-top:0;">
+              <div class="im-grid-2" style="margin-bottom:8px;">
+                <div>
+                  <p style="margin:0 0 6px;"><strong>Assigned Adviser:</strong> {{app.adviser_name || 'Pending Assignment'}}</p>
+                  <p style="margin:0 0 6px;"><strong>Submitted On:</strong> {{::app.submitted_at || 'Not yet submitted'}}</p>
+                  <p style="margin:0 0 6px;" ng-if="app.resubmitted_at"><strong>Resubmitted On:</strong> {{::app.resubmitted_at}}</p>
+                  <p style="margin:0;" ng-if="app.confirmed_at"><strong>Confirmed On:</strong> {{::app.confirmed_at}}</p>
+                </div>
+                <div>
+                  <p style="margin:0 0 6px;"><strong>Host Accepted:</strong> {{app.host_accepted ? 'Yes' : 'No'}} <span ng-if="app.host_acceptance_ref">({{::app.host_acceptance_ref}})</span></p>
+                  <p style="margin:0 0 6px;"><strong>Institutional Verified:</strong> {{app.institutional_verified ? 'Yes' : 'No'}}</p>
+                  <p style="margin:0 0 6px;" ng-if="app.reason"><strong>Decision / Status Reason:</strong> {{app.reason}}</p>
+                  <p style="margin:0;" ng-if="app.withdrawal_reason"><strong>Withdrawal Reason:</strong> {{app.withdrawal_reason}}</p>
+                </div>
               </div>
-              <button type="button" class="im-btn im-btn-danger im-btn-sm" ng-click="c.withdrawApp(app)" ng-disabled="c.busyId === app.sys_id">Confirm Withdrawal</button>
-              <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="app._showWithdraw = false">Cancel</button>
+              <div class="small" style="margin-top:8px; padding:8px 10px; background:var(--im-bg); border:1px solid var(--im-border); border-radius:8px;" ng-if="app.student_resubmission_notes">
+                <strong>Your Resubmission Response:</strong> {{app.student_resubmission_notes}}
+              </div>
+            </div>
+
+            <div class="im-alert im-alert-warning" ng-if="app.state === 'approved' && app.outcome !== 'placement_confirmed'" style="margin-top:10px; padding:10px 12px; font-size:12.5px;">
+              <strong>Approved (Endorsed):</strong> Adviser approval is institutional endorsement only &mdash; your placement is <strong>not yet Placement Confirmed</strong> until host acceptance and requirements are verified.
+            </div>
+
+            <!-- Phase 8: Withdrawal Panel -->
+            <div class="im-subpanel" ng-if="app.can_withdraw">
+              <div ng-if="!app._showWithdraw">
+                <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs" ng-click="app._showWithdraw = true">Withdraw Application</button>
+              </div>
+              <div ng-if="app._showWithdraw">
+                <div class="form-group">
+                  <label>Withdrawal Reason <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" ng-model="app._withdrawReason" placeholder="Provide reason for withdrawing..." />
+                </div>
+                <button type="button" class="im-btn im-btn-danger im-btn-sm" ng-click="c.withdrawApp(app)" ng-disabled="c.busyId === app.sys_id">Confirm Withdrawal</button>
+                <button type="button" class="im-btn im-btn-secondary im-btn-sm" ng-click="app._showWithdraw = false">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: DOCUMENTS & REQUIREMENTS -->
+          <div ng-if="app._tab === 'documents'">
+            <div class="im-subpanel" style="margin-top:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:4px;">
+                <h4 style="margin:0; font-size:14.5px; font-weight:600;">Application Supporting Documents &amp; Requirements ({{app._detailsLoaded ? (app.requirement_cards || []).length : (app.evidence_count || 0)}})</h4>
+                <span class="im-pill" ng-class="app.can_edit_evidence ? 'im-pill-primary' : 'im-pill-neutral'">
+                  {{app.can_edit_evidence ? 'Editable (' + app.state_display + ')' : 'Read-Only (' + app.state_display + ')'}}
+                </span>
+              </div>
+              <p class="small text-muted" style="margin:0 0 10px;">Supporting documents submitted here apply only to this application and are separate from your active Profile r&eacute;sum&eacute;.</p>
+
+              <div class="small text-muted" ng-if="app._loadingDetails" style="padding:8px 0;">Loading requirements and supporting documents...</div>
+              <div class="im-alert im-alert-danger" ng-if="app._detailError && !app._loadingDetails" style="padding:8px 12px; font-size:12.5px;">
+                {{app._detailError}}
+                <button type="button" class="im-btn im-btn-secondary im-btn-xs" style="margin-left:8px;" ng-click="c.loadDetails(app, true)">Retry</button>
+              </div>
+
+              <div ng-if="app._detailsLoaded && !app._loadingDetails">
+                <p class="small text-muted" ng-if="(app.requirement_cards || []).length === 0">No specific supporting document requirements are configured for this placement.</p>
+
+                <div ng-repeat="card in app.requirement_cards track by card.key" class="im-ev-card">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+                    <div>
+                      <strong>{{::card.requirement_name}}</strong>
+                      <span class="im-pill" style="margin-left:6px;" ng-class="card.mandatory ? 'im-pill-warning' : 'im-pill-neutral'">{{card.mandatory ? 'Mandatory' : 'Optional'}}</span>
+                      <span class="small text-muted" style="margin-left:6px;" ng-if="card.type_display">{{::card.type_display}}</span>
+                    </div>
+                    <span class="im-pill" ng-class="card.status_pill_class">{{card.status_label}}</span>
+                  </div>
+                  <p class="small text-muted" style="margin:4px 0 0;" ng-if="card.description">{{::card.description}}</p>
+                  <p class="small text-muted" style="margin:6px 0 0;" ng-if="card.reviewer_notes"><strong>Adviser Notes:</strong> {{card.reviewer_notes}}</p>
+
+                  <!-- Attachments List -->
+                  <div style="margin-top:8px;">
+                    <div ng-repeat="att in card.attachments track by att.sys_id" class="im-ev-att-row">
+                      <a ng-href="/sys_attachment.do?sys_id={{::att.sys_id}}" target="_blank" rel="noopener" style="font-weight:500;">
+                        {{::att.file_name}} <span class="text-muted">({{::att.size_display}})</span>
+                      </a>
+                      <button type="button" class="im-btn im-btn-ghost-danger im-btn-xs"
+                              ng-if="app.can_edit_evidence && !card.verified"
+                              ng-click="c.removeEvidenceAttachment(app, card, att)"
+                              ng-disabled="c.busyId === att.sys_id || c.uploadingMap[card.key]">
+                        {{c.busyId === att.sys_id ? 'Removing...' : 'Remove'}}
+                      </button>
+                    </div>
+
+                    <!-- Single-Step Auto-Upload Control -->
+                    <div ng-if="app.can_edit_evidence && !card.verified" style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                      <label class="im-btn im-btn-secondary im-btn-xs im-upload-btn" ng-class="{'is-disabled': c.uploadingMap[card.key]}" style="margin:0;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        <span>{{c.uploadingMap[card.key] ? 'Uploading...' : ((card.attachments || []).length > 0 ? 'Add Another Document' : 'Upload Document')}}</span>
+                        <input type="file" class="im-sr-file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                               ng-disabled="c.uploadingMap[card.key]"
+                               onchange="angular.element(this).scope().c.onRequirementFileSelected(angular.element(this).scope().app, angular.element(this).scope().card, this)" />
+                      </label>
+                      <span class="small text-muted">PDF, PNG, or JPG &middot; max 5 MB &middot; uploads automatically</span>
+                    </div>
+                    <div class="small text-success" style="margin-top:5px;" ng-if="c.uploadSuccessMap[card.key]">{{c.uploadSuccessMap[card.key]}}</div>
+                    <div class="small text-danger" style="margin-top:5px;" ng-if="c.uploadErrorMap[card.key]">{{c.uploadErrorMap[card.key]}}</div>
+                  </div>
+
+                  <!-- Optional Inline Student Notes -->
+                  <div ng-if="app.can_edit_evidence && !card.verified" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--im-border); display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <input type="text" class="form-control" style="flex:1; min-width:200px; height:30px; font-size:12.5px;"
+                           ng-model="card._draftNotes" placeholder="Optional note for adviser (e.g. document reference or explanation)..." />
+                    <button type="button" class="im-btn im-btn-secondary im-btn-xs"
+                            ng-click="c.saveCardNotes(app, card)"
+                            ng-disabled="c.busyId === card.key || c.uploadingMap[card.key]">
+                      {{c.busyId === card.key ? 'Saving...' : 'Save Note'}}
+                    </button>
+                  </div>
+                  <p class="small" style="margin:6px 0 0;" ng-if="(!app.can_edit_evidence || card.verified) && card.submitted_notes"><strong>Your Note:</strong> {{card.submitted_notes}}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Resubmission Panel -->
+            <div class="im-subpanel" ng-if="app.state === 'awaiting_information'">
+              <h4 style="margin-top:0; font-size:14.5px; font-weight:600;">Action Required: Supply Missing Information</h4>
+              <p class="text-danger" ng-if="app.adviser_request_notes"><strong>Adviser Request:</strong> {{::app.adviser_request_notes}}</p>
+              <div class="form-group">
+                <label>Your Resubmission Response <span class="text-danger">*</span></label>
+                <textarea rows="2" class="form-control" ng-model="app._resubmissionNotes" placeholder="Describe the updated information or documents provided..."></textarea>
+              </div>
+              <div class="small text-warning" style="margin-bottom:8px; color:#b45309;" ng-if="app._detailsLoaded && c.hasMissingMandatoryDocs(app)">
+                Upload all mandatory supporting documents above before resubmitting your application.
+              </div>
+              <button type="button" class="im-btn im-btn-primary im-btn-sm" ng-click="c.submitResubmission(app)"
+                      ng-disabled="c.busyId === app.sys_id || c.hasActiveUploads(app) || (app._detailsLoaded && c.hasMissingMandatoryDocs(app))">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <span>{{c.hasActiveUploads(app) ? 'Wait for Upload to Finish...' : 'Resubmit Application'}}</span>
+              </button>
+              <span class="small text-muted" style="margin-left:8px;">Resubmitting returns your application to your faculty adviser for review.</span>
+            </div>
+          </div>
+
+          <!-- TAB 3: ACTIVITY & HISTORY -->
+          <div ng-if="app._tab === 'activity'">
+            <div class="im-subpanel" style="margin-top:0;">
+              <h4 style="margin:0 0 8px; font-size:14.5px; font-weight:600;">Application Lifecycle Timeline</h4>
+              <ul class="list-unstyled small" style="margin:0;">
+                <li style="padding:4px 0;"><strong>Submitted:</strong> {{::app.submitted_at || 'N/A'}}</li>
+                <li style="padding:4px 0;" ng-if="app.resubmitted_at"><strong>Resubmitted:</strong> {{::app.resubmitted_at}}</li>
+                <li style="padding:4px 0;" ng-if="app.decision_at"><strong>Adviser Decision:</strong> {{::app.decision_at}}</li>
+                <li style="padding:4px 0;" ng-if="app.confirmed_at"><strong>Placement Confirmed:</strong> {{::app.confirmed_at}}</li>
+                <li style="padding:4px 0;" ng-if="app.student_resubmission_notes"><strong>Resubmission Response:</strong> {{app.student_resubmission_notes}}</li>
+                <li style="padding:4px 0;" ng-if="app.adviser_request_notes"><strong>Adviser Request:</strong> {{app.adviser_request_notes}}</li>
+              </ul>
+            </div>
+            <div class="im-subpanel">
+              <h4 style="margin:0 0 8px; font-size:14.5px; font-weight:600;">Adviser Assignment History</h4>
+              <div class="small text-muted" ng-if="app._loadingDetails">Loading assignment history...</div>
+              <div class="small text-muted" ng-if="app._detailsLoaded && (!app.assignment_history || app.assignment_history.length === 0)">No adviser assignment records yet.</div>
+              <ul class="list-unstyled small" style="margin:0;" ng-if="app._detailsLoaded && app.assignment_history && app.assignment_history.length > 0">
+                <li ng-repeat="h in app.assignment_history" style="padding:7px 10px; border:1px solid var(--im-border); border-radius:6px; margin-bottom:6px; background:var(--im-bg);">
+                  <strong>{{h.action_label || h.action_type}}</strong> &bull; {{h.acted_at}}<br/>
+                  <span ng-if="h.previous_adviser_name">From: {{h.previous_adviser_name}} &rarr; </span>To: {{h.new_adviser_name || 'Unassigned'}}
+                  <div class="text-muted" ng-if="h.reason">Reason: {{h.reason}}</div>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
@@ -367,53 +399,68 @@ export const imStudentApplicationsWidget = SPWidget({
   gap: 8px;
   padding: 4px 0;
   font-size: 12.5px;
+}
+.im-upload-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.im-upload-btn.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.im-sr-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
 }`,
     clientScript: `api.controller = function($scope) {
   var c = this;
   c.busyId = '';
   c.loadingList = false;
   c.successMsg = '';
-  c.selectedFiles = {};
-  c.selectedFileInputs = {};
+  c.uploadingMap = {};
+  c.uploadErrorMap = {};
+  c.uploadSuccessMap = {};
   c.statusFilter = (c.data && c.data.statusFilter) || 'all';
   c.page = (c.data && c.data.pagination && c.data.pagination.page) || 1;
   var listSeq = 0;
   var detailSeqMap = {};
 
-  function clearSelectedFile(evId) {
-    if (!evId) return;
-    delete c.selectedFiles[evId];
-    if (c.selectedFileInputs[evId]) {
-      try { c.selectedFileInputs[evId].value = ''; } catch (_e) {}
-      delete c.selectedFileInputs[evId];
+  c.hasActiveUploads = function(app) {
+    if (!app || !app.requirement_cards) return false;
+    for (var i = 0; i < app.requirement_cards.length; i++) {
+      if (c.uploadingMap[app.requirement_cards[i].key]) return true;
     }
-  }
+    return false;
+  };
+
+  c.hasMissingMandatoryDocs = function(app) {
+    if (!app || !app.requirement_cards) return false;
+    for (var i = 0; i < app.requirement_cards.length; i++) {
+      var card = app.requirement_cards[i];
+      if (card.mandatory && card.requirement_type === 'document' && (!card.attachments || card.attachments.length === 0)) {
+        return true;
+      }
+    }
+    return false;
+  };
 
   function applyDetailPayload(app, detail) {
     if (!app || !detail) return;
-    var prevEvIds = {};
-    var prevList = app.evidence || [];
-    for (var pi = 0; pi < prevList.length; pi++) {
-      if (prevList[pi] && prevList[pi].sys_id) prevEvIds[prevList[pi].sys_id] = true;
-    }
     app.placement_requirements = detail.placement_requirements || [];
     app.evidence = detail.evidence || [];
+    app.requirement_cards = detail.requirement_cards || [];
+    app.assignment_history = detail.assignment_history || [];
+    for (var ci = 0; ci < app.requirement_cards.length; ci++) {
+      app.requirement_cards[ci]._draftNotes = app.requirement_cards[ci].submitted_notes || '';
+    }
     app.evidence_count = app.evidence.length;
     app._detailsLoaded = true;
     app._detailError = '';
-
-    var activeEditable = {};
-    for (var ni = 0; ni < app.evidence.length; ni++) {
-      var evItem = app.evidence[ni];
-      if (evItem && evItem.sys_id && !evItem.verified) {
-        activeEditable[evItem.sys_id] = true;
-      }
-    }
-    for (var oldId in prevEvIds) {
-      if (prevEvIds.hasOwnProperty(oldId) && !activeEditable[oldId]) {
-        clearSelectedFile(oldId);
-      }
-    }
   }
 
   c.loadDetails = function(app, force) {
@@ -448,6 +495,7 @@ export const imStudentApplicationsWidget = SPWidget({
     for (var i = 0; i < list.length; i++) {
       if (list[i].state === 'awaiting_information' && !list[i]._detailsLoaded) {
         list[i]._expanded = true;
+        list[i]._tab = 'documents';
         c.loadDetails(list[i], false);
       }
     }
@@ -456,8 +504,9 @@ export const imStudentApplicationsWidget = SPWidget({
 
   c.toggleDetails = function(app) {
     app._expanded = !app._expanded;
-    if (app._expanded && !app._detailsLoaded) {
-      c.loadDetails(app, false);
+    if (app._expanded) {
+      if (!app._tab) app._tab = (app.state === 'awaiting_information') ? 'documents' : 'overview';
+      if (!app._detailsLoaded) c.loadDetails(app, false);
     }
   };
 
@@ -499,128 +548,133 @@ export const imStudentApplicationsWidget = SPWidget({
     c.fetchPage(p, c.statusFilter);
   };
 
-  c.saveEvidence = function(app) {
+  c.saveCardNotes = function(app, card) {
+    if (!app || !card || !card.requirement_id) return;
     c.data.errorMsg = '';
     c.successMsg = '';
-    if (!app._evReqId) {
-      c.data.errorMsg = 'Please select a placement requirement for the evidence record.';
-      return;
-    }
-    c.busyId = app.sys_id;
+    delete c.uploadErrorMap[card.key];
+    delete c.uploadSuccessMap[card.key];
+    c.busyId = card.key;
     c.server.get({
       action: 'saveEvidence',
       appId: app.sys_id,
-      requirementId: app._evReqId,
-      submittedNotes: app._evNotes || ''
+      requirementId: card.requirement_id,
+      submittedNotes: card._draftNotes || ''
     }).then(function(resp) {
       c.busyId = '';
       var d = resp && resp.data;
       if (!d) return;
       if (d.errorMsg) {
-        c.data.errorMsg = d.errorMsg;
+        c.uploadErrorMap[card.key] = d.errorMsg;
       } else {
-        c.successMsg = d.successMsg || 'Application evidence saved.';
-        app._evReqId = '';
-        app._evNotes = '';
+        c.uploadSuccessMap[card.key] = 'Note saved.';
         if (d.detailData) applyDetailPayload(app, d.detailData);
       }
     }, function() {
       c.busyId = '';
-      c.data.errorMsg = 'Network error while saving evidence. Please retry.';
+      c.uploadErrorMap[card.key] = 'Network error while saving note. Please retry.';
     });
   };
 
-  c.onEvidenceFileSelected = function(ev, inputEl) {
+  c.onRequirementFileSelected = function(app, card, inputEl) {
+    if (!app || !card || !inputEl) return;
+    var key = card.key;
     c.data.errorMsg = '';
     c.successMsg = '';
-    if (!ev || !ev.sys_id) return;
-    c.selectedFileInputs[ev.sys_id] = inputEl;
-    var file = inputEl && inputEl.files && inputEl.files[0];
-    if (!file) {
-      delete c.selectedFiles[ev.sys_id];
+    delete c.uploadErrorMap[key];
+    delete c.uploadSuccessMap[key];
+
+    // Duplicate-upload guard
+    if (c.uploadingMap[key]) {
+      try { inputEl.value = ''; } catch (_e) {}
+      return;
+    }
+
+    var file = inputEl.files && inputEl.files[0];
+    try { inputEl.value = ''; } catch (_e2) {}
+    if (!file) return;
+
+    var lower = String(file.name || '').toLowerCase();
+    var okExt = lower.slice(-4) === '.pdf' || lower.slice(-4) === '.png' || lower.slice(-4) === '.jpg' || lower.slice(-5) === '.jpeg';
+    if (!okExt) {
+      c.uploadErrorMap[key] = 'Only PDF, PNG, JPG, or JPEG supporting documents are allowed.';
       $scope.$applyAsync();
       return;
     }
-    var lower = file.name.toLowerCase();
-    var okExt = lower.slice(-4) === '.pdf' || lower.slice(-4) === '.png' || lower.slice(-4) === '.jpg' || lower.slice(-5) === '.jpeg';
-    if (!okExt) {
-      c.data.errorMsg = 'Only PDF, PNG, JPG, or JPEG supporting documents are allowed.';
-      clearSelectedFile(ev.sys_id);
+    if (file.size <= 0) {
+      c.uploadErrorMap[key] = 'Selected file is empty.';
       $scope.$applyAsync();
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      c.data.errorMsg = 'Supporting document must be 5 MB or smaller.';
-      clearSelectedFile(ev.sys_id);
+      c.uploadErrorMap[key] = 'Supporting document must be 5 MB or smaller.';
       $scope.$applyAsync();
       return;
     }
-    c.selectedFiles[ev.sys_id] = file;
-    $scope.$applyAsync();
-  };
 
-  c.uploadEvidenceFile = function(app, ev) {
-    if (!ev || !ev.sys_id || !c.selectedFiles[ev.sys_id]) return;
-    c.data.errorMsg = '';
-    c.successMsg = '';
-    c.busyId = ev.sys_id;
-    var file = c.selectedFiles[ev.sys_id];
+    c.uploadingMap[key] = true;
+    $scope.$applyAsync();
+
     var reader = new FileReader();
     reader.onerror = function() {
-      c.busyId = '';
-      c.data.errorMsg = 'Unable to read the selected file.';
+      delete c.uploadingMap[key];
+      c.uploadErrorMap[key] = 'Unable to read the selected file. Please try again.';
       $scope.$applyAsync();
     };
     reader.onload = function(evt) {
-      var dataUrl = String(evt.target.result || '');
+      var dataUrl = String((evt && evt.target && evt.target.result) || '');
       var idx = dataUrl.indexOf('base64,');
       var b64 = idx !== -1 ? dataUrl.substring(idx + 7) : dataUrl;
       c.server.get({
         action: 'uploadEvidenceFile',
-        evidenceId: ev.sys_id,
+        evidenceId: card.evidence_id || '',
+        appId: app.sys_id,
+        requirementId: card.requirement_id || '',
         fileName: file.name,
         base64Data: b64
       }).then(function(resp) {
-        c.busyId = '';
+        delete c.uploadingMap[key];
         var d = resp && resp.data;
         if (!d) return;
         if (d.errorMsg) {
-          c.data.errorMsg = d.errorMsg;
+          c.uploadErrorMap[key] = d.errorMsg;
         } else {
-          clearSelectedFile(ev.sys_id);
-          c.successMsg = d.successMsg || 'Supporting document attached.';
-          if (d.detailData && app) applyDetailPayload(app, d.detailData);
+          c.uploadSuccessMap[key] = 'Uploaded ' + file.name + ' successfully.';
+          if (d.detailData) applyDetailPayload(app, d.detailData);
         }
       }, function() {
-        c.busyId = '';
-        c.data.errorMsg = 'Network error while uploading supporting document. Please retry.';
+        delete c.uploadingMap[key];
+        c.uploadErrorMap[key] = 'Network error while uploading ' + file.name + '. Please retry.';
       });
     };
     reader.readAsDataURL(file);
   };
 
-  c.removeEvidenceAttachment = function(app, ev, att) {
-    if (!ev || !ev.sys_id || !att || !att.sys_id) return;
+  c.removeEvidenceAttachment = function(app, card, att) {
+    var evId = card && (card.evidence_id || card.sys_id);
+    if (!evId || !att || !att.sys_id) return;
     c.data.errorMsg = '';
     c.successMsg = '';
+    delete c.uploadErrorMap[card.key];
+    delete c.uploadSuccessMap[card.key];
     c.busyId = att.sys_id;
     c.server.get({
       action: 'removeEvidenceAttachment',
-      evidenceId: ev.sys_id,
+      evidenceId: evId,
       attachmentId: att.sys_id
     }).then(function(resp) {
       c.busyId = '';
       var d = resp && resp.data;
       if (!d) return;
       if (d.errorMsg) {
-        c.data.errorMsg = d.errorMsg;
+        c.uploadErrorMap[card.key] = d.errorMsg;
       } else {
-        c.successMsg = d.successMsg || 'Attachment removed.';
+        c.uploadSuccessMap[card.key] = 'Removed ' + att.file_name + '.';
         if (d.detailData && app) applyDetailPayload(app, d.detailData);
       }
     }, function() {
       c.busyId = '';
-      c.data.errorMsg = 'Network error while removing attachment. Please retry.';
+      c.uploadErrorMap[card.key] = 'Network error while removing attachment. Please retry.';
     });
   };
 
@@ -642,8 +696,20 @@ export const imStudentApplicationsWidget = SPWidget({
     }).then(function(resp) {
       c.busyId = '';
       if (resp && resp.data) {
+        var targetId = app.sys_id;
         c.data = resp.data;
-        if (!c.data.errorMsg) c.successMsg = 'Resubmission response saved for ' + app.number + '.';
+        if (!c.data.errorMsg) {
+          c.successMsg = 'Application ' + app.number + ' resubmitted and returned to Under Adviser Review.';
+          var list = c.data.applications || [];
+          for (var ri = 0; ri < list.length; ri++) {
+            if (list[ri].sys_id === targetId) {
+              list[ri]._expanded = true;
+              list[ri]._tab = 'documents';
+              c.loadDetails(list[ri], true);
+              break;
+            }
+          }
+        }
         autoLoadAwaitingOnPage();
       }
     }, function() {
@@ -799,7 +865,9 @@ export const imStudentApplicationsWidget = SPWidget({
         reqList.push({
           sys_id: reqGr.getUniqueValue(),
           name: String(reqGr.getValue('name') || ''),
+          requirement_type: String(reqGr.getValue('requirement_type') || ''),
           type_display: String(reqGr.getDisplayValue('requirement_type') || ''),
+          description: String(reqGr.getValue('description') || ''),
           mandatory: reqGr.getValue('mandatory') == '1' || reqGr.getValue('mandatory') === 'true'
         });
       }
@@ -807,22 +875,26 @@ export const imStudentApplicationsWidget = SPWidget({
 
     var evRows = [];
     var evIds = [];
+    var evByReqId = {};
     var evGr = new GlideRecordSecure('${TABLES.EVIDENCE}');
     evGr.addQuery('application', cleanId);
     evGr.orderBy('sys_created_on');
     evGr.query();
     while (evGr.next()) {
       var evId = evGr.getUniqueValue();
+      var rId = String(evGr.getValue('requirement') || '');
       evIds.push(evId);
-      evRows.push({
+      var evObj = {
         sys_id: evId,
-        requirement_id: String(evGr.getValue('requirement') || ''),
+        requirement_id: rId,
         requirement_name: String(evGr.getDisplayValue('requirement') || 'Requirement'),
         submitted_notes: String(evGr.getValue('submitted_notes') || ''),
         verified: evGr.getValue('verified') == '1' || evGr.getValue('verified') === 'true',
         reviewer_notes: filterHumanReviewerNotes(evGr.getValue('notes')),
         attachments: []
-      });
+      };
+      evRows.push(evObj);
+      if (rId) evByReqId[rId] = evObj;
     }
 
     // Batch-fetch attachments for all evidence records of this single application
@@ -835,11 +907,13 @@ export const imStudentApplicationsWidget = SPWidget({
       attGr.query();
       while (attGr.next()) {
         var tid = String(attGr.getValue('table_sys_id') || '');
+        var szRaw = String(attGr.getValue('size_bytes') || '0');
         if (!attByEv[tid]) attByEv[tid] = [];
         attByEv[tid].push({
           sys_id: attGr.getUniqueValue(),
           file_name: String(attGr.getValue('file_name') || ''),
-          size_bytes: String(attGr.getValue('size_bytes') || '0')
+          size_bytes: szRaw,
+          size_display: utils.formatFileSize(szRaw)
         });
       }
       for (var ei = 0; ei < evRows.length; ei++) {
@@ -847,11 +921,82 @@ export const imStudentApplicationsWidget = SPWidget({
       }
     }
 
+    // Build unified requirement cards (one per placement requirement + any orphan evidence)
+    function buildCardStatus(isVerified, attCount, hasNotes, reqType) {
+      if (isVerified) return { label: 'Verified (Locked)', pill: 'im-pill-success' };
+      if (attCount > 0) return { label: 'Uploaded — Pending Review', pill: 'im-pill-primary' };
+      if (reqType === 'document') return { label: 'Missing Document', pill: 'im-pill-warning' };
+      if (hasNotes) return { label: 'Submitted — Pending Review', pill: 'im-pill-primary' };
+      return { label: 'Not Yet Submitted', pill: 'im-pill-neutral' };
+    }
+    var reqCards = [];
+    var usedEvIds = {};
+    for (var ri = 0; ri < reqList.length; ri++) {
+      var rq = reqList[ri];
+      var linkedEv = evByReqId[rq.sys_id] || null;
+      if (linkedEv) usedEvIds[linkedEv.sys_id] = true;
+      var atts = linkedEv ? (linkedEv.attachments || []) : [];
+      var stInfo = buildCardStatus(linkedEv ? linkedEv.verified : false, atts.length, linkedEv ? !!linkedEv.submitted_notes : false, rq.requirement_type);
+      reqCards.push({
+        key: 'req_' + rq.sys_id,
+        requirement_id: rq.sys_id,
+        requirement_name: rq.name,
+        requirement_type: rq.requirement_type,
+        type_display: rq.type_display,
+        description: rq.description,
+        mandatory: rq.mandatory,
+        evidence_id: linkedEv ? linkedEv.sys_id : '',
+        submitted_notes: linkedEv ? linkedEv.submitted_notes : '',
+        reviewer_notes: linkedEv ? linkedEv.reviewer_notes : '',
+        verified: linkedEv ? linkedEv.verified : false,
+        attachments: atts,
+        status_label: stInfo.label,
+        status_pill_class: stInfo.pill
+      });
+    }
+    for (var oi = 0; oi < evRows.length; oi++) {
+      var oEv = evRows[oi];
+      if (usedEvIds[oEv.sys_id]) continue;
+      var oSt = buildCardStatus(oEv.verified, (oEv.attachments || []).length, !!oEv.submitted_notes, 'document');
+      reqCards.push({
+        key: 'ev_' + oEv.sys_id,
+        requirement_id: oEv.requirement_id,
+        requirement_name: oEv.requirement_name,
+        requirement_type: 'document',
+        type_display: 'Supporting Document',
+        description: '',
+        mandatory: false,
+        evidence_id: oEv.sys_id,
+        submitted_notes: oEv.submitted_notes,
+        reviewer_notes: oEv.reviewer_notes,
+        verified: oEv.verified,
+        attachments: oEv.attachments || [],
+        status_label: oSt.label,
+        status_pill_class: oSt.pill
+      });
+    }
+
+    var assignHist = [];
+    try {
+      var assignSvc = new InternMatchAssignmentService();
+      var hs = assignSvc.getAssignmentHistory(cleanId);
+      if (hs && hs.ok && hs.data) {
+        for (var hi = 0; hi < hs.data.length; hi++) {
+          var hItem = hs.data[hi];
+          hItem.action_label = utils.formatAssignmentAction(hItem.action_type);
+          if (hItem.acted_at) hItem.acted_at = utils.formatPht(hItem.acted_at);
+          assignHist.push(hItem);
+        }
+      }
+    } catch (_eh) {}
+
     return {
       ok: true,
       detailData: {
         placement_requirements: reqList,
-        evidence: evRows
+        evidence: evRows,
+        requirement_cards: reqCards,
+        assignment_history: assignHist
       }
     };
   }
@@ -926,15 +1071,62 @@ export const imStudentApplicationsWidget = SPWidget({
     return;
   }
 
-  if (input && input.action === 'uploadEvidenceFile' && input.evidenceId) {
+  if (input && input.action === 'uploadEvidenceFile' && (input.evidenceId || (input.appId && input.requirementId))) {
     var upEvId = String(input.evidenceId || '').trim();
     var upEv = new GlideRecordSecure('${TABLES.EVIDENCE}');
-    var upTargetAppId = '';
-    if (!upEv.get(upEvId) || !upEv.canWrite() || !isEvidenceUnverified(upEv)) {
-      data.errorMsg = 'Evidence record not found, verified/locked, or access denied.';
-    } else {
+    var upTargetAppId = String(input.appId || '').trim();
+    var upReqId = String(input.requirementId || '').trim();
+    var readyEv = false;
+
+    if (upEvId) {
+      if (!upEv.get(upEvId) || !upEv.canWrite() || !isEvidenceUnverified(upEv)) {
+        data.errorMsg = 'Evidence record not found, verified/locked, or access denied.';
+      } else {
+        upTargetAppId = String(upEv.getValue('application') || '');
+        readyEv = true;
+      }
+    } else if (upTargetAppId && upReqId) {
+      // Auto-retrieve or auto-create evidence record for (appId, requirementId)
+      var autoApp = new GlideRecordSecure('${TABLES.APPLICATION}');
+      if (!autoApp.get(upTargetAppId) || (!isAdmin && String(autoApp.getValue('student') || '') !== String(profileId))) {
+        data.errorMsg = 'Application not found or access denied.';
+      } else if (!EDITABLE_STATES[String(autoApp.getValue('state') || '')]) {
+        data.errorMsg = 'Supporting documents cannot be uploaded in the current application state.';
+      } else {
+        var autoReq = new GlideRecordSecure('${TABLES.REQUIREMENT}');
+        if (!autoReq.get(upReqId) || String(autoReq.getValue('placement') || '') !== String(autoApp.getValue('placement') || '')) {
+          data.errorMsg = 'Selected requirement does not belong to this application placement.';
+        } else {
+          var findEv = new GlideRecordSecure('${TABLES.EVIDENCE}');
+          findEv.addQuery('application', upTargetAppId);
+          findEv.addQuery('requirement', upReqId);
+          findEv.setLimit(1);
+          findEv.query();
+          if (findEv.next()) {
+            if (!findEv.canWrite() || !isEvidenceUnverified(findEv)) {
+              data.errorMsg = 'Evidence record is verified/locked or access denied.';
+            } else {
+              upEv = findEv;
+              readyEv = true;
+            }
+          } else {
+            var createEv = new GlideRecordSecure('${TABLES.EVIDENCE}');
+            createEv.initialize();
+            createEv.setValue('application', upTargetAppId);
+            createEv.setValue('requirement', upReqId);
+            var createdId = createEv.canCreate() ? createEv.insert() : '';
+            if (!createdId || !upEv.get(createdId)) {
+              data.errorMsg = 'Failed to create evidence record for supporting document upload.';
+            } else {
+              readyEv = true;
+            }
+          }
+        }
+      }
+    }
+
+    if (readyEv && !data.errorMsg) {
       var upApp = new GlideRecordSecure('${TABLES.APPLICATION}');
-      upTargetAppId = String(upEv.getValue('application') || '');
       if (!upApp.get(upTargetAppId) || (!isAdmin && String(upApp.getValue('student') || '') !== String(profileId)) || !EDITABLE_STATES[String(upApp.getValue('state') || '')]) {
         data.errorMsg = 'Supporting documents cannot be uploaded for this application state or owner.';
       } else {
@@ -1164,9 +1356,12 @@ export const imStudentApplicationsWidget = SPWidget({
       effective_pill_class: eff.pill,
       reason: String(appGr.getValue('reason') || ''),
       adviser_request_notes: String(appGr.getValue('adviser_request_notes') || ''),
+      student_resubmission_notes: String(appGr.getValue('student_resubmission_notes') || ''),
       withdrawal_reason: String(appGr.getValue('withdrawal_reason') || ''),
-      submitted_at: String(appGr.getDisplayValue('submitted_at') || ''),
-      confirmed_at: String(appGr.getDisplayValue('confirmed_at') || ''),
+      submitted_at: utils.formatPht(appGr.getValue('submitted_at') || appGr.getValue('sys_created_on')),
+      resubmitted_at: utils.formatPht(appGr.getValue('resubmitted_at')),
+      decision_at: utils.formatPht(appGr.getValue('decision_at')),
+      confirmed_at: utils.formatPht(appGr.getValue('confirmed_at')),
       host_accepted: appGr.getValue('host_accepted') == '1' || appGr.getValue('host_accepted') === 'true',
       host_acceptance_ref: String(appGr.getValue('host_acceptance_ref') || ''),
       institutional_verified: appGr.getValue('institutional_verified') == '1' || appGr.getValue('institutional_verified') === 'true',

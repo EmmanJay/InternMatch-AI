@@ -3,6 +3,7 @@ InternMatchDocumentProcessor.prototype = {
     initialize: function () {
         this.PROFILE_TABLE = 'x_2320703_internma_profile';
         this.ADMIN_ROLE = 'x_2320703_internma.admin';
+        this.TRUSTED_PROFILE_KEY = 'im_profile_trusted_write';
     },
 
     _isAuthorizedCaller: function (profileGr) {
@@ -13,7 +14,14 @@ InternMatchDocumentProcessor.prototype = {
         return Boolean(uid && String(profileGr.getValue('user') || '') === uid);
     },
 
-    _isLatestPdfAttachment: function (profileSysId, attachmentSysId) {
+    _isActiveOrLatestPdfAttachment: function (profileSysId, attachmentSysId) {
+        var pGr = new GlideRecord(this.PROFILE_TABLE);
+        if (pGr.get(String(profileSysId))) {
+            var activeId = String(pGr.getValue('active_resume_attachment') || '');
+            if (activeId) {
+                return activeId === String(attachmentSysId);
+            }
+        }
         var latest = new GlideRecord('sys_attachment');
         latest.addQuery('table_name', this.PROFILE_TABLE);
         latest.addQuery('table_sys_id', String(profileSysId));
@@ -25,18 +33,29 @@ InternMatchDocumentProcessor.prototype = {
         return String(latest.getUniqueValue()) === String(attachmentSysId);
     },
 
-    _persistStatus: function (profileSysId, status, errorMsg, dataObj) {
+    _persistStatus: function (profileSysId, status, errorMsg, dataObj, attachmentSysId) {
         var pGr = new GlideRecord(this.PROFILE_TABLE);
         if (!pGr.get(String(profileSysId))) return;
         pGr.setValue('extraction_status', status);
         pGr.setValue('extraction_error', String(errorMsg || ''));
         if (status === 'completed' && dataObj) {
             pGr.setValue('extracted_data_json', JSON.stringify(dataObj));
+            if (attachmentSysId) pGr.setValue('extracted_attachment_id', String(attachmentSysId));
+            pGr.setValue('semantic_cache_json', '');
         }
         if (status === 'completed' || status === 'failed') {
             pGr.setValue('last_extracted_at', new GlideDateTime().getValue());
         }
-        pGr.update();
+        var sess = gs.getSession();
+        var tok = 'authorized:' + String(profileSysId);
+        if (sess) sess.putClientData(this.TRUSTED_PROFILE_KEY, tok);
+        try {
+            pGr.update();
+        } finally {
+            try {
+                if (sess) sess.putClientData(this.TRUSTED_PROFILE_KEY, '');
+            } catch (_e) {}
+        }
     },
 
     /**
@@ -89,32 +108,44 @@ InternMatchDocumentProcessor.prototype = {
             return this._buildFailure('Unsupported resume attachment format: only PDF (.pdf) files are accepted.');
         }
 
-        // Stale-attachment guard: prevent an older upload from overwriting a newer PDF's extraction
-        if (!this._isLatestPdfAttachment(profileSysId, attachmentSysId)) {
-            return this._buildFailure('Stale attachment ignored: a newer PDF resume exists on this profile.');
+        // Stale-attachment guard: prevent an older or superseded upload from overwriting the active PDF's extraction
+        if (!this._isActiveOrLatestPdfAttachment(profileSysId, attachmentSysId)) {
+            return this._buildFailure('Stale attachment ignored: a newer active PDF resume exists on this profile.');
         }
 
         // Claim processing state (processor is the single lifecycle owner — Flow must NOT pre-set 'processing')
-        this._persistStatus(profileSysId, 'processing', '', null);
+        this._persistStatus(profileSysId, 'processing', '', null, attachmentSysId);
 
         var result;
         try {
             result = this.extractResumeData(profileGr, attGr);
         } catch (ex) {
             var errText = 'Resume extraction threw an unexpected error: ' + String(ex);
-            this._persistStatus(profileSysId, 'failed', errText, null);
+            this._persistStatus(profileSysId, 'failed', errText, null, attachmentSysId);
             return this._buildFailure(errText);
         }
 
-        // Re-check stale attachment before writing final outcome
-        if (!this._isLatestPdfAttachment(profileSysId, attachmentSysId)) {
-            var staleMsg = 'Extraction discarded because a newer PDF resume was uploaded during processing.';
-            this._persistStatus(profileSysId, 'failed', staleMsg, null);
+        // Re-check active attachment AND consent before writing final outcome (prevents stale/revoked race)
+        var recheckGr = new GlideRecord(this.PROFILE_TABLE);
+        var stillConsented = recheckGr.get(String(profileSysId)) && (recheckGr.getValue('consent_given') == '1' || recheckGr.getValue('consent_given') === 'true');
+        if (!stillConsented) {
+            var revMsg = 'Extraction discarded because student consent was revoked during processing.';
+            this._persistStatus(profileSysId, 'not_started', '', null, '');
+            return this._buildFailure(revMsg);
+        }
+        if (!this._isActiveOrLatestPdfAttachment(profileSysId, attachmentSysId)) {
+            var staleMsg = 'Extraction discarded because the active PDF resume was replaced or removed during processing.';
+            this._persistStatus(profileSysId, 'failed', staleMsg, null, '');
             return this._buildFailure(staleMsg);
         }
 
         if (result && result.success === true) {
-            this._persistStatus(profileSysId, 'completed', '', result.data || {});
+            this._persistStatus(profileSysId, 'completed', '', result.data || {}, attachmentSysId);
+            // Automatically refresh recommendations (coalesced / fingerprint-guarded) after successful extraction
+            try {
+                var matchSvc = new InternMatchMatchingService();
+                matchSvc.generateRecommendations(profileSysId, { auto: true });
+            } catch (_matchErr) {}
             return {
                 success: true,
                 status: 'completed',
@@ -126,7 +157,7 @@ InternMatchDocumentProcessor.prototype = {
         var failError = (result && result.error)
             ? String(result.error)
             : 'External AI document extraction failed.';
-        this._persistStatus(profileSysId, 'failed', failError, null);
+        this._persistStatus(profileSysId, 'failed', failError, null, attachmentSysId);
         return this._buildFailure(failError);
     },
 

@@ -32,6 +32,18 @@ function _validatePlacementBeforeSaveImpl(current: GlideRecord): void {
         abortWithError(current, "Work Setup must be 'onsite', 'hybrid', 'remote', or left unspecified.")
         return
     }
+    // Invalidate existing published student recommendations on listing mutation without mass AI fan-out
+    try {
+        const staleProf = new GlideRecord('x_2320703_internma_profile')
+        staleProf.addNotNullQuery('latest_match_batch_id')
+        staleProf.addQuery('latest_match_status', '!=', 'stale')
+        staleProf.setLimit(200)
+        staleProf.query()
+        while (staleProf.next()) {
+            staleProf.setValue('latest_match_status', 'stale')
+            staleProf.update()
+        }
+    } catch (_e) {}
 }
 
 export function validateRequirementBeforeSave(current: GlideRecord): void {
